@@ -14,6 +14,7 @@ Nível 2: a situação da publicação não tem equivalente, e as datas do campu
 - 47 datas com `notice` em 24 conteúdos (14 rascunhos, 8 enviados, 1 em revisão e 1 na lixeira) e 46 datas em 17 envios.
 - Ensaio de release com o código novo: os 32 calendários em edição salvam, sem falhas. Além de `rulesetVersion`, a única diferença é `events[].notice`, em 14 calendários. Nenhum precisa de devolução.
 - Pendências, código anterior × novo, nos 45 calendários: saem 11 achados (4 de classificação, 4 de finalidade, 3 de destino) e entram 5 `admission-before-period`, em 4 calendários (2 rascunhos e 2 enviados). Todos os 5 são editais datados de setembro a novembro de 2027 para ingresso em 2028, que já eram barrados por finalidade ou destino. Nenhum calendário sem pendência passa a ter uma. A mensagem diz que esse edital vai no calendário do ano seguinte.
+- Ensaio restaurado: o backup importado num backend local descartável recebeu o código desta release e as migrações. Elas concluíram (70 conteúdos e 21 envios processados), e as exportações antes e depois diferem só nos 24 conteúdos e 17 envios com `notice`, exatamente pela retirada do campo e pelo hash recalculado, além do registro das migrações no componente. Não sobrou `notice`; os 13 envios que coincidiam com o conteúdo continuam coincidindo. O schema da contração foi aceito sobre os dados migrados. Backend e exportações foram apagados depois.
 
 ## Passos
 
