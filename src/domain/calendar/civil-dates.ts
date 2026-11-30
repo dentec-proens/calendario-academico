@@ -1,6 +1,5 @@
 import { civilDate, type CivilDate } from '../civil-date.ts';
 import { activityRef, type ActivityRef } from './activities/activity-ref.ts';
-import { withoutNoticeCycle } from './activities/notice-cycle.ts';
 
 type RangeDates<T> = { [K in keyof T]: K extends 'start' | 'end' ? CivilDate : T[K] };
 type ActivityDateKey = 'start' | 'end' | 'originalStart' | 'originalEnd' | 'assessmentAutoStart';
@@ -52,9 +51,7 @@ export function readActivityDates<T extends ActivityInput>(value: T): ActivityDa
     ...(value.assessmentAutoStart === undefined
       ? {}
       : { assessmentAutoStart: civilDate(value.assessmentAutoStart) }),
-    ...(value.activity === undefined
-      ? {}
-      : { activity: activityRef(withoutNoticeCycle(value.activity)) }),
+    ...(value.activity === undefined ? {} : { activity: activityRef(value.activity) }),
   } as ActivityDates<T>;
 }
 
