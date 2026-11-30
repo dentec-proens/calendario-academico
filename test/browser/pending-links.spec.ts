@@ -5,6 +5,7 @@ import {
 } from '../../src/domain/calendar/activities/activity-ref.ts';
 import { savedState, selectEditorSection } from './editor-navigation.ts';
 import {
+  auditedToReview,
   ivaiporaAnnual,
   ivaiporaDraft,
   stagePositionsToConfirm,
@@ -35,7 +36,9 @@ for (const width of [1440, 390]) {
       await window.publishReviewerCalendar();
     }, fixture);
     const links = linked(fixture.events);
-    expect(Object.keys(links)).toHaveLength(11);
+    expect(Object.keys(links)).toHaveLength(
+      fixture.events.filter((event) => event.activity).length,
+    );
 
     // An unrelated change is saved with every link.
     await selectEditorSection(page, 'events');
@@ -82,7 +85,7 @@ for (const width of [1440, 390]) {
       await page.locator(`#offer-integrado-stage-${index}-end`).fill(end);
     }
     const warnings = page.locator('#offer-integrado-link-warnings li');
-    await expect(warnings).toHaveCount(9);
+    await expect(warnings).toHaveCount(auditedToReview(fixture).length);
     await expect(warnings.first()).toContainText('ficará em Vínculo a conferir');
     await page.locator('#offer-integrado-apply').click();
     const organized = await savedState(page);
@@ -155,7 +158,8 @@ for (const width of [1440, 390]) {
     }, fixture);
     await selectEditorSection(page, 'events');
     const review = page.locator('#link-review');
-    await expect(review.locator('h4')).toHaveText('Vínculo a conferir (9)');
+    const audited = auditedToReview(fixture).length;
+    await expect(review.locator('h4')).toHaveText(`Vínculo a conferir (${audited})`);
     const id = 'ivaipora-final-1';
     const original = fixture.events.find((event) => event.id === id)!;
     await review.locator(`[data-open-event="${id}"]`).click();
@@ -215,7 +219,7 @@ for (const width of [1440, 390]) {
       true,
     );
     await page.locator('#close-event-panel').click();
-    await expect(review.locator('h4')).toHaveText('Vínculo a conferir (8)');
+    await expect(review.locator('h4')).toHaveText(`Vínculo a conferir (${audited - 1})`);
     await expect(review.locator(`[data-date-row="${id}"]`)).toHaveCount(0);
   });
 }

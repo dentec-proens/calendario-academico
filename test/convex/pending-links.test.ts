@@ -16,6 +16,7 @@ import {
 } from '../../src/domain/calendar/organization/offers.ts';
 import { rulesetVersion } from '../../src/domain/policies/registry.ts';
 import {
+  auditedToReview,
   cascavelDraft,
   conflictingLinks,
   ivaiporaDraft,
@@ -85,23 +86,19 @@ test.each([
   expect(saved.state.events).toHaveLength(record.state.events.length);
 });
 
-// Of the 21 audited dates, the 4 transfer notices became dates once per calendar (v16).
-test('the 17 audited dates linked by cycle are stored with their activity and saved under “Vínculo a conferir”', async () => {
-  let audited = 0;
+test('the audited dates linked by a semester cycle are stored with their activity and saved under “Vínculo a conferir”', async () => {
   for (const fixture of [ivaiporaDraft, cascavelDraft]) {
     const { record, save } = await stored(fixture());
     const saved = await save({ ...record.state, weekdays: [1, 2, 3, 4] });
-    const linked = saved.state.events.filter((event) => event.activity && 'term' in event.activity);
-    audited += linked.length;
-    for (const event of linked) {
-      expect(event.activity).toEqual(
-        fixture().events.find((item) => item.id === event.id)?.activity,
+    const audited = auditedToReview(fixture());
+    for (const id of audited)
+      expect(saved.state.events.find((event) => event.id === id)?.activity).toEqual(
+        fixture().events.find((event) => event.id === id)?.activity,
       );
-    }
-    const review = linksToReview({ ...saved.state, year: 2027 });
-    expect(linked.map((event) => review.get(event.id))).toEqual(linked.map(() => 'not-generated'));
+    expect(Object.fromEntries(linksToReview({ ...saved.state, year: 2027 }))).toEqual(
+      Object.fromEntries(audited.map((id) => [id, 'not-generated'])),
+    );
   }
-  expect(audited).toBe(17);
 });
 
 test('results and councils by stage without generated stage are saved under review', async () => {
@@ -193,7 +190,9 @@ test('confirming the organization of a draft offer is saved and keeps the links 
       event.activity,
     );
   // Every semester link now has its activity for the graduation offer: none is left to review.
-  expect(linksToReview({ ...record.state, year: 2027 }).size).toBe(8);
+  expect(linksToReview({ ...record.state, year: 2027 }).size).toBe(
+    auditedToReview(record.state).length,
+  );
   expect(linksToReview({ ...saved.state, year: 2027 }).size).toBe(0);
 });
 

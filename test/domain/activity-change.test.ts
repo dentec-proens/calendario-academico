@@ -19,6 +19,7 @@ import { releaseReadiness } from '../../src/domain/calendar/readiness.ts';
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { cycleLink, definedStage, onceLink } from '../helpers/activity-links.ts';
 import {
+  auditedToReview,
   conflictingLinks,
   ivaiporaAnnual,
   ivaiporaDraft,
@@ -325,10 +326,11 @@ describe('readiness', () => {
         { id: 'c', version: 1, catalogueRevision: 1, institutionalSnapshot: [], state: content },
         { catalogue: { revision: 1 } },
       ).issues.filter((issue) => issue.startsWith('Vínculo a conferir'));
-    expect(readiness(state)).toHaveLength(9);
+    const toReview = auditedToReview(state);
+    expect(readiness(state)).toHaveLength(toReview.length);
     expect(readiness(state)[0]).toContain('Corrija a atividade vinculada');
     const corrected = changeActivity(state, 'ivaipora-final-1', annualFinal);
-    expect(readiness(corrected)).toHaveLength(8);
+    expect(readiness(corrected)).toHaveLength(toReview.length - 1);
     expect(readiness(corrected).some((issue) => issue.includes('final-1'))).toBe(false);
   });
 });

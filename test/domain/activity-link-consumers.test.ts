@@ -21,6 +21,7 @@ import type {
 import { releaseReadiness } from '../../src/domain/calendar/readiness.ts';
 import { cycleLink, semesterLink } from '../helpers/activity-links.ts';
 import {
+  auditedToReview,
   cascavelDraft,
   ivaiporaDraft,
   stageLinksToReview,
@@ -151,14 +152,15 @@ describe('PIT, RIT and teaching plan per reference semester (art. 11, XII)', () 
 });
 
 describe('dates under “Vínculo a conferir”', () => {
-  // Of the 21 audited dates, the 4 transfer notices became dates once per calendar (v16).
-  test('the 17 audited dates linked by cycle keep their link, wait for review and never count', () => {
+  test('the audited dates linked by a semester cycle keep their link, wait for review and never count', () => {
     const drafts = [ivaiporaDraft(), cascavelDraft()];
-    const byCycle = (event: CalendarEvent) => Boolean(event.activity && 'term' in event.activity);
-    const linked = drafts.flatMap((state) =>
-      state.events.filter(byCycle).map((event) => ({ state, event })),
-    );
-    expect(linked).toHaveLength(17);
+    const linked = drafts.flatMap((state) => {
+      const ids = auditedToReview(state);
+      return state.events
+        .filter((event) => ids.includes(event.id))
+        .map((event) => ({ state, event }));
+    });
+    expect(linked.length).toBeGreaterThan(0);
     for (const { state, event } of linked) {
       expect('term' in event.activity!).toBe(true);
       expect(activityRef(event.activity)).toEqual(event.activity);
@@ -176,7 +178,7 @@ describe('dates under “Vínculo a conferir”', () => {
       );
       expect(
         readiness.issues.filter((issue) => issue.startsWith('Vínculo a conferir')),
-      ).toHaveLength(state.events.filter(byCycle).length);
+      ).toHaveLength(auditedToReview(state).length);
     }
   });
 

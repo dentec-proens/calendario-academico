@@ -7,7 +7,11 @@ import {
   linksToReview,
   validateLinks,
 } from '../../src/domain/calendar/activities/links.ts';
-import { cascavelDraft, conflictingLinks } from '../fixtures/pending-links-2027.ts';
+import {
+  auditedToReview,
+  cascavelDraft,
+  conflictingLinks,
+} from '../fixtures/pending-links-2027.ts';
 
 const moved = <S extends { events: { id: string }[] }>(
   state: S,
@@ -104,7 +108,10 @@ test('the shared diagnostic reports each reason once and leaves valid links out'
     'stage-early': 'stage-sequence',
     'teacher-vacation-january': 'not-generated',
   });
-  expect([...linksToReview(cascavelDraft()).values()]).toEqual(Array(8).fill('not-generated'));
+  const cascavel = cascavelDraft();
+  expect(Object.fromEntries(linksToReview(cascavel))).toEqual(
+    Object.fromEntries(auditedToReview(cascavel).map((id) => [id, 'not-generated'])),
+  );
 });
 
 test('a generated activity of another offer does not cover the date: classification pending', () => {

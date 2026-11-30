@@ -42,6 +42,18 @@ type Row = readonly [
 const first = (activityId: string) => cycleLink(activityId, 'first');
 const second = (activityId: string) => cycleLink(activityId, 'second');
 
+/**
+ * The dates the audit (section 11) expects under “Vínculo a conferir” in a draft: those linked by a
+ * semester cycle, which the annual offers of these drafts do not generate. Tests compare with this
+ * list instead of repeating its size, so a change to one activity of the drafts changes it here.
+ */
+export const auditedToReview = (state: Pick<PendingLinksFixture, 'events'>): string[] =>
+  state.events
+    .filter(
+      (event) => event.activity && 'term' in event.activity && event.activity.term !== 'annual',
+    )
+    .map((event) => event.id);
+
 function draft(
   campus: string,
   prefix: string,
@@ -82,8 +94,9 @@ function draft(
 }
 
 /**
- * Ivaiporã draft: 11 semester links in annual offers, which generate no semester cycle. Annual
- * records with coinciding data are distinct dates without a link and must stay distinct.
+ * Ivaiporã draft: 11 links of the audit in annual offers, which generate no semester cycle; the
+ * transfer notices among them are activities once per calendar and count. Annual records with
+ * coinciding data are distinct dates without a link and must stay distinct.
  */
 export function ivaiporaDraft(): PendingLinksFixture {
   const state = draft(
@@ -135,7 +148,7 @@ export function ivaiporaDraft(): PendingLinksFixture {
 }
 
 /**
- * Cascavel draft: 10 semester links, two of them only for the undergraduate offer, and an annual
+ * Cascavel draft: 10 links of the audit, two of them only for the undergraduate offer, and an annual
  * record without a link on the same day as `diary-2`, which must stay distinct.
  */
 export function cascavelDraft(): PendingLinksFixture {

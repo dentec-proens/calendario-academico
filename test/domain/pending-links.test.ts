@@ -27,6 +27,7 @@ import {
 } from '../../src/domain/calendar/activities/activity-ref.ts';
 import { cycleLink, definedStage } from '../helpers/activity-links.ts';
 import {
+  auditedToReview,
   cascavelDraft,
   conflictingLinks,
   ivaiporaDraft,
@@ -54,12 +55,16 @@ function annualDraft(state: PendingLinksFixture, offer: string) {
   return draft;
 }
 
+/** The review the audit expects: each date linked by a semester cycle, as not generated. */
+const notGenerated = (state: PendingLinksFixture) =>
+  Object.fromEntries(auditedToReview(state).map((id) => [id, 'not-generated']));
+
 test.each([
-  ['Ivaiporã', ivaiporaDraft, 9],
-  ['Cascavel', cascavelDraft, 8],
+  ['Ivaiporã', ivaiporaDraft],
+  ['Cascavel', cascavelDraft],
 ] as const)(
   'the %s draft saves unrelated changes and keeps its links to review',
-  (_campus, fixture, count) => {
+  (_campus, fixture) => {
     const state = fixture();
     const proposed = {
       ...state,
@@ -68,8 +73,7 @@ test.each([
     const saved = save(state, proposed);
     expect(links(saved.state)).toEqual(links(state));
     expect(saved.state.events).toHaveLength(state.events.length);
-    const review = linksToReview(saved.state);
-    expect([...review.values()]).toEqual(Array(count).fill('not-generated'));
+    expect(Object.fromEntries(linksToReview(saved.state))).toEqual(notGenerated(state));
     expect(saved.state.events.find((event) => event.id.endsWith('-final-appeal-2'))?.hours).toBe(
       fixture === ivaiporaDraft ? 28 : undefined,
     );
@@ -125,7 +129,9 @@ test('confirming an offer organization warns about links instead of refusing, an
   const state = ivaiporaDraft();
   const draft = annualDraft(state, 'integrado');
   expect(offerOrganizationIssues(state, 'integrado', draft)).toEqual([]);
-  expect(offerOrganizationWarnings(state, 'integrado', draft)).toHaveLength(9);
+  expect(offerOrganizationWarnings(state, 'integrado', draft)).toHaveLength(
+    auditedToReview(state).length,
+  );
   let sequence = 0;
   const configured = applyOfferOrganization(state, 'integrado', draft, () => `new-${++sequence}`);
   expect(links(configured).slice(0, state.events.length)).toEqual(links(state));
@@ -134,7 +140,7 @@ test('confirming an offer organization warns about links instead of refusing, an
     definedStage('stage', 'integrado', 'annual', 2),
   ]);
   const saved = save(state, configured);
-  expect([...linksToReview(saved.state).values()]).toEqual(Array(9).fill('not-generated'));
+  expect(Object.fromEntries(linksToReview(saved.state))).toEqual(notGenerated(state));
   // A second confirmation updates the recorded stages instead of creating new ones.
   const again = offerOrganizationDraft(saved.state, 'integrado');
   again.stages[1].end = '2027-12-16';
@@ -269,7 +275,7 @@ test('readings of a kept link without activity do not fail; review blocks the co
   );
   // The link can be corrected (`changeActivity`), so a date to review blocks the conclusion.
   const blocking = readiness.issues.filter((issue) => issue.startsWith('Vínculo a conferir'));
-  expect(blocking).toHaveLength(9);
+  expect(blocking).toHaveLength(auditedToReview(state).length);
   expect(readiness.warnings.some((warning) => warning.startsWith('Vínculo a conferir'))).toBe(
     false,
   );

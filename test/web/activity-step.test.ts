@@ -10,7 +10,7 @@ import { applicationSearch } from '../../web/app/search.ts';
 import { activityKey } from '../../src/domain/calendar/activities/activity-ref.ts';
 import { groupPendencies } from '../../src/domain/calendar/pendencies.ts';
 import { contentIssues } from '../../src/domain/calendar/readiness.ts';
-import { cascavelDraft, ivaiporaDraft } from '../fixtures/pending-links-2027.ts';
+import { auditedToReview, cascavelDraft, ivaiporaDraft } from '../fixtures/pending-links-2027.ts';
 import type { CalendarState } from '../../web/features/calendar-editor/types.ts';
 
 const step = (
@@ -30,15 +30,17 @@ const step = (
   });
 };
 
-test.each([
-  [ivaiporaDraft, 9],
-  [cascavelDraft, 8],
-])('links without generated activity are reviewed, never campus dates', (fixture, count) => {
-  const result = step(fixture);
-  expect(result.review).toHaveLength(count);
-  expect(result.campus.every((line) => !line.event.activity)).toBe(true);
-  expect(result.dates).toHaveLength(fixture().events.length);
-});
+test.each([ivaiporaDraft, cascavelDraft])(
+  'links without generated activity are reviewed, never campus dates',
+  (fixture) => {
+    const result = step(fixture);
+    expect(result.review.map((line) => line.event.id).sort()).toEqual(
+      auditedToReview(fixture()).sort(),
+    );
+    expect(result.campus.every((line) => !line.event.activity)).toBe(true);
+    expect(result.dates).toHaveLength(fixture().events.length);
+  },
+);
 
 test('origin is computed from container and link', () => {
   expect(dateOrigin({ institutional: true, activity: onceLink('family-meeting') })).toBe('base');
@@ -59,7 +61,7 @@ test('counters follow the unit of each view and every filter but pendency', () =
   expect(byDate.dates.every((line) => line.origin === 'campus')).toBe(true);
   const toFill = step(ivaiporaDraft, { atividadePendencia: 'preencher' });
   expect(toFill.campus).toHaveLength(0);
-  expect(toFill.review).toHaveLength(9);
+  expect(toFill.review).toHaveLength(auditedToReview(ivaiporaDraft()).length);
   // Former values of the view are not aliases of the pendency filter.
   expect(applicationSearch({ atividadeVisao: 'preencher' })).toEqual({});
 });

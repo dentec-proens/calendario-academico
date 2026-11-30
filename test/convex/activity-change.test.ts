@@ -16,7 +16,11 @@ import {
   updateDate,
 } from '../../src/domain/calendar/commands/events.ts';
 import { linksToReview } from '../../src/domain/calendar/activities/links.ts';
-import { conflictingLinks, ivaiporaAnnual } from '../fixtures/pending-links-2027.ts';
+import {
+  auditedToReview,
+  conflictingLinks,
+  ivaiporaAnnual,
+} from '../fixtures/pending-links-2027.ts';
 
 /**
  * `changeActivity` at the Convex save boundary: `saveCalendar`
@@ -88,7 +92,7 @@ test('a correction of a date under review is saved with only its link changed', 
       expect(saved.state.events.find((item) => item.id === event.id)).toEqual(event);
   const reviewed = linksToReview({ ...saved.state, year: 2027 });
   expect(reviewed.has(original.id)).toBe(false);
-  expect(reviewed.size).toBe(8);
+  expect(reviewed.size).toBe(auditedToReview(record.state).length - 1);
   expect((await current()).state).toEqual(saved.state);
 });
 

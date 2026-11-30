@@ -9,15 +9,15 @@ import { activityDraft } from '../../web/features/calendar-editor/events/event-d
 
 // Rules that lived in the editor before the metadata moved into the catalogue.
 const previous = {
+  // By the declared activity ID, whatever the repetition of its rows.
   group(id: string) {
     if (
-      id === 'admission-notice' ||
-      /^(registration|regular-admission|enrolment|adjustment|withdrawal|component-cancellation|recognition|final-appeal)-/.test(
+      /^(registration|admission-notice|regular-admission-notice|enrolment|adjustment|withdrawal|component-cancellation|recognition|final-appeal)$/.test(
         id,
       )
     )
       return 'admission';
-    if (/^(final|diary|teaching-plan|pit|rit|results|stage|council|pedagogical-meeting)-/.test(id))
+    if (/^(final|diary|teaching-plan|pit|rit|results|stage|council|pedagogical-meeting)$/.test(id))
       return 'teaching';
     if (/week|training|planning|campus|meeting|event|robotics|showcase|council/.test(id))
       return 'campus';
@@ -79,7 +79,7 @@ test('catalogue metadata reproduces the previous grouping, category and form rul
     for (const row of activityPlan(state))
       expect(row.defaultCategory, `${state.year} ${row.id}`).toBe(categoryOf(state.year, row.id));
   for (const row of rows) {
-    expect(row.group, row.id).toBe(previous.group(row.id));
+    expect(row.group, row.id).toBe(previous.group(row.activity.activityId));
     expect(row.variant === 'stage', row.id).toBe(previous.stage(row.id));
     expect(row.variant === 'hours', row.id).toBe(Boolean(row.minHours) && !previous.stage(row.id));
   }
