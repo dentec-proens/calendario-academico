@@ -6,6 +6,7 @@ import { initialConclusion } from '../../src/domain/reviews/conclusion.ts';
 import { reviewSupport } from '../../src/domain/reviews/technical-support.ts';
 import { getFunctionName, type FunctionReference } from 'convex/server';
 import type { Bootstrap } from '../../web/shared/convex/types.ts';
+import { RECENT_AUTH_ERROR_CODE } from '../../src/shared/auth-errors.ts';
 
 function reviewStatus(value: string) {
   if (
@@ -87,6 +88,8 @@ window.portalRouterTest = {
   catalogue: { revision: 1, events: [] },
   members: [],
   mutations: [],
+  requireRecentAuth: false,
+  reauthPassword: 'admin-synthetic-password',
   publishCatalogue() {
     throw new Error('Fixture de catálogo ainda não iniciada.');
   },
@@ -178,8 +181,44 @@ export const convex = {
         return finishMutation('saveCatalogue', { ok: true });
       }
       case 'access/security:unlockPassword':
+        if (window.portalRouterTest.requireRecentAuth)
+          return Promise.reject({
+            data: {
+              status: 403,
+              error:
+                'Esta operação exige autenticação recente. Confirme sua senha ou entre novamente antes de continuar.',
+              code: RECENT_AUTH_ERROR_CODE,
+            },
+          });
         return finishMutation('unlockPassword', { ok: true });
+      case 'access/passwordRecovery:passwordRecovery': {
+        if (window.portalRouterTest.requireRecentAuth)
+          return Promise.reject({
+            data: {
+              status: 403,
+              error:
+                'Esta operação exige autenticação recente. Confirme sua senha ou entre novamente antes de continuar.',
+              code: RECENT_AUTH_ERROR_CODE,
+            },
+          });
+        const member = window.portalRouterTest.members.find((item) => item.id === args.id);
+        if (!member) return Promise.reject(new Error('Membro não encontrado.'));
+        return finishMutation('passwordRecovery', {
+          url: `http://127.0.0.1:4183/recuperar-senha#token=${'a'.repeat(64)}`,
+          expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+          email: member.email,
+        });
+      }
       case 'access/members:updateMemberRole': {
+        if (window.portalRouterTest.requireRecentAuth)
+          return Promise.reject({
+            data: {
+              status: 403,
+              error:
+                'Esta operação exige autenticação recente. Confirme sua senha ou entre novamente antes de continuar.',
+              code: RECENT_AUTH_ERROR_CODE,
+            },
+          });
         const member = window.portalRouterTest.members.find((item) => item.id === args.id);
         const expected = args.expected as { role: string; campusId: string | null } | undefined;
         if (
@@ -208,8 +247,17 @@ export const convex = {
         );
     }
   },
-  action: (reference: FunctionReference<'action'>) =>
-    Promise.reject(new Error(`Action sintética não implementada: ${getFunctionName(reference)}`)),
+  action: (reference: FunctionReference<'action'>, args: Record<string, unknown>) => {
+    const name = getFunctionName(reference);
+    if (name === 'access/security:reauthenticate') {
+      if (args.password !== window.portalRouterTest.reauthPassword) {
+        return Promise.reject({ data: { status: 401, error: 'Senha incorreta.' } });
+      }
+      window.portalRouterTest.requireRecentAuth = false;
+      return Promise.resolve({ authenticatedAt: Date.now() });
+    }
+    return Promise.reject(new Error(`Action sintética não implementada: ${name}`));
+  },
 };
 
 declare global {
@@ -219,6 +267,8 @@ declare global {
       catalogueImpact?: { reached: number; withNewIssues: number; partial: boolean };
       members: Bootstrap['users'];
       mutations: { name: string; args: Record<string, unknown> }[];
+      requireRecentAuth: boolean;
+      reauthPassword: string;
       publishCatalogue(catalogue: Bootstrap['catalogue']): void;
       publishMember(member: Bootstrap['users'][number]): void;
       deferNextReview: boolean;

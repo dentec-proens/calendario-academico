@@ -172,7 +172,7 @@ Quando uma regra restringe ou amplia o que o inciso diz, `decision` registra a d
 
 ## Controles de segurança
 
-A autorização compara a geração da sessão com a do usuário, inclusive ao emitir e renovar JWT. A revogação é imediata; exclusões físicas são limitadas por lote. Ações de acesso sensíveis exigem ADMIN e login nos últimos 15 minutos. Convites e resets válidos consomem quota persistente antes do hash; tentativas inválidas não abrem leases.
+A autorização compara a geração da sessão com a do usuário, inclusive ao emitir e renovar JWT. A revogação é imediata; exclusões físicas são limitadas por lote. Ações de acesso sensíveis exigem ADMIN com autenticação confirmada nos últimos 30 minutos (renovável na própria sessão por confirmação de senha em `access/security:reauthenticate`). Convites e resets válidos consomem quota persistente antes do hash; tentativas inválidas não abrem leases.
 
 Sessões e credenciais expiradas têm limpeza limitada, interrompida durante manutenção. O [guia de segurança operacional](seguranca.md) detalha dependências, patches versionados e riscos residuais.
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode, type ComponentProps } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './Button.tsx';
+import { lockDocumentScroll } from '../document-scroll.ts';
 
 /** Presentation only: closing never decides whether the caller keeps or discards its draft. */
 export function PanelDialog({
@@ -24,12 +25,11 @@ export function PanelDialog({
     const dialog = dialogRef.current;
     if (!open || !dialog) return;
     const previousFocus = document.activeElement;
-    const previousOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
+    const unlockScroll = lockDocumentScroll();
     dialog.showModal();
     return () => {
       dialog.close();
-      document.documentElement.style.overflow = previousOverflow;
+      unlockScroll();
       const target =
         previousFocus instanceof HTMLElement &&
         previousFocus.isConnected &&

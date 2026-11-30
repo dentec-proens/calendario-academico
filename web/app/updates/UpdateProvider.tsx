@@ -20,6 +20,7 @@ import {
   hasPendingConfirmation,
   subscribeConfirmation,
 } from '../../components/confirmation.ts';
+import { getReauth, subscribeReauth } from '../../components/reauth.ts';
 import { Notice } from '../../components/ui/Notice.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { documentTransition } from './transition.ts';
@@ -122,6 +123,7 @@ export default function UpdateProvider({ children }: PropsWithChildren) {
         return { kind: 'access', loss: false };
       if (
         getConfirmation() ||
+        getReauth() ||
         status !== 'idle' ||
         document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]')
       )
@@ -129,6 +131,7 @@ export default function UpdateProvider({ children }: PropsWithChildren) {
       return null;
     });
     const unsubscribeConfirmation = subscribeConfirmation(work.publish);
+    const unsubscribeReauth = subscribeReauth(work.publish);
     work.setReady(true);
     work.publish();
     const unload = (event: BeforeUnloadEvent) => {
@@ -139,6 +142,7 @@ export default function UpdateProvider({ children }: PropsWithChildren) {
     window.addEventListener('beforeunload', unload);
     return () => {
       unsubscribeConfirmation();
+      unsubscribeReauth();
       work.setReady(false);
       unregister();
       window.removeEventListener('beforeunload', unload);

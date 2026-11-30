@@ -4,8 +4,8 @@ import { DomainError } from '../../src/domain/errors';
 
 export type Context = QueryCtx | MutationCtx;
 
-export function fail(message: string, status = 400): never {
-  throw new ConvexError({ status, error: message });
+export function fail(message: string, status = 400, code?: string): never {
+  throw new ConvexError(code ? { status, error: message, code } : { status, error: message });
 }
 
 /** Runs domain rules, turning their violations into the client-facing error contract. */

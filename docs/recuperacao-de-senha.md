@@ -34,6 +34,6 @@ Logout e mudança de identidade limpam os rascunhos da sessão. Alterar papel/ca
 
 ## Autenticação recente e desbloqueio
 
-Criar ou alterar acessos, emitir links e desbloquear senha exige ADMIN com login realizado nos últimos 15 minutos. Se a tela pedir autenticação recente, saia e entre novamente; renovar a sessão automaticamente não renova essa exigência.
+Criar ou alterar acessos, emitir links e desbloquear senha exige ADMIN com autenticação confirmada nos últimos 30 minutos. Se a janela expirar, a tela solicita a confirmação da sua senha atual para renovar a recência na própria sessão, sem precisar sair; renovar o JWT automaticamente não renova essa exigência. Contas sem senha local precisam sair e entrar novamente.
 
 Depois de repetidos erros de senha, a conta pode recusar temporariamente até a senha correta. Em **Contas e acessos**, o ícone **Desbloquear login por senha** da conta local ativa permite ao ADMIN liberar novas tentativas, com auditoria. A senha permanece a mesma. Confirme o titular antes de usar. O [guia de segurança operacional](seguranca.md) descreve a contingência para ADMIN bloqueado e os hashes versionados.

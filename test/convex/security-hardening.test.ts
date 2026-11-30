@@ -254,7 +254,7 @@ test('refreshing a JWT does not renew the original ADMIN authentication age', as
     params: { flow: 'signIn', email: 'admin@ifpr.edu.br', password: 'admin-synthetic-password' },
   });
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
-  vi.setSystemTime(Date.now() + 16 * 60_000);
+  vi.setSystemTime(Date.now() + 31 * 60_000);
   const refreshed = await client.action(api.auth.signIn, {
     refreshToken: first.tokens!.refreshToken,
   });
@@ -266,6 +266,172 @@ test('refreshing a JWT does not renew the original ADMIN authentication age', as
       .withIdentity({ subject })
       .mutation(api.access.security.unlockPassword, { id: ids.users['campus-a'] }),
     /autenticação recente/,
+  );
+});
+
+test('ADMIN can reauthenticate in place to renew recent auth while sharing the password rate limiter', async () => {
+  const { client, asClient, ids } = await fixture();
+  await client.run(async (ctx) =>
+    ctx.db.insert('authAccounts', {
+      userId: ids.users.admin,
+      provider: 'password',
+      providerAccountId: 'admin@ifpr.edu.br',
+      secret: await passwordCrypto.hashSecret('admin-synthetic-password'),
+    }),
+  );
+  const signedIn = await client.action(api.auth.signIn, {
+    provider: 'password',
+    params: { flow: 'signIn', email: 'admin@ifpr.edu.br', password: 'admin-synthetic-password' },
+  });
+  const subject = JSON.parse(
+    Buffer.from(signedIn.tokens!.token.split('.')[1], 'base64url').toString(),
+  ).sub;
+  const admin = client.withIdentity({ subject });
+
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
+  vi.setSystemTime(Date.now() + 29 * 60_000);
+  const beforeExpiry = await admin.mutation(api.access.passwordRecovery.passwordRecovery, {
+    id: ids.users['campus-a'],
+  });
+  assert.ok(beforeExpiry.url.includes('/recuperar-senha#token='));
+
+  vi.setSystemTime(Date.now() + 2 * 60_000);
+  await assert.rejects(
+    admin.mutation(api.access.passwordRecovery.passwordRecovery, { id: ids.users['campus-a'] }),
+    (error: unknown) => {
+      assert.ok(error instanceof Error);
+      assert.match(error.message, /autenticação recente/);
+      const data = (error as { data?: { status?: number; code?: string } }).data;
+      assert.equal(data?.status, 403);
+      assert.equal(data?.code, 'RECENT_AUTH_REQUIRED');
+      return true;
+    },
+  );
+
+  await assert.rejects(
+    admin.action(api.access.security.reauthenticate, { password: 'wrong-synthetic-password' }),
+    /Senha incorreta\./,
+  );
+  const rateLimit = await client.run((ctx) => ctx.db.query('authRateLimits').first());
+  assert.ok(rateLimit);
+
+  const renewed = await admin.action(api.access.security.reauthenticate, {
+    password: 'admin-synthetic-password',
+  });
+  assert.equal(typeof renewed.authenticatedAt, 'number');
+  const sessionBeforeRenewal = await client.run((ctx) =>
+    ctx.db
+      .query('authSessions')
+      .withIndex('userId', (q) => q.eq('userId', ids.users.admin))
+      .first(),
+  );
+  assert.ok(sessionBeforeRenewal);
+  const originalExpiration = sessionBeforeRenewal.expirationTime;
+
+  const afterRenew = await admin.mutation(api.access.passwordRecovery.passwordRecovery, {
+    id: ids.users['campus-a'],
+  });
+  assert.ok(afterRenew.url.includes('/recuperar-senha#token='));
+
+  // Reauthentication only refreshes authenticatedAt; it never extends the 8-hour session lifetime.
+  await admin.action(api.access.security.reauthenticate, {
+    password: 'admin-synthetic-password',
+  });
+  const sessionAfterRenewal = await client.run((ctx) => ctx.db.get(sessionBeforeRenewal._id));
+  assert.equal(sessionAfterRenewal!.expirationTime, originalExpiration);
+
+  await assert.rejects(
+    admin.action(api.access.security.reauthenticate, { password: 'short' }),
+    /entre 10 e 128 caracteres/,
+  );
+
+  await assert.rejects(
+    asClient('campus-a').action(api.access.security.reauthenticate, {
+      password: 'synthetic-password',
+    }),
+    /Acesso exclusivo da administração\./,
+  );
+
+  for (let i = 0; i < 10; i++) {
+    await assert.rejects(
+      admin.action(api.access.security.reauthenticate, { password: 'wrong-synthetic-password' }),
+      /Senha incorreta\./,
+    );
+  }
+  await assert.rejects(
+    admin.action(api.access.security.reauthenticate, { password: 'admin-synthetic-password' }),
+    /Muitas tentativas\./,
+  );
+});
+
+test('reauthenticate refuses anonymous, revoked, expired, Google and maintenance contexts', async () => {
+  const { client, ids } = await fixture();
+  await client.run(async (ctx) =>
+    ctx.db.insert('authAccounts', {
+      userId: ids.users.admin,
+      provider: 'password',
+      providerAccountId: 'admin@ifpr.edu.br',
+      secret: await passwordCrypto.hashSecret('admin-synthetic-password'),
+    }),
+  );
+  const signedIn = await client.action(api.auth.signIn, {
+    provider: 'password',
+    params: { flow: 'signIn', email: 'admin@ifpr.edu.br', password: 'admin-synthetic-password' },
+  });
+  const subject = JSON.parse(
+    Buffer.from(signedIn.tokens!.token.split('.')[1], 'base64url').toString(),
+  ).sub;
+  const admin = client.withIdentity({ subject });
+
+  // Anonymous caller
+  await assert.rejects(
+    client.action(api.access.security.reauthenticate, { password: 'short' }),
+    /Entre com sua conta\./,
+  );
+
+  // Maintenance takes precedence over password length validation and writes nothing.
+  await client.run((ctx) =>
+    ctx.db.insert('operationalControl', {
+      key: 'release',
+      paused: true,
+      commit: 'synthetic-reauth-maintenance',
+      changedAt: Date.now(),
+    }),
+  );
+  await assert.rejects(
+    admin.action(api.access.security.reauthenticate, { password: 'short' }),
+    /manutenção/,
+  );
+  await client.run(async (ctx) => {
+    const control = await ctx.db
+      .query('operationalControl')
+      .withIndex('by_key', (q) => q.eq('key', 'release'))
+      .unique();
+    if (control) await ctx.db.delete(control._id);
+  });
+
+  // Google ADMIN has no local password.
+  await client.run((ctx) => ctx.db.patch(ids.users.admin, { loginMethod: 'google' }));
+  await assert.rejects(
+    admin.action(api.access.security.reauthenticate, { password: 'short' }),
+    /não possui senha local/,
+  );
+  await client.run((ctx) => ctx.db.patch(ids.users.admin, { loginMethod: 'local' }));
+
+  // Revoked session generation is rejected.
+  await client.run((ctx) => ctx.db.patch(ids.users.admin, { sessionGeneration: 99 }));
+  await assert.rejects(
+    admin.action(api.access.security.reauthenticate, { password: 'admin-synthetic-password' }),
+    /Entre com sua conta\./,
+  );
+  await client.run((ctx) => ctx.db.patch(ids.users.admin, { sessionGeneration: 0 }));
+
+  // Expired session (>8 hours) cannot be revived by reauthenticate.
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
+  vi.setSystemTime(Date.now() + 9 * 60 * 60_000);
+  await assert.rejects(
+    admin.action(api.access.security.reauthenticate, { password: 'admin-synthetic-password' }),
+    /Entre com sua conta\./,
   );
 });
 
@@ -507,7 +673,7 @@ test('expired ADMIN admission rejects member creation before hashing or allocati
   });
   const hash = vi.spyOn(passwordCrypto, 'hashSecret');
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
-  vi.setSystemTime(Date.now() + 16 * 60_000);
+  vi.setSystemTime(Date.now() + 31 * 60_000);
   await assert.rejects(
     asClient('admin').action(api.access.members.createMember, {
       data: {

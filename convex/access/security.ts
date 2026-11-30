@@ -1,11 +1,64 @@
 import { fail } from '../lib/shared';
 import { v } from 'convex/values';
-import { mutation, internalMutation } from '../_generated/server';
+import { internal } from '../_generated/api';
+import { action, mutation, internalMutation } from '../_generated/server';
 import type { MutationCtx } from '../_generated/server';
 import type { Id } from '../_generated/dataModel';
-import { requireRecentAdmin } from './identity';
+import { requireAdmin, requireRecentAdmin } from './identity';
 import { appendAudit } from './store';
 import { assertWritesOpen } from '../lib/maintenance';
+import { validatePassword } from '../authCrypto';
+
+type ReauthResult = { authenticatedAt: number } | { error: string };
+
+export const verifyAndRefreshSession = internalMutation({
+  args: { password: v.string() },
+  returns: v.union(v.object({ authenticatedAt: v.number() }), v.object({ error: v.string() })),
+  handler: async (ctx, { password }): Promise<ReauthResult> => {
+    await assertWritesOpen(ctx);
+    const { user, session } = await requireAdmin(ctx);
+    if (user.loginMethod === 'google') return { error: 'InvalidAccountId' };
+    validatePassword(password);
+    const verified = await ctx.runMutation(internal.auth.store, {
+      args: {
+        type: 'retrieveAccountWithCredentials',
+        provider: 'password',
+        account: { id: user.email, secret: password },
+      },
+    });
+    if (typeof verified === 'string') return { error: verified };
+    if (!verified || !('user' in verified) || !verified.user)
+      throw Error('Resposta de autenticação inválida.');
+    if (verified.user._id !== user.id) throw Error('Conta inconsistente na reautenticação.');
+    const authenticatedAt = Date.now();
+    await ctx.db.patch(session._id, { authenticatedAt });
+    return { authenticatedAt };
+  },
+});
+
+export const reauthenticate = action({
+  args: { password: v.string() },
+  returns: v.object({ authenticatedAt: v.number() }),
+  handler: async (ctx, { password }): Promise<{ authenticatedAt: number }> => {
+    const result: ReauthResult = await ctx.runMutation(
+      internal.access.security.verifyAndRefreshSession,
+      { password },
+    );
+    if ('error' in result) {
+      switch (result.error) {
+        case 'InvalidSecret':
+          fail('Senha incorreta.', 401);
+        case 'TooManyFailedAttempts':
+          fail('Muitas tentativas. Aguarde antes de tentar novamente.', 429);
+        case 'InvalidAccountId':
+          fail('Esta conta não possui senha local. Saia e entre novamente para continuar.', 403);
+        default:
+          throw Error('Resposta de autenticação inválida.');
+      }
+    }
+    return result;
+  },
+});
 
 async function unlock(ctx: MutationCtx, id: Id<'users'>, adminOnly = false) {
   const target = await ctx.db.get(id);

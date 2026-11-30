@@ -47,10 +47,16 @@ const unexplained = (message: string | undefined) =>
       ? serverFailureMessage
       : message;
 
-export function nativeError(error: unknown): Error & { status?: number } {
+export function nativeError(error: unknown): Error & { status?: number; code?: string } {
   const outer = errorRecord(error);
   const detail = errorRecord(outer.data);
   const status = detail.status ?? outer.status;
+  const code =
+    typeof detail.code === 'string'
+      ? detail.code
+      : typeof outer.code === 'string'
+        ? outer.code
+        : undefined;
   if (isNetworkFailure(error))
     return Object.assign(new Error(networkFailureMessage), {
       status: typeof status === 'number' ? status : undefined,
@@ -61,6 +67,7 @@ export function nativeError(error: unknown): Error & { status?: number } {
   const shown = typeof detail.error === 'string' ? message : unexplained(message);
   return Object.assign(new Error(shown || 'Não foi possível concluir.'), {
     status: typeof status === 'number' ? status : undefined,
+    ...(code ? { code } : {}),
   });
 }
 

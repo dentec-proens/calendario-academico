@@ -301,6 +301,21 @@ test('unknown authentication responses remain internal errors without exposing p
       return true;
     },
   );
+  const { verifyAndRefreshSession } = await import('../../convex/access/security');
+  const verifyRegistered = verifyAndRefreshSession as unknown as {
+    _handler: () => Promise<{ error: string }>;
+  };
+  vi.spyOn(verifyRegistered, '_handler').mockResolvedValue({
+    error: 'synthetic private reauth detail',
+  });
+  await assert.rejects(
+    client.action(api.access.security.reauthenticate, { password: 'synthetic-password' }),
+    (error: unknown) => {
+      assert.ok(error instanceof Error && !(error instanceof ConvexError));
+      assert.equal(error.message, 'Resposta de autenticação inválida.');
+      return true;
+    },
+  );
 });
 
 test('internal invariants remain ordinary errors', async () => {
@@ -331,6 +346,15 @@ test('a request without a message of the application says what can be said of it
     nativeError(new ConvexError({ error: 'Server Error do domínio', status: 400 })).message,
     'Server Error do domínio',
   );
+  const coded = nativeError(
+    new ConvexError({
+      error: 'Esta operação exige autenticação recente.',
+      status: 403,
+      code: 'RECENT_AUTH_REQUIRED',
+    }),
+  );
+  assert.equal(coded.status, 403);
+  assert.equal(coded.code, 'RECENT_AUTH_REQUIRED');
   assert.equal(nativeError(new Error('Sem conexão')).message, 'Sem conexão');
   assert.equal(nativeError(new TypeError('Failed to fetch')).message, networkFailureMessage);
   // Only the browser's own TypeError: the same text from elsewhere is not a lost connection.

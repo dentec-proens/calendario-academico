@@ -170,8 +170,8 @@ export default function AccountsPanel({
   return (
     <section id="accounts" className="page" aria-busy={pending}>
       <p className="help">
-        Alterações de acesso exigem login nos últimos 15 minutos. Se solicitado, conclua seus
-        rascunhos e use Sair para entrar novamente.
+        Alterações de acesso exigem confirmação recente de autenticação (últimos 30 minutos). Se
+        solicitado, confirme sua senha para continuar sem sair da sessão.
       </p>
       <div ref={inviteRef}>
         {invite ? (

@@ -8,6 +8,7 @@ import {
   type ConfirmationRequest,
 } from './confirmation.ts';
 import './confirmation-dialog.css';
+import { lockDocumentScroll } from './document-scroll.ts';
 import { Notice } from './ui/Notice.tsx';
 
 const icons = { danger: Trash2, primary: Info, warning: AlertTriangle, success: CheckCircle2 };
@@ -34,6 +35,7 @@ function ConfirmationDialog({ request }: { request: ConfirmationRequest }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
+  const wasPending = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const id = useId();
@@ -44,13 +46,12 @@ function ConfirmationDialog({ request }: { request: ConfirmationRequest }) {
     const dialog = dialogRef.current;
     if (!dialog) return;
     const previousFocus = document.activeElement;
-    const previousOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
+    const unlockScroll = lockDocumentScroll();
     dialog.showModal();
     cancelRef.current?.focus();
     return () => {
       dialog.close();
-      document.documentElement.style.overflow = previousOverflow;
+      unlockScroll();
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
       // React may replay effects in development; only a real unmount cancels.
       queueMicrotask(() => {
@@ -58,6 +59,19 @@ function ConfirmationDialog({ request }: { request: ConfirmationRequest }) {
       });
     };
   }, [request]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (
+      wasPending.current &&
+      !pending &&
+      dialog?.open &&
+      !dialog.contains(document.activeElement)
+    ) {
+      cancelRef.current?.focus();
+    }
+    wasPending.current = pending;
+  }, [pending]);
 
   async function confirm() {
     if (busy.current) return;
@@ -92,12 +106,20 @@ function ConfirmationDialog({ request }: { request: ConfirmationRequest }) {
         if (event.key !== 'Tab') return;
         const buttons =
           event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+        if (!buttons.length) {
+          event.preventDefault();
+          return;
+        }
         const first = buttons[0];
         const last = buttons[buttons.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        const active = document.activeElement;
+        if (!event.currentTarget.contains(active) || active === event.currentTarget) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        } else if (event.shiftKey && active === first) {
           event.preventDefault();
           last?.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && active === last) {
           event.preventDefault();
           first?.focus();
         }

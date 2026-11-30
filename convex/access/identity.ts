@@ -8,6 +8,9 @@ import {
   isInstitutionalEmail,
   normalizeEmail,
 } from '../../src/domain/institution/institutional-email';
+import { RECENT_AUTH_ERROR_CODE } from '../../src/shared/auth-errors';
+
+export { RECENT_AUTH_ERROR_CODE };
 
 export type Context = QueryCtx | MutationCtx;
 
@@ -95,12 +98,18 @@ export async function requireAdmin(ctx: Context) {
   return auth;
 }
 
+export const RECENT_ADMIN_WINDOW_MS = 30 * 60_000;
+
 export async function requireRecentAdmin(ctx: MutationCtx) {
   const auth = await requireAdmin(ctx);
-  if (Date.now() - (auth.session.authenticatedAt ?? auth.session._creationTime) > 15 * 60_000) {
+  if (
+    Date.now() - (auth.session.authenticatedAt ?? auth.session._creationTime) >
+    RECENT_ADMIN_WINDOW_MS
+  ) {
     fail(
-      'Esta operação exige autenticação recente. Saia e entre novamente antes de continuar.',
+      'Esta operação exige autenticação recente. Confirme sua senha ou entre novamente antes de continuar.',
       403,
+      RECENT_AUTH_ERROR_CODE,
     );
   }
   return auth;

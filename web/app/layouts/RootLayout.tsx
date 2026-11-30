@@ -15,6 +15,7 @@ import { parseEditorPath } from '#src/app/routes.ts';
 import { Notice } from '../../components/ui/Notice.tsx';
 import { useArrivalFocus } from '../arrival-focus.ts';
 import { FeedbackProvider, SuggestionsButton } from '../../features/feedback/FeedbackProvider.tsx';
+import ReauthDialogHost from '../../components/ReauthDialog.tsx';
 import ifprLogo from '../../assets/ifpr-logo-horizontal.png';
 
 export default function RootLayout() {
@@ -132,6 +133,7 @@ export default function RootLayout() {
             </fieldset>
           </main>
         </FeedbackProvider>
+        <ReauthDialogHost />
         <DevelopmentTools />
       </UpdateProvider>
     </FormDraftProvider>

@@ -4,10 +4,23 @@ import type { FunctionArgs } from 'convex/server';
 import type { Id } from '../../../convex/_generated/dataModel.js';
 import { convex, functions } from './client.ts';
 import { request } from './errors.ts';
+import { isRecentAuthError, requestReauthentication } from '../../components/reauth.ts';
 
 function requiredToken(token: string | null): string {
   if (!token) throw new Error('Abra o link privado completo para continuar.');
   return token;
+}
+
+async function withRecentAuth<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (!isRecentAuthError(error)) throw error;
+    const outcome = await requestReauthentication();
+    if (outcome === 'confirmed') return operation();
+    if (outcome === 'cancelled') throw new Error('Confirmação de senha cancelada.');
+    throw error;
+  }
 }
 
 const accountOperations = {
@@ -37,27 +50,41 @@ const accountOperations = {
     request(() =>
       convex.action(functions.access.passwordRecovery.requestPasswordRecovery, { email }),
     ),
+  reauthenticate: (password: string) =>
+    request(() => convex.action(functions.access.security.reauthenticate, { password })),
   createMember: (data: FunctionArgs<typeof functions.access.members.createMember>['data']) =>
-    request(() => convex.action(functions.access.members.createMember, { data })),
+    withRecentAuth(() =>
+      request(() => convex.action(functions.access.members.createMember, { data })),
+    ),
   updateMemberRole: (args: FunctionArgs<typeof functions.access.members.updateMemberRole>) =>
-    request(() => convex.mutation(functions.access.members.updateMemberRole, args)),
+    withRecentAuth(() =>
+      request(() => convex.mutation(functions.access.members.updateMemberRole, args)),
+    ),
   unlockPassword: (id: string) =>
-    request(() =>
-      convex.mutation(functions.access.security.unlockPassword, { id: id as Id<'users'> }),
+    withRecentAuth(() =>
+      request(() =>
+        convex.mutation(functions.access.security.unlockPassword, { id: id as Id<'users'> }),
+      ),
     ),
   removeMember: (id: string) =>
-    request(() =>
-      convex.mutation(functions.access.members.removeMember, { id: id as Id<'users'> }),
+    withRecentAuth(() =>
+      request(() =>
+        convex.mutation(functions.access.members.removeMember, { id: id as Id<'users'> }),
+      ),
     ),
   issueInvitation: (id: string) =>
-    request(() =>
-      convex.mutation(functions.access.invitations.issueInvitation, { id: id as Id<'users'> }),
+    withRecentAuth(() =>
+      request(() =>
+        convex.mutation(functions.access.invitations.issueInvitation, { id: id as Id<'users'> }),
+      ),
     ),
   passwordRecovery: (id: string) =>
-    request(() =>
-      convex.mutation(functions.access.passwordRecovery.passwordRecovery, {
-        id: id as Id<'users'>,
-      }),
+    withRecentAuth(() =>
+      request(() =>
+        convex.mutation(functions.access.passwordRecovery.passwordRecovery, {
+          id: id as Id<'users'>,
+        }),
+      ),
     ),
 };
 
