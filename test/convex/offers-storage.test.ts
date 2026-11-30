@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { makeFunctionReference } from 'convex/server';
 import { api, internal } from '../../convex/_generated/api.js';
 import type { Id } from '../../convex/_generated/dataModel';
@@ -66,9 +66,16 @@ test('calendar storage requires offerKinds', async () => {
   expect(await client.run((ctx) => ctx.db.query('calendars').take(10))).toHaveLength(1);
 });
 
-test('starting the pending migrations on an empty database writes nothing', async () => {
-  const { client } = await createNativeFixture();
-  expect(await client.mutation(internal.migrations.start, {})).toBeNull();
-  expect(await client.query(internal.migrations.status, {})).toEqual([]);
-  expect(await client.run((ctx) => ctx.db.query('audit').take(10))).toEqual([]);
+test('the pending migrations finish on an empty database without writing anything', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  try {
+    const { client } = await createNativeFixture();
+    expect(await client.mutation(internal.migrations.start, {})).toBeNull();
+    await client.finishAllScheduledFunctions(vi.runAllTimers);
+    for (const status of await client.query(internal.migrations.status, {}))
+      expect(status).toMatchObject({ state: 'success', processed: 0, error: null });
+    expect(await client.run((ctx) => ctx.db.query('audit').take(10))).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -15,23 +15,10 @@ for (const width of [1440, 390]) {
     state.events.push(
       {
         id: 'previous-publication',
-        name: 'Publicação realizada antes do ano',
+        name: 'Edital publicado antes do ano',
         start: civilDate('2026-12-01'),
         end: civilDate('2026-12-01'),
         effect: 'note',
-        notice: {
-          publication: 'published',
-          admission: { type: 'transfer', year: 2027, term: 'annual', destinations: [] },
-        },
-        offers: ['integrado'],
-      },
-      {
-        id: 'previous-plan',
-        name: 'Publicação programada antes do ano',
-        start: civilDate('2026-11-01'),
-        end: civilDate('2026-11-01'),
-        effect: 'note',
-        notice: { publication: 'planned' },
         offers: ['integrado'],
       },
       {
@@ -92,7 +79,7 @@ for (const width of [1440, 390]) {
         .locator('td')
         .first(),
     ).toHaveText('29');
-    await expect(page.locator('.proens-external-references tbody tr')).toHaveCount(3);
+    await expect(page.locator('.proens-external-references tbody tr')).toHaveCount(2);
     await expect(page.locator('.proens-external-references')).toContainText(
       '15/12/2026 a 12/01/2027',
     );
@@ -138,8 +125,7 @@ for (const width of [1440, 390]) {
         '1ª etapa — 2º semestre',
         '2ª etapa — 2º semestre',
         'Consolidado anual',
-        'Publicação realizada antes do ano',
-        'Publicação programada antes do ano',
+        'Edital publicado antes do ano',
         'Registro informativo que atravessa o ano',
         '01/12/2026',
         '15/12/2026 a 12/01/2027',

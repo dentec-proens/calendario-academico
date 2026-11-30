@@ -120,23 +120,6 @@ describe('copyList', () => {
     });
   });
 
-  test('warns about a notice published in the source', () => {
-    const source = calendar(secondary(), {
-      events: [
-        date('Edital', {
-          effect: 'note',
-          category: 'prazo',
-          notice: { publication: 'published' },
-        }),
-      ],
-    });
-    expect(list(source).candidates[0]).toMatchObject({
-      group: 'activity',
-      suggested: false,
-      warning: expect.stringContaining('publicada'),
-    });
-  });
-
   test('blocks an added school day outside the periods, until they exist', () => {
     const saturday = date('Sábado letivo', {
       start: civilDate('2027-03-13'),
@@ -292,19 +275,6 @@ describe('copyList', () => {
     expect(list(source, target).candidates[0]).toMatchObject({ group: 'shared', suggested: true });
   });
 
-  test('leaves unmarked a planned notice without a link', () => {
-    const source = calendar(secondary(), {
-      events: [
-        date('Edital', { effect: 'note', category: 'prazo', notice: { publication: 'planned' } }),
-      ],
-    });
-    expect(list(source).candidates[0]).toMatchObject({
-      group: 'activity',
-      suggested: false,
-      warning: expect.stringContaining('edital'),
-    });
-  });
-
   test('lists a date this calendar has only for part of the offers chosen', () => {
     const source = calendar(secondary(), { events: [date('Feriado')] });
     const target = calendar([offer('graduacao'), offer('posgraduacao')], {
@@ -372,23 +342,11 @@ describe('applyCopiedDates', () => {
     events: [
       date('Feriado', { hours: 8 }),
       date('Ignorado'),
-      date('Edital', {
-        effect: 'note',
-        category: 'prazo',
-        notice: {
-          publication: 'published',
-          admission: {
-            type: 'regular',
-            year: 2028,
-            term: 'annual',
-            destinations: [{ offerId: 'integrado', periodId: 'p1' }],
-          },
-        },
-      }),
+      date('Edital', { effect: 'note', category: 'prazo' }),
     ],
   });
 
-  test('copies only the chosen dates, with new IDs, this calendar offers and no destinations', () => {
+  test('copies only the chosen dates, with new IDs and this calendar offers', () => {
     const next = applyCopiedDates(graduation(), source, ['Feriado', 'Edital'], ['graduacao'], ids);
     expect(next.events.map((event) => event.name)).toEqual(['Feriado', 'Edital']);
     for (const event of next.events) {
@@ -396,10 +354,6 @@ describe('applyCopiedDates', () => {
       expect(event.offers).toEqual(['graduacao']);
     }
     expect(next.events[0].hours).toBe(8);
-    expect(next.events[1].notice).toEqual({
-      publication: 'published',
-      admission: { type: 'regular', year: 2028, term: 'annual', destinations: [] },
-    });
     expect(() => normalizeOfferCalendar(next, graduation())).not.toThrow();
   });
 

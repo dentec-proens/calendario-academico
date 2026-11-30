@@ -58,7 +58,7 @@ for (const width of [1440, 390]) {
   });
 }
 
-test('typed notices preserve 2026 publication for 2027 and December 2027 for 2028 with a deadline finding', async ({
+test('a transfer notice may be dated in the year before and is warned while typed after its period starts', async ({
   page,
   fixtureServer,
 }) => {
@@ -82,18 +82,15 @@ test('typed notices preserve 2026 publication for 2027 and December 2027 for 202
   });
   await selectEditorSection(page, 'events');
   await openActivity(page, 'admission-notice:cycle:annual');
-  await page.locator('#event-publication-status').selectOption('published');
-  await expect(page.locator('#event-admission-year')).toHaveValue('2027');
-  await expect(page.locator('#event-admission-period')).toHaveValue('annual-2027');
-  // A date after the destination starts is said while it is typed, not only when reviewing.
+  // A date after the period starts is said while it is typed, not only when reviewing.
   await page.locator('#event-start').fill('2027-05-03');
   await page.locator('#event-end').fill('2027-05-03');
-  await expect(page.locator('#event-destination-issues')).toContainText(
-    'publique antes do início do período de destino',
+  await expect(page.locator('#event-period-start-issues')).toContainText(
+    'publique antes do início do período “Ciclo anual sintético”',
   );
   await page.locator('#event-start').fill('2026-12-01');
   await page.locator('#event-end').fill('2026-12-01');
-  await expect(page.locator('#event-destination-issues')).toHaveCount(0);
+  await expect(page.locator('#event-period-start-issues')).toHaveCount(0);
 
   await page.locator('#event-form button[type="submit"]').click();
   await expect
@@ -320,10 +317,6 @@ test('a retired activity is listed only while an old date still links to it', as
       category: 'prazo',
       offers: record.state.offers.slice(0, 1).map((offer) => offer.id),
       activity: { activityId: 'regular-admission-notice' },
-      notice: {
-        publication: 'planned',
-        admission: { type: 'regular', year: 2028, term: 'annual', destinations: [] },
-      },
     } as (typeof record.state.events)[number]);
     record.version++;
     return window.publishReviewerCalendar();

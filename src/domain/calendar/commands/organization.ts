@@ -86,8 +86,8 @@ export function offerRemovalPreview(state: ActivityState, id: string): OfferRemo
 
 /**
  * Removes an offer of a draft with everything that is only its own: its stages and the dates
- * that reach only it, its periods, its intake and its admission destinations. A date of several
- * offers keeps the others, The calendar keeps at least one offer.
+ * that reach only it, its periods and its intake. A date of several offers keeps the others. The
+ * calendar keeps at least one offer.
  */
 export function removeOffer<S extends ActivityState>(state: S, id: string): S {
   offerRemovalPreview(state, id);
@@ -101,20 +101,7 @@ export function removeOffer<S extends ActivityState>(state: S, id: string): S {
     const next = event.offers.includes(id)
       ? { ...event, offers: event.offers.filter((o) => o !== id) }
       : event;
-    const admission = next.notice?.admission;
-    if (!admission?.destinations.some((destination) => destination.offerId === id)) return [next];
-    return [
-      {
-        ...next,
-        notice: {
-          ...next.notice,
-          admission: {
-            ...admission,
-            destinations: admission.destinations.filter((d) => d.offerId !== id),
-          },
-        },
-      },
-    ];
+    return [next];
   });
   return { ...state, offers: state.offers.filter((offer) => offer.id !== id), periods, events };
 }

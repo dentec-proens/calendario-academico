@@ -57,7 +57,7 @@ export type ActivityRuleFields = {
     criterion?: string;
     /** Category prepared for a new record; `prazo` when absent. */
     category?: string;
-    /** Form blocks; `admission-notice` with `admissionType`, `hours` with `minHours`, else `activity`. */
+    /** Form blocks; `hours` with `minHours`, else `activity`. */
     variant?: ActivityVariant;
   };
 
@@ -191,8 +191,7 @@ function expandRule(rule: ActivityRule, slot: Slot, suffix: string): ActivityPla
     reviewCriterionId: criterion,
     group,
     defaultCategory: category ?? 'prazo',
-    variant:
-      variant ?? (row.admissionType ? 'admission-notice' : row.minHours ? 'hours' : 'activity'),
+    variant: variant ?? (row.minHours ? 'hours' : 'activity'),
   });
   return row as unknown as ActivityPlanItem;
 }

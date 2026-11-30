@@ -88,20 +88,6 @@ export function readyContent(given: readonly CalendarOffer[] = [integrado]): Cal
     if (requirement.minHours) event.hours = requirement.minHours;
     if (requirement.month)
       event.start = event.end = civilDate(`2027-${String(requirement.month).padStart(2, '0')}-10`);
-    if (requirement.admissionType) {
-      event.notice = {
-        publication: 'planned',
-        admission: {
-          type: requirement.admissionType,
-          year: requirement.admissionType === 'regular' ? 2028 : 2027,
-          term: requirement.term ?? 'annual',
-          destinations:
-            requirement.admissionType === 'transfer'
-              ? event.offers.map((offerId) => ({ offerId, periodId: 'year' }))
-              : [],
-        },
-      };
-    }
     if (requirement.id.startsWith('admission-notice-'))
       event.start = event.end = civilDate('2027-01-01');
     // Stages follow one another; overlapping stages would be under “Vínculo a conferir”.

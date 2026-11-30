@@ -450,8 +450,7 @@
     font-size: 6pt;
   }
 
-  .proens-external-references h3,
-  .proens-external-references h4 {
+  .proens-external-references h3 {
     break-after: avoid;
     font-size: 8pt;
   }

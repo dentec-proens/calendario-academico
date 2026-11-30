@@ -256,11 +256,6 @@ const planApplicability = v.union(
   v.literal('optional'),
   v.literal('unconfigured'),
 );
-const planExecution = v.union(
-  v.literal('planned'),
-  v.literal('published'),
-  v.literal('unclassified'),
-);
 const reviewEvidence = v.union(
   v.object({
     kind: v.literal('counts'),
@@ -296,7 +291,6 @@ const reviewEvidence = v.union(
         activity: v.string(),
         applicability: planApplicability,
         coverage: planCoverage,
-        execution: v.union(planExecution, v.null()),
         issues: v.array(v.string()),
         warnings: v.array(v.string()),
       }),

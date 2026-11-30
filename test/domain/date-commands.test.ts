@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { civilDate } from '../../src/domain/civil-date.ts';
-import type { AdmissionDestination, CalendarEvent } from '../../src/domain/calendar/model.ts';
+import type { CalendarEvent } from '../../src/domain/calendar/model.ts';
 import {
   createCampusDate,
   planActivityDate,
@@ -8,11 +8,9 @@ import {
   type DateInput,
 } from '../../src/domain/calendar/commands/events.ts';
 import { linksToReview } from '../../src/domain/calendar/activities/links.ts';
-import { noticeDestinationIssues } from '../../src/domain/calendar/activities/validation.ts';
 import { offerCalendarContent } from '../../src/domain/calendar/normalization/normalize.ts';
 import { prepareOfferCalendarSave } from '../../src/domain/calendar/prepare-save.ts';
 import { cycleLink, onceLink, rowLink } from '../helpers/activity-links.ts';
-import { calendarOffersFixture } from '../fixtures/calendar-offers.ts';
 import {
   cascavelDraft,
   ivaiporaDraft,
@@ -131,38 +129,6 @@ describe('updateDate', () => {
     expect(() => updateDate(ivaiporaDraft(), campusDate({ id: 'missing' }))).toThrow(
       'O evento não existe mais',
     );
-  });
-
-  test('keeps an orphan or incompatible destination of a notice, as recorded', () => {
-    const destinations: AdmissionDestination[] = [
-      { offerId: 'integrado', periodId: 'graduacao-annual' },
-      { offerId: 'graduacao', periodId: 'removed' },
-    ];
-    const state = calendarOffersFixture() as unknown as State;
-    state.events.push({
-      id: 'transfer-notice',
-      name: 'Edital de transferência',
-      start: civilDate('2027-01-10'),
-      end: civilDate('2027-01-10'),
-      effect: 'note',
-      category: 'prazo',
-      offers: ['integrado', 'graduacao'],
-      activity: cycleLink('admission-notice', 'annual'),
-      notice: {
-        publication: 'planned',
-        admission: { type: 'transfer', year: 2027, term: 'annual', destinations },
-      },
-    });
-    const { activity: _activity, ...fields } = state.events.at(-1)!;
-    const updated = updateDate(state, { ...fields, name: 'Edital revisado' });
-    const date = updated.events.find((event) => event.id === 'transfer-notice')!;
-    expect(date.notice?.admission?.destinations).toEqual(destinations);
-    expect(noticeDestinationIssues(updated, date).map(({ problem }) => problem)).toEqual([
-      'unassociated',
-      'orphan',
-    ]);
-    const stored = save(state, updated).state.events.find((event) => event.id === date.id)!;
-    expect(stored.notice?.admission?.destinations).toEqual(destinations);
   });
 });
 

@@ -1,4 +1,3 @@
-import { compactDate } from '#src/domain/date-labels.ts';
 import OfferName from '../OfferName.tsx';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
@@ -12,21 +11,14 @@ import { useCalendarEditor } from '../session/CalendarEditorProvider.tsx';
 import ActivityRuleNote from './ActivityRuleNote.tsx';
 import EventDateCalendar from './EventDateCalendar.tsx';
 import { useEventEditor } from './EventEditorProvider.tsx';
-import {
-  draftDestinations,
-  eventTypes,
-  destinationsByOffer,
-  noticeActive,
-  recordOffers,
-} from './event-draft.ts';
-import { destinationIssueLines } from './notice-details.ts';
-import { periodsForOffer } from '#src/domain/calendar/organization/periods.ts';
+import { eventTypes, recordOffers } from './event-draft.ts';
+import { nextYearNotice, periodStartIssues } from '#src/domain/calendar/activities/validation.ts';
 import {
   canBeInternal,
   internalDateIssue,
   internalDateOption,
 } from '#src/domain/calendar/internal-dates.ts';
-import { Check, Input, Select } from '../forms/fields.tsx';
+import { Check, Input } from '../forms/fields.tsx';
 import { ChoiceGroup } from '../../../components/ui/ChoiceGroup.tsx';
 import { countEffects, meetingEffects } from '../../../shared/count-effects.ts';
 import {
@@ -71,25 +63,14 @@ export default function EventEditor() {
     return () => cancelAnimationFrame(frame);
   }, [editor.open, editor.context]);
   const requirement = generatedActivity(generatedActivities(state), editor.activity);
-  const publication =
-    (Boolean(values.admissionType) && noticeActive(values)) ||
-    requirement?.variant === 'admission-notice';
-  const realDate = values.publicationStatus === 'published';
-  // One destination common to every offer, or one period for each offer; each offer is
-  // diagnosed on its own.
-  const destinations = publication ? draftDestinations(values) : [];
-  const destinationIssues = destinationIssueLines(state, {
-    offers: values.offers,
-    end: values.end as CivilDate,
-    notice: {
-      admission: {
-        type: values.admissionType || 'regular',
-        year: Number(values.admissionYear),
-        term: values.admissionTerm,
-        destinations,
-      },
-    },
-  });
+  // Art. 11, VIII: a date that precedes its cycle is checked against each offer's period.
+  const term =
+    requirement?.beforePeriodStart && 'term' in requirement.activity
+      ? requirement.activity.term
+      : undefined;
+  const startIssues = term
+    ? periodStartIssues(state, { offers: values.offers, end: values.end as CivilDate }, term)
+    : [];
   // Hours prove the annual minimum of training and planning; other activities do not ask.
   const showHours = !requirement || requirement.variant === 'hours' || Boolean(values.hours);
   // Inside an activity the link is fixed: the panel was opened from that activity.
@@ -268,144 +249,6 @@ export default function EventEditor() {
       )}
     </form.Field>
   );
-  const publicationStatusField = (
-    <form.Field name="publicationStatus">
-      {(field) => (
-        <Select field={field} id="event-publication-status" label="Situação da publicação" required>
-          <option value="">Selecione</option>
-          <option value="planned">Publicação programada</option>
-          <option value="published">Publicação realizada</option>
-        </Select>
-      )}
-    </form.Field>
-  );
-  // A notice's situation names the dates and its fields are required: answered as a notice, they
-  // come before the dates, and a stated notice leaves only its situation, after them; otherwise the
-  // classification stays an optional detail at the end.
-  const noticeFirst = values.eventType === 'notice' || requirement?.variant === 'admission-notice';
-  const noticeFields = (
-    <>
-      {(publication ||
-        values.eventType === 'notice' ||
-        (!askType &&
-          !editor.activity &&
-          ['prazo', 'evento', 'institucional'].includes(values.category))) && (
-        <form.Field name="admissionType">
-          {(field) => (
-            <Select
-              field={field}
-              label="Tipo de edital (quando aplicável)"
-              id="event-admission-type"
-              required={values.eventType === 'notice' && !editor.activity}
-            >
-              <option value="">Não é edital de ingresso / classificação pendente</option>
-              <option value="regular">Processo seletivo regular</option>
-              <option value="transfer">Transferência, reingresso e portador de diploma</option>
-            </Select>
-          )}
-        </form.Field>
-      )}
-      {publication && (
-        <section className="event-publication" aria-label="Finalidade e situação do edital">
-          <p className="help">
-            O ingresso pode ocorrer em outro ano. Informe a data da publicação e identifique a
-            turma/período a que o edital se refere.
-          </p>
-          <div className="row-form">
-            {publicationStatusField}
-            <form.Field name="admissionYear">
-              {(field) => (
-                <Input
-                  field={field}
-                  id="event-admission-year"
-                  label="Ano de ingresso"
-                  type="number"
-                  min="1900"
-                  max="9999"
-                  step="1"
-                  required
-                />
-              )}
-            </form.Field>
-            <form.Field name="admissionTerm">
-              {(field) => (
-                <Select
-                  field={field}
-                  id="event-admission-term"
-                  label="Período de ingresso"
-                  required
-                >
-                  <option value="annual">Ciclo anual</option>
-                  <option value="first">Primeiro semestre</option>
-                  <option value="second">Segundo semestre</option>
-                </Select>
-              )}
-            </form.Field>
-            <form.Field name="admissionPeriodId">
-              {(field) => (
-                <Select
-                  field={field}
-                  id="event-admission-period"
-                  label="Vínculo ao período cadastrado"
-                >
-                  <option value="">Ingresso futuro / período ainda não cadastrado</option>
-                  {(field.state.value === destinationsByOffer || values.offers.length > 1) && (
-                    <option value={destinationsByOffer}>Um período para cada oferta</option>
-                  )}
-                  {state.periods.map((period) => (
-                    <option key={period.id} value={period.id}>
-                      {period.name} — {compactDate(period.start, state.year)}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </form.Field>
-          </div>
-          {values.admissionPeriodId === destinationsByOffer && (
-            <div className="row-form" id="event-admission-destinations">
-              {values.offers.map((offerId) => (
-                <form.Field key={offerId} name={`admissionPeriods.${offerId}`}>
-                  {(field) => (
-                    <Select
-                      field={field}
-                      id={`event-admission-period-${offerId}`}
-                      label={`Período de destino — ${labelFor(state, offerId)}`}
-                    >
-                      <option value="">Ingresso futuro / período ainda não cadastrado</option>
-                      {periodsForOffer(state, offerId).map((period) => (
-                        <option key={period.id} value={period.id}>
-                          {period.name} — {compactDate(period.start, state.year)}
-                        </option>
-                      ))}
-                    </Select>
-                  )}
-                </form.Field>
-              ))}
-            </div>
-          )}
-          {destinationIssues.length > 0 && (
-            <Notice
-              tone="warning"
-              id="event-destination-issues"
-              title="Destino de ingresso a revisar"
-            >
-              <ul>
-                {destinationIssues.map((issue) => (
-                  <li key={issue.offerId}>{issue.text}</li>
-                ))}
-              </ul>
-            </Notice>
-          )}
-          {values.admissionType === 'transfer' && (
-            <p className="help">
-              Art. 11, VIII: publicação antes do início do período de destino. Vincule o período
-              correspondente quando ele já estiver cadastrado.
-            </p>
-          )}
-        </section>
-      )}
-    </>
-  );
   return (
     <form id="event-form" className="ui-panel-view" hidden={!editor.open} onSubmit={editor.submit}>
       {activityRecord && (
@@ -437,41 +280,16 @@ export default function EventEditor() {
               </p>
             )}
             {askType && !editor.eventId && typeQuestion}
-            {noticeFirst && noticeFields}
             <div className="row-form">{nameField}</div>
             <div className="row-form">
               <form.Field name="start">
                 {(field) => (
-                  <Input
-                    field={field}
-                    label={
-                      publication
-                        ? realDate
-                          ? 'Data real de início da publicação'
-                          : 'Data programada de início da publicação'
-                        : 'Início'
-                    }
-                    id="event-start"
-                    type="date"
-                    required
-                  />
+                  <Input field={field} label="Início" id="event-start" type="date" required />
                 )}
               </form.Field>
               <form.Field name="end">
                 {(field) => (
-                  <Input
-                    field={field}
-                    label={
-                      publication
-                        ? realDate
-                          ? 'Data real de término da publicação'
-                          : 'Data programada de término da publicação'
-                        : 'Término'
-                    }
-                    id="event-end"
-                    type="date"
-                    required
-                  />
+                  <Input field={field} label="Término" id="event-end" type="date" required />
                 )}
               </form.Field>
             </div>
@@ -484,6 +302,18 @@ export default function EventEditor() {
                 form.setFieldValue('end', range.end);
               }}
             />
+            {startIssues.length > 0 && (
+              <Notice tone="warning" id="event-period-start-issues" title="Data a revisar">
+                <ul>
+                  {startIssues.map((issue) => (
+                    <li key={issue.offerId}>
+                      {labelFor(state, issue.offerId)}: {issue.message}.
+                    </li>
+                  ))}
+                </ul>
+                <p>{nextYearNotice}</p>
+              </Notice>
+            )}
             {showHours && (
               <div className="row-form">
                 <form.Field name="hours">
@@ -609,7 +439,6 @@ export default function EventEditor() {
                 {unmarkedReason} A data passa a constar do calendário oficial.
               </Notice>
             )}
-            {!noticeFirst && noticeFields}
           </fieldset>
         </div>
         {/* The refusal repeats “Efeito a corrigir”, already shown above the fields. */}

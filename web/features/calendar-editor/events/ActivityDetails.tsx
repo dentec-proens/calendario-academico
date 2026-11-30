@@ -15,7 +15,6 @@ import { Button } from '../../../components/ui/Button.tsx';
 import { PanelFooter } from '../../../components/ui/Panel.tsx';
 import IntakeRequirementForm from '../forms/IntakeRequirementForm.tsx';
 import { findingKey } from '#src/domain/calendar/checks.ts';
-import { destinationIssueLines, destinationText, publicationLabels } from './notice-details.ts';
 
 const formatHours = (hours: number) => `${hours.toLocaleString('pt-BR')} h`;
 
@@ -109,9 +108,6 @@ export default function ActivityDetails({
                   : row.coverage === 'partial'
                     ? 'parcial'
                     : 'pendente'}
-                {row.events.length
-                  ? ` · ${row.execution === 'planned' ? 'Publicação programada' : row.execution === 'published' ? 'Publicação realizada' : 'Execução a conferir'}`
-                  : ''}
                 {/* The review of another campus's calendar is not shown to this one. */}
                 {foreign ? null : (
                   <small>
@@ -148,9 +144,6 @@ export default function ActivityDetails({
                     {longRange(event)} ·{' '}
                     {event.offers.map((modality) => labelFor(state, modality)).join(', ')}
                     {showHours ? ` · ${formatHours(event.hours ?? 0)}` : ''}
-                    {event.notice?.publication
-                      ? ` · ${publicationLabels[event.notice.publication]}`
-                      : ''}
                     {counts[event.id]
                       ? ' · ' +
                         counts[event.id]
@@ -161,17 +154,9 @@ export default function ActivityDetails({
                           .join(' / ')
                       : ''}
                   </small>
-                  {event.notice?.admission?.destinations.length ? (
-                    <small>{destinationText(state, event.notice.admission.destinations)}</small>
-                  ) : null}
                   {editor.pendingDates.has(event.id) && (
                     <small data-pending-draft={event.id}>Alterações não aplicadas</small>
                   )}
-                  {destinationIssueLines(state, event).map((issue) => (
-                    <small key={issue.offerId} className="notice-destination-issue">
-                      {issue.text}
-                    </small>
-                  ))}
                 </p>
                 <div className="actions">
                   <Button

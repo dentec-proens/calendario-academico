@@ -172,6 +172,7 @@ const currentFingerprints: Record<string, string> = {
   'consup-292-2027-v12': 'bd4b7f261e406dec2d5dca713d53116e5cb7666ad46cdacf5ca6954b762742ba',
   'consup-292-2027-v13': 'abe0073ad62ce36bb8768f4fd804fd0da91b21c82debcc283c9e12cb05a50e43',
   'consup-292-2027-v14': '67f31c7b9d9bf7bc8149bb13d931c23b5f7cebe4bac10a244a5b54661c677a3f',
+  'consup-292-2027-v15': '66f3c7839bedf0a6cf4616cfed58a372a44e9367c3f754e3d5ccda2a62b2f215',
 };
 
 test('the expanded catalogue of the current version keeps its fingerprint', () => {
@@ -239,6 +240,7 @@ const observanceFingerprints: Record<string, string> = {
   'consup-292-2027-v12': 'afa2cb2556353696ba3b20ec0f40eac2058fb230108a031380c68dde5801d0c2',
   'consup-292-2027-v13': 'afa2cb2556353696ba3b20ec0f40eac2058fb230108a031380c68dde5801d0c2',
   'consup-292-2027-v14': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
+  'consup-292-2027-v15': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
 };
 test('observance permissions are bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {
@@ -250,6 +252,8 @@ test('observance permissions are bound to the current ruleset history', () => {
   expect(equivalentRulesets('consup-292-2027-v3', 'consup-292-2027-v4')).toBe(true);
   // Opening the Teacher Day to the second semester only relaxes: v14 keeps the v13 reviews.
   expect(equivalentRulesets('consup-292-2027-v13', 'consup-292-2027-v14')).toBe(true);
+  // The transfer notice as a date like any other only relaxes: v15 keeps the v14 reviews.
+  expect(equivalentRulesets('consup-292-2027-v14', 'consup-292-2027-v15')).toBe(true);
 });
 
 /** The art. 5º classification has its own baseline: changing it needs a new ruleset version. */
@@ -264,6 +268,7 @@ const schoolDayFingerprints: Record<string, string> = {
   'consup-292-2027-v12': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
   'consup-292-2027-v13': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
   'consup-292-2027-v14': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
+  'consup-292-2027-v15': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
 };
 test('school-day classification is bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {

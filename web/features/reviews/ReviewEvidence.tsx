@@ -16,11 +16,6 @@ const applicabilityLabels: Record<CoverageRow['applicability'], string> = {
   optional: 'Opcional',
   unconfigured: 'Aplicação a confirmar',
 };
-const executionLabels: Record<NonNullable<CoverageRow['execution']>, string> = {
-  published: 'Publicação realizada',
-  planned: 'Publicação programada',
-  unclassified: 'Publicação a classificar',
-};
 const datesStateLabels = {
   'not-applied': 'Datas da norma de referência não aplicadas. Consulte a resolução do ano.',
   scope: 'Aplicabilidade a conferir: identifique o escopo e a norma própria, quando houver.',
@@ -37,7 +32,7 @@ function coverageLines(rows: readonly CoverageRow[]) {
     const messages = [...row.issues, ...row.warnings];
     if (row.applicability === 'optional' && row.coverage === 'pending' && !messages.length)
       continue;
-    const key = JSON.stringify([row.activity, row.coverage, row.execution, messages]);
+    const key = JSON.stringify([row.activity, row.coverage, messages]);
     const line = lines.get(key);
     if (line) line.offers.push(row.offer);
     else lines.set(key, { ...row, offers: [row.offer] });
@@ -64,12 +59,7 @@ function CoverageList({ rows }: { rows: readonly CoverageRow[] }) {
         <p className="review-item__offer-label">{listFormat.format(group[0]!.offers)}</p>
         <ul className="review-coverage">
           {group.map((line, index) => {
-            const situation = [
-              line.coverage === 'pending' ? 'Nenhuma data registrada' : null,
-              line.execution ? executionLabels[line.execution] : null,
-            ]
-              .filter(Boolean)
-              .join(' · ');
+            const situation = line.coverage === 'pending' ? 'Nenhuma data registrada' : null;
             return (
               <li key={`${line.activity}:${index}`}>
                 <span>{line.activity}</span>

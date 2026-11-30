@@ -39,7 +39,6 @@ import { linksToReview, linkIssueLabels, stageLocation } from '../activities/lin
 import { normalizeOfferCalendar } from '../normalization/normalize.ts';
 import { DomainError } from '../../errors.ts';
 import { equalValues } from '../../../shared/equal.ts';
-import { admissionDestination } from '../activities/validation.ts';
 
 export interface OrganizationPeriodDraft {
   sourceId: string;
@@ -272,18 +271,6 @@ export function offerOrganizationIssues(
         'organization',
         'Revise a exigência local de matrícula nas atividades antes de alterar a organização da oferta.',
       );
-    // Moving between annual and semester changes the set of periods, and no destination can be
-    // remapped mechanically, so linked notices are reviewed first.
-    if (
-      state.events.some(
-        (event) =>
-          admissionDestination(event, modality) !== undefined && appliesTo(event, modality),
-      )
-    )
-      issue(
-        'organization',
-        'Revise os editais vinculados aos períodos antes de alterar a organização da oferta.',
-      );
   }
   const allowedCounts = draft.organization === 'semestral' ? [1, 2] : assessmentStageCounts;
   if (!allowedCounts.includes(count))
@@ -475,7 +462,6 @@ function organize<S extends ActivityState>(
   const organization: 'anual' | 'semestral' =
     draft.organization === 'semestral' ? 'semestral' : 'anual';
   const terms: readonly AcademicTerm[] = termsByOrganization[organization];
-  const remapped = new Map<string, string>();
   const selected = draft.periods.slice(0, terms.length);
   const sourceIds = new Set(selected.map((period) => period.sourceId).filter(Boolean));
   for (const source of sourceIds) {
@@ -495,7 +481,6 @@ function organize<S extends ActivityState>(
     const source = state.periods.find((period) => period.id === value.sourceId);
     const shared = source !== undefined && associationOffers(source.association).length > 1;
     const periodId = source && !shared ? source.id : id();
-    if (source) remapped.set(source.id, periodId);
     return {
       id: periodId,
       name:
@@ -540,32 +525,19 @@ function organize<S extends ActivityState>(
   }
   // Links are never removed here: retired, duplicate or incompatible dates keep their link and
   // appear under “Vínculo a conferir” (`linksToReview`).
-  const events: CalendarEvent[] = state.events.flatMap((event) => {
+  const events: CalendarEvent[] = state.events.map((event) => {
     const stage = stageDates.get(event.id);
-    if (stage) {
-      const { assessmentAutoStart: _auto, ...previous } = event;
-      return [
-        {
-          ...previous,
-          start: civilDate(stage.start),
-          end: civilDate(stage.end),
-          effect: 'note' as const,
-          category: event.category ?? 'limite',
-          // The editor opens a stage only in this form, so it belongs to the offer being organized.
-          offers: [modality],
-        },
-      ];
-    }
-    // Only the destination of the reorganized offer follows its period; the date is never split
-    // and the destinations of the other offers are kept.
-    const admission = event.notice?.admission;
-    const periodId = admissionDestination(event, modality);
-    const mapped = periodId === undefined ? undefined : remapped.get(periodId);
-    if (!admission || mapped === undefined || mapped === periodId) return [event];
-    const destinations = admission.destinations.map((destination) =>
-      destination.offerId === modality ? { ...destination, periodId: mapped } : destination,
-    );
-    return [{ ...event, notice: { ...event.notice, admission: { ...admission, destinations } } }];
+    if (!stage) return event;
+    const { assessmentAutoStart: _auto, ...previous } = event;
+    return {
+      ...previous,
+      start: civilDate(stage.start),
+      end: civilDate(stage.end),
+      effect: 'note' as const,
+      category: event.category ?? 'limite',
+      // The editor opens a stage only in this form, so it belongs to the offer being organized.
+      offers: [modality],
+    };
   });
   events.push(...added);
   const candidate = {

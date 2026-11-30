@@ -29,7 +29,7 @@ export function reviewSupport<
 >(
   record: T,
   events: (Pick<DateFields, 'id' | 'name' | 'start' | 'end' | 'category'> &
-    Partial<Pick<DateFields, 'effect' | 'notice' | 'hours'>> & {
+    Partial<Pick<DateFields, 'effect' | 'hours'>> & {
       activity?: ActivityRef;
       internal?: true;
     } & Pick<

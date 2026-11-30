@@ -20,9 +20,9 @@ Hoje essa regra não existe no código:
 - As regras em `src/domain/policies/consup-292-2027/requirements.ts` declaram base legal, ofertas,
   critério do parecer e grupo, mas nada sobre dia letivo.
 - As validações de efeito em `validateActivityRecord` (`src/domain/calendar/activities/validation.ts`)
-  são todas gerais, sem depender da atividade: data fora do ano → `note`; publicação de edital →
-  `note`; prorrogação municipal → `exclude`; `include` → só dentro de período letivo. Fora dela, data
-  interna (art. 18) exige `note` (`internal-dates.ts`).
+  são todas gerais, sem depender da atividade: data fora do ano → `note`; prorrogação municipal →
+  `exclude`; `include` → só dentro de período letivo. Fora dela, data interna (art. 18) exige `note`
+  (`internal-dates.ts`).
 - A página Regras do calendário (`web/features/rules/`) não menciona o conceito.
 
 ### `note` não impede a contagem

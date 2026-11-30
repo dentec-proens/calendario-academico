@@ -27,4 +27,4 @@ export function abbreviationIn(name: string) {
  * (`minHours`, the stage identifier); the variant only selects the form blocks. `stage` and
  * `vacation` are filled in steps of their own and stay out of the list of activities.
  */
-export type ActivityVariant = 'activity' | 'hours' | 'admission-notice' | 'stage' | 'vacation';
+export type ActivityVariant = 'activity' | 'hours' | 'stage' | 'vacation';

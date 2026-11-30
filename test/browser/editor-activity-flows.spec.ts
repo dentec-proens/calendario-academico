@@ -6,7 +6,6 @@ import {
   selectCampusEvents,
   selectEditorSection,
   editCampusEvent,
-  openCampusEvent,
 } from './editor-navigation.ts';
 import type {} from '../fixtures/editor-client.ts';
 
@@ -99,48 +98,6 @@ test('editing a linked record that changes the count keeps its effect, category 
   const preserved = original!;
   expect(event).toMatchObject({ ...preserved, name: 'Encontro com recesso retificado' });
 });
-
-test('a free admission notice is registered without an activity link', async ({
-  page,
-  fixtureServer,
-}) => {
-  await page.goto(`${await fixtureServer('editor')}?id=synthetic-calendar`);
-  await selectCampusEvents(page);
-  await page.locator('#new-event').click();
-  await page.locator('#event-name').fill('Edital local de transferência');
-  await chooseNoticeType(page);
-  await page.locator('#event-admission-type').selectOption('transfer');
-  await page.locator('#event-publication-status').selectOption('planned');
-  await page.locator('#event-admission-year').fill('2027');
-  await page.locator('#event-admission-term').selectOption('second');
-  await page.locator('#event-start').fill('2027-05-03');
-  await page.locator('#event-end').fill('2027-05-07');
-
-  await applyEvent(page);
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        window.editorTest.record.state.events.some(
-          (event) => event.name === 'Edital local de transferência',
-        ),
-      ),
-    )
-    .toBe(true);
-  const event = await savedEvent(page, (name) => name === 'Edital local de transferência');
-  expect(event).toMatchObject({
-    effect: 'note',
-    category: 'prazo',
-    notice: {
-      publication: 'planned',
-      admission: { type: 'transfer', year: 2027, term: 'second', destinations: [] },
-    },
-  });
-  expect(event?.activity).toBeUndefined();
-});
-
-async function chooseNoticeType(page: Page) {
-  await page.locator('#event-type-notice').check();
-}
 
 test('a new activity period asks for dates first and keeps category and effect collapsed', async ({
   page,
@@ -369,8 +326,6 @@ test('a free event asks what it is and the answer sets its effect and category',
     'aria-checked',
     'true',
   );
-  await page.locator('#event-type-notice').check();
-  await expect(page.locator('#event-admission-type')).toHaveAttribute('required', '');
   await page.locator('#event-type-recess').check();
   await applyEvent(page);
   await expect
@@ -420,39 +375,6 @@ test('a record with a freely combined effect and category shows both fields when
     'true',
   );
   await expect(page.locator('#event-panel #event-form')).toBeVisible();
-});
-
-test('answering another type after a notice keeps its draft but writes no notice data', async ({
-  page,
-  fixtureServer,
-}) => {
-  await page.goto(`${await fixtureServer('editor')}?id=synthetic-calendar`);
-  await selectCampusEvents(page);
-  await page.locator('#new-event').click();
-  await page.locator('#event-name').fill('Recesso após edital');
-  await page.locator('#event-type-notice').check();
-  await page.locator('#event-admission-type').selectOption('transfer');
-  await page.locator('#event-publication-status').selectOption('planned');
-  await page.locator('#event-admission-year').fill('2027');
-  await page.locator('#event-type-recess').check();
-  await expect(page.locator('#event-admission-type')).toHaveCount(0);
-  await page.locator('#event-type-notice').check();
-  await expect(page.locator('#event-admission-type')).toHaveValue('transfer');
-  await page.locator('#event-type-recess').check();
-  await page.locator('#event-start').fill('2027-07-19');
-  await page.locator('#event-end').fill('2027-07-23');
-
-  await applyEvent(page);
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        window.editorTest.record.state.events.some((event) => event.name === 'Recesso após edital'),
-      ),
-    )
-    .toBe(true);
-  const event = await savedEvent(page, (name) => name === 'Recesso após edital');
-  expect(event).toMatchObject({ effect: 'exclude', category: 'recesso' });
-  expect(event?.notice).toBeUndefined();
 });
 
 for (const width of [1440, 390])
@@ -763,93 +685,4 @@ test('an hours activity lists the hours of each period and their registered tota
   await expect(page.locator('[data-activity-hours="pedagogical-training"]')).toHaveText(
     'Carga horária registrada: 20,5 h (mínimo de 40 h)',
   );
-});
-
-test('a notice edits one common destination and shows the diagnosis of each offer', async ({
-  page,
-  fixtureServer,
-}) => {
-  await page.goto(`${await fixtureServer('editor')}?id=synthetic-calendar`);
-  await expect(page.locator('#record-title')).toBeVisible();
-  await page.evaluate(() => {
-    const { record } = window.editorTest;
-    record.state.offers = [
-      { id: 'integrado', kind: 'integrado', delivery: 'a-conferir', organization: 'anual' },
-      { id: 'subsequente', kind: 'subsequente', delivery: 'a-conferir', organization: 'anual' },
-    ];
-    record.state.periods = [
-      {
-        id: 'integrado-year',
-        name: 'Ano letivo integrado',
-        start: '2027-02-01',
-        end: '2027-12-17',
-        association: { status: 'defined', offers: ['integrado'], term: 'annual' },
-      },
-      {
-        id: 'subsequente-year',
-        name: 'Ano letivo subsequente',
-        start: '2027-02-01',
-        end: '2027-12-17',
-        association: { status: 'defined', offers: ['subsequente'], term: 'annual' },
-      },
-    ];
-    record.state.events.push({
-      id: 'transfer-notice',
-      name: 'Edital de transferência por oferta',
-      start: '2027-01-10',
-      end: '2027-01-10',
-      effect: 'note',
-      category: 'prazo',
-      offers: ['integrado', 'subsequente'],
-      notice: {
-        publication: 'planned',
-        admission: {
-          type: 'transfer',
-          year: 2027,
-          term: 'annual',
-          destinations: [
-            { offerId: 'integrado', periodId: 'integrado-year' },
-            { offerId: 'subsequente', periodId: 'removed-period' },
-          ],
-        },
-      },
-    });
-    record.version++;
-    return window.publishReviewerCalendar();
-  });
-  await selectCampusEvents(page);
-  await openCampusEvent(page, 'transfer-notice');
-  const record = page.locator('.campus-event-record');
-  await expect(record).toContainText('Destinos por oferta');
-  await expect(record).toContainText('período de destino removido do calendário (removed-period)');
-  await page.locator('[data-edit-event="transfer-notice"]').click();
-  const period = page.locator('#event-admission-period');
-  const issues = page.locator('#event-destination-issues');
-  // Each offer has its own destination, and the orphan one is diagnosed for its offer.
-  await expect(period).toHaveValue('por-oferta');
-  await expect(page.locator('#event-admission-period-integrado')).toHaveValue('integrado-year');
-  await expect(issues).toContainText('período de destino removido do calendário (removed-period)');
-  await expect(issues.locator('li')).toHaveCount(1);
-  // The campus corrects one offer and keeps the other: no period serves both.
-  await page.locator('#event-admission-period-subsequente').selectOption('subsequente-year');
-  await expect(issues).toBeHidden();
-  // One common destination for every offer: the other offer now has a period of another offer.
-  await period.selectOption('integrado-year');
-  await expect(issues).toContainText('não está associado à oferta');
-  await expect(issues.locator('li')).toHaveCount(1);
-  await applyEvent(page);
-  await expect
-    .poll(async () => (await savedEvent(page, (_, id) => id === 'transfer-notice'))?.notice)
-    .toEqual({
-      publication: 'planned',
-      admission: {
-        type: 'transfer',
-        year: 2027,
-        term: 'annual',
-        destinations: [
-          { offerId: 'integrado', periodId: 'integrado-year' },
-          { offerId: 'subsequente', periodId: 'integrado-year' },
-        ],
-      },
-    });
 });

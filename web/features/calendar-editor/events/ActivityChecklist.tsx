@@ -6,10 +6,7 @@ import {
   linkIssueLabels,
   linksToReview,
 } from '#src/domain/calendar/activities/links.ts';
-import {
-  executionLabels,
-  situationLabels,
-} from '#src/domain/calendar/activities/plan-evaluation.ts';
+import { situationLabels } from '#src/domain/calendar/activities/plan-evaluation.ts';
 import { observanceForEvent } from '#src/domain/calendar/observances.ts';
 import { isInternalDate } from '#src/domain/calendar/internal-dates.ts';
 import { offerIds, labelFor } from '#src/domain/calendar/offers.ts';
@@ -121,7 +118,6 @@ export default function ActivityChecklist() {
   const renderDate = (line: DateLine) => {
     const { event, origin, activity, issue } = line;
     const observance = observanceForEvent(state.year, event.id);
-    const planned = event.notice?.publication === 'planned';
     const key = activity && activityKey(activity.activity);
     const situation = key ? statusFor(key).status : undefined;
     const statusLabel = issue
@@ -132,9 +128,7 @@ export default function ActivityChecklist() {
           : 'Base institucional'
         : situation
           ? situationLabels[situation]
-          : planned
-            ? executionLabels.planned
-            : 'Data do campus';
+          : 'Data do campus';
     return (
       <li key={event.id} data-date-row={event.id} data-origin={origin}>
         <ActivityRow
@@ -144,13 +138,9 @@ export default function ActivityChecklist() {
           label={event.name}
           // A date of the base follows the kinds of offer, and its label does not name them.
           offers={origin === 'base' ? [] : offerLabels(event.offers)}
-          status={
-            issue || planned
-              ? 'pending'
-              : (situation ?? (origin === 'base' ? 'optional' : 'complete'))
-          }
+          status={issue ? 'pending' : (situation ?? (origin === 'base' ? 'optional' : 'complete'))}
           statusLabel={statusLabel}
-          tone={!issue && origin !== 'base' && !situation && !planned ? 'info' : undefined}
+          tone={!issue && origin !== 'base' && !situation ? 'info' : undefined}
           dates={range(event)}
           category={event}
           pendingDraft={editor.pendingDates.has(event.id)}

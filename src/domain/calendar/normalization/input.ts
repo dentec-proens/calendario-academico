@@ -99,8 +99,6 @@ const period = (value: unknown): CalendarPeriod => {
 const activity = (value: unknown): CalendarEvent => {
   const row = calendarObject(value);
   if ('modalities' in row) return fail('Formato de atividade incompatível.');
-  const notice = row.notice === undefined ? undefined : calendarObject(row.notice);
-  const admission = notice?.admission === undefined ? undefined : calendarObject(notice.admission);
   return {
     id: text(row.id),
     name: text(row.name),
@@ -118,41 +116,6 @@ const activity = (value: unknown): CalendarEvent => {
     deadlineExtensionCause: optional(row.deadlineExtensionCause, (value) =>
       choice(value, ['municipal-holiday', 'municipal-recess'], 'Causa de prorrogação inválida.'),
     ),
-    ...(notice
-      ? {
-          notice: {
-            ...(notice.publication === undefined
-              ? {}
-              : {
-                  publication: choice(
-                    notice.publication,
-                    ['planned', 'published'],
-                    'Situação de publicação inválida.',
-                  ),
-                }),
-            ...(admission
-              ? {
-                  admission: {
-                    type: choice(
-                      admission.type,
-                      ['regular', 'transfer'],
-                      'Finalidade de ingresso inválida.',
-                    ),
-                    year: number(admission.year),
-                    term: term(admission.term),
-                    destinations: array(admission.destinations, (item) => {
-                      const destination = calendarObject(item);
-                      return {
-                        offerId: text(destination.offerId),
-                        periodId: text(destination.periodId),
-                      };
-                    }),
-                  },
-                }
-              : {}),
-          },
-        }
-      : {}),
   };
 };
 /** The boundary never infers offer identity or organization from a legacy summary. */

@@ -71,7 +71,7 @@ test.each(['anual', 'semestral'] as const)(
   },
 );
 
-test('the round-trip preserves independent organization, intake, actual dates and intended admission', async () => {
+test('the round-trip preserves independent organization, intake and dates of other years', async () => {
   const { actor, record, ...fixture } = await setup();
   const state: DomainState = {
     ...record.state,
@@ -110,15 +110,6 @@ test('the round-trip preserves independent organization, intake, actual dates an
         start: civilDate('2026-12-10'),
         end: civilDate('2026-12-10'),
         effect: 'note',
-        notice: {
-          publication: 'published',
-          admission: {
-            type: 'transfer',
-            year: 2027,
-            term: 'first',
-            destinations: [{ offerId: 'graduacao', periodId: 'undergraduate-first' }],
-          },
-        },
         offers: ['graduacao'],
       },
       {
@@ -127,10 +118,6 @@ test('the round-trip preserves independent organization, intake, actual dates an
         start: civilDate('2027-12-01'),
         end: civilDate('2027-12-01'),
         effect: 'note',
-        notice: {
-          publication: 'planned',
-          admission: { type: 'regular', year: 2028, term: 'annual', destinations: [] },
-        },
         offers: ['integrado'],
       },
     ],
@@ -146,19 +133,7 @@ test('the round-trip preserves independent organization, intake, actual dates an
     .query(api.calendars.calendar, { id: record.id })
     .then(calendarRecordDates);
   expect(loaded.state.events).toEqual(saved.state.events);
-  expect(loaded.state.events[0]).toMatchObject({
-    start: civilDate('2026-12-10'),
-    notice: {
-      publication: 'published',
-      admission: {
-        year: 2027,
-        destinations: [{ offerId: 'graduacao', periodId: 'undergraduate-first' }],
-      },
-    },
-  });
-  expect(loaded.state.events[1]).toMatchObject({
-    notice: { publication: 'planned', admission: { year: 2028 } },
-  });
+  expect(loaded.state.events[0]).toMatchObject({ start: civilDate('2026-12-10') });
   expect(loaded.state.offers).toEqual(state.offers);
   expect(loaded.state.periods).toEqual(state.periods);
   expect((await submitted()).state).toEqual(submittableState(record.state));

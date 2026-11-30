@@ -1,7 +1,6 @@
 import { readyContent } from '../helpers/lifecycle.ts';
 import { expect, test } from 'vitest';
 import { civilDate } from '../../src/domain/civil-date.ts';
-import { cycleLink } from '../helpers/activity-links.ts';
 import { contentAssessment, contentIssues } from '../../src/domain/calendar/readiness.ts';
 import { calendarOffersFixture } from '../fixtures/calendar-offers.ts';
 
@@ -33,34 +32,14 @@ test('every content issue says where it belongs and where it is resolved', () =>
 
 test('warnings keep their messages and gain the same structure', () => {
   const state = calendarOffersFixture();
-  state.events.push({
-    id: 'transfer-notice',
-    name: 'Edital de transferência',
-    start: civilDate('2027-01-10'),
-    end: civilDate('2027-01-10'),
-    effect: 'note',
-    category: 'prazo',
-    offers: ['integrado', 'graduacao'],
-    activity: cycleLink('admission-notice', 'annual'),
-    notice: {
-      publication: 'planned',
-      admission: {
-        type: 'transfer',
-        year: 2027,
-        term: 'annual',
-        destinations: [
-          { offerId: 'integrado', periodId: 'integrado-annual' },
-          { offerId: 'graduacao', periodId: 'removed' },
-        ],
-      },
-    },
-  });
+  // A school year starting before the reference is the institution's to judge, not a pendency.
+  state.periods[0].start = civilDate('2027-01-04');
   const { warnings, notes } = contentAssessment({ state, institutionalSnapshot: [] });
   expect(warnings).toEqual(notes.map((note) => note.message));
-  expect(notes.find((note) => note.message.includes('Revise o destino do edital'))).toMatchObject({
-    group: 'dates',
-    offerId: 'graduacao',
-    target: { area: 'date', eventId: 'transfer-notice', name: 'Edital de transferência' },
+  expect(notes.find((note) => note.check === 'window')).toMatchObject({
+    group: 'structure',
+    offerId: 'integrado',
+    target: { area: 'organization' },
   });
 });
 

@@ -3,35 +3,31 @@ import { cycleLink } from '../helpers/activity-links.ts';
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { evaluatePlan } from '../../src/domain/calendar/activities/plan-evaluation.ts';
 import {
-  noticeAfterStartIssues,
-  noticeDestinationIssues,
+  nextYearNotice,
+  periodStartIssues,
   validateActivityRecord,
 } from '../../src/domain/calendar/activities/validation.ts';
-import type { AdmissionDestination, CalendarEvent } from '../../src/domain/calendar/model.ts';
-import { contentAssessment } from '../../src/domain/calendar/readiness.ts';
+import type { AcademicTerm } from '../../src/domain/calendar/config.ts';
+import type { CalendarEvent } from '../../src/domain/calendar/model.ts';
 import { calendarOffersFixture } from '../fixtures/calendar-offers.ts';
 
 /**
- * Notice and admission destination by offer: each offer of the date has its own destination, which
- * is diagnosed on its own and never corrected automatically.
+ * Art. 11, VIII: the transfer notice is a date like any other, linked to the cycle it precedes. In
+ * each offer it reaches, it ends before that offer's period of the cycle starts.
  */
 const notice = (
-  destinations: AdmissionDestination[],
-  changes: Partial<CalendarEvent> = {},
+  term: AcademicTerm,
+  date: string,
+  offers: string[] = ['integrado'],
 ): CalendarEvent => ({
   id: 'transfer-notice',
   name: 'Edital de transferência',
-  start: civilDate('2027-01-10'),
-  end: civilDate('2027-01-10'),
+  start: civilDate(date),
+  end: civilDate(date),
   effect: 'note',
   category: 'prazo',
-  offers: ['integrado', 'graduacao'],
-  activity: cycleLink('admission-notice', 'annual'),
-  notice: {
-    publication: 'planned',
-    admission: { type: 'transfer', year: 2027, term: 'annual', destinations },
-  },
-  ...changes,
+  offers,
+  activity: cycleLink('admission-notice', term),
 });
 
 const withNotice = (event: CalendarEvent) => {
@@ -40,107 +36,64 @@ const withNotice = (event: CalendarEvent) => {
   return state;
 };
 
-test('each offer is diagnosed against its own destination', () => {
-  const state = withNotice(
-    notice([
-      { offerId: 'integrado', periodId: 'integrado-annual' },
-      { offerId: 'graduacao', periodId: 'removed' },
-    ]),
-  );
-  const event = state.events.at(-1)!;
-  expect(
-    noticeDestinationIssues(state, event).map(({ offerId, problem }) => [offerId, problem]),
-  ).toEqual([['graduacao', 'orphan']]);
-  const coverage = (offerId: string) =>
-    evaluatePlan(state).rows.find(
-      (row) => row.offerId === offerId && row.requirement.id === 'admission-notice-0',
-    )!;
-  expect(coverage('integrado').coverage).toBe('complete');
-  expect(coverage('graduacao')).toMatchObject({
+const row = (state: ReturnType<typeof withNotice>, offerId: string, id: string) =>
+  evaluatePlan(state).rows.find((item) => item.offerId === offerId && item.requirement.id === id)!;
+
+test('a notice that ends once its cycle has started is refused, as the form says while it is typed', () => {
+  const late = notice('annual', '2027-02-01');
+  const state = withNotice(late);
+  expect(periodStartIssues(state, late, 'annual')).toEqual([
+    expect.objectContaining({ offerId: 'integrado', period: state.periods[0] }),
+  ]);
+  expect(row(state, 'integrado', 'admission-notice-0')).toMatchObject({
     coverage: 'partial',
     issues: [
       {
-        check: 'admission-destination',
-        detail: expect.stringContaining('registre um edital para cada oferta'),
-        eventId: expect.any(String),
+        check: 'admission-before-period',
+        detail: `Publique antes do início do período “Ano letivo”, em 1 de fevereiro de 2027. ${nextYearNotice}`,
+        eventId: 'transfer-notice',
       },
     ],
   });
-  const { warnings, issues } = contentAssessment({ state, institutionalSnapshot: [] });
-  expect(warnings.filter((warning) => warning.includes('Revise o destino do edital'))).toEqual([
-    expect.stringContaining('período de destino removido do calendário (removed)'),
-  ]);
-  // The diagnosis warns; it does not add a readiness issue of its own.
-  expect(issues.some((issue) => issue.message.includes('Revise o destino'))).toBe(false);
+  const early = notice('annual', '2027-01-29');
+  const fulfilled = withNotice(early);
+  expect(periodStartIssues(fulfilled, early, 'annual')).toEqual([]);
+  expect(row(fulfilled, 'integrado', 'admission-notice-0')).toMatchObject({
+    coverage: 'complete',
+    issues: [],
+  });
 });
 
-test('a destination of another offer or cycle, or an offer left without one, is diagnosed', () => {
-  const state = withNotice(
-    notice(
-      [
-        { offerId: 'integrado', periodId: 'graduacao-annual' },
-        { offerId: 'graduacao-2', periodId: 'graduacao-2-second' },
-      ],
-      { offers: ['integrado', 'graduacao', 'graduacao-2'] },
-    ),
-  );
+test('each offer is compared with the start of its own period of the cycle', () => {
+  const event = notice('second', '2027-08-02', ['graduacao-2', 'graduacao-3']);
+  const state = withNotice(event);
+  state.periods.find((period) => period.id === 'graduacao-3-second')!.start =
+    civilDate('2027-08-09');
+  expect(periodStartIssues(state, event, 'second').map((issue) => issue.offerId)).toEqual([
+    'graduacao-2',
+  ]);
+  expect(row(state, 'graduacao-2', 'admission-notice-2').issues).toEqual([
+    expect.objectContaining({ check: 'admission-before-period' }),
+  ]);
+  expect(row(state, 'graduacao-3', 'admission-notice-2').issues).toEqual([]);
+});
+
+test('a notice may be dated in the year before the calendar, as a reference', () => {
+  const event = notice('annual', '2026-12-10');
+  const state = withNotice(event);
+  expect(() => validateActivityRecord(state, event)).not.toThrow();
+  expect(row(state, 'integrado', 'admission-notice-0')).toMatchObject({
+    coverage: 'complete',
+    issues: [],
+  });
+});
+
+test('an offer without a period in the cycle has no start to compare', () => {
+  const event = notice('annual', '2027-03-01');
+  const state = withNotice(event);
+  state.periods = state.periods.filter((period) => period.id !== 'integrado-annual');
+  expect(periodStartIssues(state, event, 'annual')).toEqual([]);
   expect(
-    noticeDestinationIssues(state, state.events.at(-1)!).map(({ offerId, problem }) => [
-      offerId,
-      problem,
-    ]),
-  ).toEqual([
-    ['integrado', 'unassociated'],
-    ['graduacao', 'missing'],
-    ['graduacao-2', 'other-term'],
-  ]);
-});
-
-test('a transfer notice dated after its destination starts is said where it is typed, as the review refuses it', () => {
-  const late = notice([{ offerId: 'integrado', periodId: 'integrado-annual' }], {
-    offers: ['integrado'],
-    start: civilDate('2027-05-03'),
-    end: civilDate('2027-05-03'),
-  });
-  const state = withNotice(late);
-  expect(noticeAfterStartIssues(state, late)).toEqual([
-    expect.objectContaining({ offerId: 'integrado', problem: 'after-start' }),
-  ]);
-  const row = evaluatePlan(state).rows.find(
-    (item) => item.offerId === 'integrado' && item.requirement.id === 'admission-notice-0',
-  )!;
-  expect(row.issues.map((issue) => issue.check)).toContain('admission-before-period');
-  const early = notice([{ offerId: 'integrado', periodId: 'integrado-annual' }], {
-    offers: ['integrado'],
-  });
-  expect(noticeAfterStartIssues(withNotice(early), early)).toEqual([]);
-});
-
-test('a notice without destination is not informed and has nothing to diagnose', () => {
-  const state = withNotice(notice([]));
-  expect(noticeDestinationIssues(state, state.events.at(-1)!)).toEqual([]);
-});
-
-test('a notice is validated as a whole: purpose, publication and one destination per offer', () => {
-  const state = calendarOffersFixture();
-  const valid = notice([{ offerId: 'integrado', periodId: 'integrado-annual' }]);
-  expect(() => validateActivityRecord(state, valid)).not.toThrow();
-  expect(() =>
-    validateActivityRecord(
-      state,
-      notice([
-        { offerId: 'integrado', periodId: 'integrado-annual' },
-        { offerId: 'integrado', periodId: 'graduacao-annual' },
-      ]),
-    ),
-  ).toThrow('Período de ingresso inválido.');
-  expect(() =>
-    validateActivityRecord(state, {
-      ...valid,
-      notice: { admission: valid.notice!.admission },
-    }),
-  ).toThrow('Informe se a publicação é programada ou realizada.');
-  expect(() =>
-    validateActivityRecord(state, { ...valid, notice: { publication: 'planned' } }),
-  ).toThrow('Identifique a finalidade de ingresso do edital.');
+    row(state, 'integrado', 'admission-notice-0').issues.map((issue) => issue.check),
+  ).not.toContain('admission-before-period');
 });

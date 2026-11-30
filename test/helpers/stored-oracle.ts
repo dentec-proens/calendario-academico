@@ -85,7 +85,6 @@ export function oracleValues(item: StoredCase) {
       applicability: row.applicability,
       coverage: row.coverage,
       humanReview: row.humanReview,
-      execution: row.execution,
       events: row.events.map((event) => event.id),
       issues: row.issues.map((item) => item.detail),
       warnings: row.warnings.map((item) => item.detail),

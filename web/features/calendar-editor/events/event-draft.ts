@@ -1,14 +1,12 @@
 import { civilDate } from '../../../../src/domain/civil-date.ts';
 import type {
   ActivityPlanItem,
-  AdmissionDestination,
   AssessmentSettings,
-  CalendarPeriod,
   CalendarOffer,
 } from '#src/domain/calendar/model.ts';
 import { applicabilityFor } from '#src/domain/policies/registry.ts';
 import { eventCategory } from '#src/domain/calendar/activities/categories.ts';
-import { associationOffers, offerIds, offerFor } from '#src/domain/calendar/offers.ts';
+import { offerIds, offerFor } from '#src/domain/calendar/offers.ts';
 import type { CalendarEvent, OfferId } from '../types.ts';
 
 export type EventContext =
@@ -33,24 +31,14 @@ export const eventTypes = [
     category: 'evento',
   },
   { id: 'deadline', label: 'Prazo', effect: 'note', category: 'prazo' },
-  { id: 'notice', label: 'Publicação de edital', effect: 'note', category: 'prazo' },
 ] as const;
 export type EventType = (typeof eventTypes)[number]['id'];
 
 /** The answer matching a saved effect and category, or none when they were combined freely. */
-export function eventTypeOf(event: {
-  effect: string;
-  category?: string;
-  notice?: { admission?: unknown };
-}): '' | EventType {
-  const notice = Boolean(event.notice?.admission);
+export function eventTypeOf(event: { effect: string; category?: string }): '' | EventType {
   return (
-    eventTypes.find(
-      (type) =>
-        type.effect === event.effect &&
-        type.category === event.category &&
-        (type.category !== 'prazo' || (type.id === 'notice') === notice),
-    )?.id ?? ''
+    eventTypes.find((type) => type.effect === event.effect && type.category === event.category)
+      ?.id ?? ''
   );
 }
 
@@ -59,17 +47,6 @@ export interface EventValues {
   start: string;
   end: string;
   effect: '' | 'include' | 'exclude' | 'note';
-  publicationStatus: '' | 'planned' | 'published';
-  admissionType: '' | 'regular' | 'transfer';
-  admissionYear: string;
-  admissionTerm: 'annual' | 'first' | 'second';
-  /**
-   * Common destination of every offer of the date: a period ID, '' for not informed, or
-   * `destinationsByOffer` to choose one period for each offer in `admissionPeriods`.
-   */
-  admissionPeriodId: string;
-  /** Destination of each offer when `admissionPeriodId` is `destinationsByOffer`; '' for none. */
-  admissionPeriods: Record<string, string>;
   category: string;
   offers: OfferId[];
   hours: string;
@@ -78,58 +55,11 @@ export interface EventValues {
   /** **Data interna (art. 18)**: only offered while effect and category allow it. */
   internal: boolean;
 }
-/**
- * Destination answer that chooses one period for each offer: one notice may admit to offers
- * whose cycles have their own periods, and no single period would fit them all.
- */
-export const destinationsByOffer = 'por-oferta';
-
-/**
- * The single destination shared by every offer of a saved date, '' when none is informed, or
- * `destinationsByOffer` when offers have distinct destinations or some offer has none.
- */
-export function commonDestination(
-  destinations: readonly AdmissionDestination[],
-  offers: OfferId[],
-) {
-  if (!destinations.length) return '';
-  const periods = new Set(destinations.map((destination) => destination.periodId));
-  const [periodId] = periods;
-  return periods.size === 1 &&
-    destinations.length === offers.length &&
-    offers.every((offerId) => destinations.some((destination) => destination.offerId === offerId))
-    ? periodId
-    : destinationsByOffer;
-}
-
-/**
- * Destinations written by the form: the common destination for each chosen offer, or the period
- * chosen for each offer still chosen.
- */
-export function draftDestinations(
-  value: Pick<EventValues, 'admissionPeriodId' | 'admissionPeriods' | 'offers'>,
-): AdmissionDestination[] {
-  if (value.admissionPeriodId === destinationsByOffer)
-    return value.offers.flatMap((offerId) => {
-      const periodId = value.admissionPeriods[offerId];
-      return periodId ? [{ offerId, periodId }] : [];
-    });
-  return value.admissionPeriodId
-    ? value.offers.map((offerId) => ({ offerId, periodId: value.admissionPeriodId }))
-    : [];
-}
-
 export const emptyEvent = (offers: OfferId[]): EventValues => ({
   name: '',
   start: '',
   end: '',
   effect: '',
-  publicationStatus: '',
-  admissionType: '',
-  admissionYear: '',
-  admissionTerm: 'annual',
-  admissionPeriodId: '',
-  admissionPeriods: {},
   category: 'recesso',
   offers,
   hours: '',
@@ -137,38 +67,18 @@ export const emptyEvent = (offers: OfferId[]): EventValues => ({
   internal: false,
 });
 export function eventValues(event: CalendarEvent): EventValues {
-  const admission = event.notice?.admission;
-  const dateOffers = event.offers;
   return {
     name: event.name,
     start: event.start,
     end: event.end,
     effect: event.effect,
-    publicationStatus: event.notice?.publication ?? '',
-    admissionType: admission?.type ?? '',
-    admissionYear: admission ? String(admission.year) : '',
-    admissionTerm: admission?.term ?? 'annual',
-    admissionPeriodId: commonDestination(admission?.destinations ?? [], dateOffers),
-    admissionPeriods: Object.fromEntries(
-      (admission?.destinations ?? []).map((destination) => [
-        destination.offerId,
-        destination.periodId,
-      ]),
-    ),
     category: eventCategory(event),
-    offers: dateOffers,
+    offers: event.offers,
     hours: event.hours === undefined ? '' : String(event.hours),
     eventType: event.activity ? '' : eventTypeOf(event),
     internal: event.internal === true,
   };
 }
-/**
- * Notice metadata applies to linked records and to free events answered as a notice. Another
- * answer keeps it in the draft, so returning to "Publicação de edital" restores it, but not in
- * the record.
- */
-export const noticeActive = (value: Pick<EventValues, 'eventType'>) =>
-  !value.eventType || value.eventType === 'notice';
 
 /**
  * Builds the date written by the form, without link: the date command decides it from the
@@ -183,22 +93,11 @@ export function eventFromValues(
   },
 ): Omit<CalendarEvent, 'activity'> {
   if (!value.effect) throw new Error('Escolha o efeito na contagem.');
-  const notice = noticeActive(value);
   const {
     assessmentAutoStart: _automatic,
     activity: _link,
     ...kept
   } = target.base ?? ({} as Partial<CalendarEvent>);
-  const publication = (notice && value.publicationStatus) || undefined;
-  const admission =
-    notice && value.admissionType
-      ? {
-          type: value.admissionType,
-          year: Number(value.admissionYear),
-          term: value.admissionTerm,
-          destinations: draftDestinations(value),
-        }
-      : undefined;
   return {
     ...kept,
     id: target.id,
@@ -206,10 +105,6 @@ export function eventFromValues(
     start: civilDate(value.start),
     end: civilDate(value.end),
     effect: value.effect,
-    notice:
-      publication || admission
-        ? { ...(publication && { publication }), ...(admission && { admission }) }
-        : undefined,
     category:
       target.base && !target.base.category && value.category === eventCategory(target.base)
         ? undefined
@@ -234,7 +129,7 @@ export function recordOffers(state: { offers: CalendarOffer[] }, requirement?: A
 
 /** Values prepared for a new record of an activity, before any input. */
 export function activityDraft(
-  state: AssessmentSettings & { year: number; offers: CalendarOffer[]; periods: CalendarPeriod[] },
+  state: AssessmentSettings & { year: number; offers: CalendarOffer[] },
   requirement: ActivityPlanItem,
 ): EventValues {
   const valid = recordOffers(state, requirement);
@@ -254,42 +149,10 @@ export function activityDraft(
           requirement.modalities?.includes(offerFor(state, modality)!.kind),
         )
       : valid;
-  const ofTerm = (period: CalendarPeriod) => period.association.term === requirement.term;
-  const destinationPeriod = state.periods.find(
-    (period) =>
-      ofTerm(period) &&
-      modalities.every((modality) => associationOffers(period.association).includes(modality)),
-  );
-  // Without a period shared by every offer, each offer's own period of the cycle, when all have one.
-  const byOffer = modalities.map(
-    (modality) =>
-      [
-        modality,
-        state.periods.find(
-          (period) => ofTerm(period) && associationOffers(period.association).includes(modality),
-        )?.id,
-      ] as const,
-  );
-  const ownPeriods =
-    !destinationPeriod &&
-    requirement.admissionType === 'transfer' &&
-    requirement.term &&
-    byOffer.every(([, id]) => id)
-      ? Object.fromEntries(byOffer as (readonly [string, string])[])
-      : undefined;
-  const notice = requirement.variant === 'admission-notice';
   return {
     ...emptyEvent(modalities),
     name: requirement.name,
     effect: 'note',
-    admissionType: requirement.admissionType ?? '',
-    admissionYear: notice
-      ? String(requirement.admissionType === 'regular' ? state.year + 1 : state.year)
-      : '',
-    admissionTerm: requirement.term ?? 'annual',
-    admissionPeriodId: destinationPeriod?.id ?? (ownPeriods ? destinationsByOffer : ''),
-    admissionPeriods: ownPeriods ?? {},
-    publicationStatus: notice ? 'planned' : '',
     category: requirement.defaultCategory ?? 'prazo',
   };
 }

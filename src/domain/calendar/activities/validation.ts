@@ -1,4 +1,4 @@
-import { calendarLimits } from '../config.ts';
+import type { AcademicTerm } from '../config.ts';
 import type { ActivityState, AssessmentSettings, CalendarEvent, CalendarPeriod } from '../model.ts';
 import { parseDate } from '../../civil-date.ts';
 import { longDate } from '../../date-labels.ts';
@@ -39,9 +39,6 @@ export function validateActivityRecord(
   const position = temporalPosition(state, event);
   if (!['include', 'exclude', 'note'].includes(event.effect))
     throw new DomainError('Efeito inválido.');
-  const notice = event.notice;
-  if (notice?.publication !== undefined && !['planned', 'published'].includes(notice.publication))
-    throw new DomainError('Situação de publicação inválida.');
   if (position === 'future' || position === 'future-crossing')
     throw new DomainError(
       'A ocorrência não pode ser inteiramente futura nem terminar depois do ano do calendário.',
@@ -63,36 +60,6 @@ export function validateActivityRecord(
       : undefined;
     if (event.activity && !options.keptWithoutActivity && !requirement?.acceptsPriorReference)
       throw new DomainError('Esta atividade não aceita referência anterior ou datas fora do ano.');
-  }
-  if (notice?.admission) {
-    const a = notice.admission;
-    if (
-      !['regular', 'transfer'].includes(a.type) ||
-      !['annual', 'first', 'second'].includes(a.term) ||
-      !Number.isInteger(a.year) ||
-      a.year < calendarLimits.minimumYear ||
-      a.year > calendarLimits.maximumYear
-    )
-      throw new DomainError('Finalidade de ingresso inválida.');
-    if (event.effect !== 'note')
-      throw new DomainError('Publicação de edital é um registro informativo.');
-    if (!notice.publication)
-      throw new DomainError('Informe se a publicação é programada ou realizada.');
-    if (
-      !Array.isArray(a.destinations) ||
-      a.destinations.some(
-        (destination) =>
-          typeof destination.offerId !== 'string' ||
-          typeof destination.periodId !== 'string' ||
-          !destination.periodId ||
-          destination.periodId.length > 100,
-      ) ||
-      new Set(a.destinations.map((destination) => destination.offerId)).size !==
-        a.destinations.length
-    )
-      throw new DomainError('Período de ingresso inválido.');
-    // Removed or incompatible periods remain as unresolved evidence (`noticeDestinationIssues`)
-    // instead of being dropped or reassigned.
   }
   if (isAssessmentStage(event.activity) && state.periods && options.stageInterval !== false) {
     const modality = event.activity.offerId;
@@ -122,109 +89,62 @@ export function validateActivityRecord(
         );
     }
   }
-  if (notice?.publication && !notice.admission && event.activity?.activityId === 'admission-notice')
-    throw new DomainError('Identifique a finalidade de ingresso do edital.');
 }
 
-/** Destination period of one offer in the notice of a date, when informed. */
-export const admissionDestination = (event: Pick<CalendarEvent, 'notice'>, offerId: string) =>
-  event.notice?.admission?.destinations.find((destination) => destination.offerId === offerId)
-    ?.periodId;
+/**
+ * Where a cycle (`term`) of an offer starts: the period of that offer and cycle that starts first.
+ * Undefined while the offer has no period in the cycle, which the period checks report.
+ */
+export function cycleStart(
+  state: AssessmentSettings & { periods: CalendarPeriod[] },
+  offerId: string,
+  term: AcademicTerm,
+): CalendarPeriod | undefined {
+  return periodsForOffer(state, offerId)
+    .filter((period) => period.association.term === term)
+    .sort((a, b) => a.start.localeCompare(b.start))[0];
+}
 
-export type NoticeDestinationProblem =
-  | 'missing'
-  | 'orphan'
-  | 'unassociated'
-  | 'other-term'
-  | 'after-start';
+/** The two ways out of a late notice, said with each one. */
+export const nextYearNotice =
+  'Se o edital é de outro ciclo, vincule a data a ele; um edital para o ingresso do ano seguinte vai no calendário daquele ano, onde pode ter data deste ano.';
 
-export interface NoticeDestinationIssue {
+export interface PeriodStartIssue {
   offerId: string;
-  periodId?: string;
-  problem: NoticeDestinationProblem;
+  period: CalendarPeriod;
   message: string;
 }
 
-const termNames = { annual: 'ciclo anual', first: '1º semestre', second: '2º semestre' } as const;
-
 /**
- * Diagnosis of the admission destination by offer of the date. Nothing is
- * corrected here: a removed period, a period of another offer or cycle, or an offer left without
- * destination while others have one is reported for the campus to review. A notice without
- * destinations (not informed) has no issue.
+ * Art. 11, VIII: offers whose cycle has started by the end of a date that must come before it
+ * (`beforePeriodStart`). The conferral refuses the date for those offers (`admission-before-period`);
+ * the form says it while the date is typed.
  */
-export function noticeDestinationIssues(
+export function periodStartIssues(
   state: AssessmentSettings & { periods: CalendarPeriod[] },
-  event: Pick<CalendarEvent, 'notice' | 'offers'>,
-): NoticeDestinationIssue[] {
-  const admission = event.notice?.admission;
-  if (!admission?.destinations.length) return [];
-  return event.offers.flatMap((offerId): NoticeDestinationIssue[] => {
-    const periodId = admissionDestination(event, offerId);
-    if (periodId === undefined)
-      return [
-        { offerId, problem: 'missing', message: 'destino de ingresso não informado para a oferta' },
-      ];
-    const period = state.periods.find((item) => item.id === periodId);
-    if (!period)
-      return [
-        {
-          offerId,
-          periodId,
-          problem: 'orphan',
-          message: `período de destino removido do calendário (${periodId})`,
-        },
-      ];
-    if (!periodsForOffer(state, offerId).some((item) => item.id === periodId))
-      return [
-        {
-          offerId,
-          periodId,
-          problem: 'unassociated',
-          message: `período de destino “${period.name ?? periodId}” não está associado à oferta`,
-        },
-      ];
-    if (period.association.term !== admission.term)
-      return [
-        {
-          offerId,
-          periodId,
-          problem: 'other-term',
-          message: `período de destino “${period.name ?? periodId}” é do ${termNames[period.association.term]}, não do ${termNames[admission.term]} do ingresso`,
-        },
-      ];
-    return [];
-  });
-}
-
-/** Art. 11, VIII: a transfer notice is published before its destination period starts. */
-export const publishedAfterStart = (event: Pick<CalendarEvent, 'end'>, period: CalendarPeriod) =>
-  event.end >= period.start;
-
-/**
- * Offers whose transfer notice, as dated, comes out once its destination period has started. The
- * readiness check refuses it (`admission-before-period`); the form says it while the date is typed.
- * Destinations that are missing or wrong are `noticeDestinationIssues`, not repeated here.
- */
-export function noticeAfterStartIssues(
-  state: AssessmentSettings & { periods: CalendarPeriod[] },
-  event: Pick<CalendarEvent, 'notice' | 'offers' | 'end'>,
-): NoticeDestinationIssue[] {
-  const admission = event.notice?.admission;
-  if (admission?.type !== 'transfer' || !event.end) return [];
-  return event.offers.flatMap((offerId): NoticeDestinationIssue[] => {
-    const periodId = admissionDestination(event, offerId);
-    const period = periodsForOffer(state, offerId).find((item) => item.id === periodId);
-    if (!period || period.association.term !== admission.term) return [];
-    return publishedAfterStart(event, period)
-      ? [
-          {
-            offerId,
-            periodId,
-            problem: 'after-start',
-            message: `publique antes do início do período de destino “${period.name ?? periodId}”, em ${longDate(period.start)}`,
-          },
-        ]
+  event: Pick<CalendarEvent, 'offers' | 'end'>,
+  term: AcademicTerm,
+): PeriodStartIssue[] {
+  if (!event.end) return [];
+  return event.offers.flatMap((offerId): PeriodStartIssue[] => {
+    const period = startedPeriod(state, event, offerId, term);
+    return period
+      ? [{ offerId, period, message: `publique antes do início ${periodStartText(period)}` }]
       : [];
   });
 }
+
+/** The period of the offer's cycle that has started by the end of the date, if any. */
+export function startedPeriod(
+  state: AssessmentSettings & { periods: CalendarPeriod[] },
+  event: Pick<CalendarEvent, 'end'>,
+  offerId: string,
+  term: AcademicTerm,
+) {
+  const period = cycleStart(state, offerId, term);
+  return period && event.end >= period.start ? period : undefined;
+}
+
+/** “do período “Ano letivo”, em 1 de fevereiro de 2027”, naming the period when it has a name. */
+export const periodStartText = (period: CalendarPeriod) =>
+  `${period.name ? `do período “${period.name}”` : 'do período'}, em ${longDate(period.start)}`;

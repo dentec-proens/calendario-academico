@@ -49,8 +49,6 @@ export type ReviewEvidence =
         activity: string;
         applicability: Applicability;
         coverage: ActivityEvaluation['coverage'];
-        /** `null`: the activity publishes nothing, so execution does not apply. */
-        execution: ActivityEvaluation['execution'] | null;
         issues: string[];
         warnings: string[];
       }[];
@@ -372,12 +370,6 @@ const coverageRow = (state: TeachingState, row: ActivityEvaluation) => ({
   activity: row.requirement.name,
   applicability: row.applicability,
   coverage: row.coverage,
-  execution:
-    row.execution !== 'unclassified'
-      ? row.execution
-      : row.requirement.admissionType
-        ? row.execution
-        : null,
   issues: row.issues.map((item) => item.detail),
   warnings: row.warnings.map((item) => item.detail),
 });

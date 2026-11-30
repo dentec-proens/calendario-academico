@@ -3,9 +3,7 @@ import { CategoryMark } from '../../../components/ui/CategoryMark.tsx';
 import { isInternalDate } from '#src/domain/calendar/internal-dates.ts';
 import { StatusBadge } from '../../../components/ui/Feedback.tsx';
 import type { EditorEvent } from '../types.ts';
-import { useCalendarEditor } from '../session/CalendarEditorProvider.tsx';
 import { longRange } from '#src/domain/date-labels.ts';
-import { destinationIssueLines, destinationText, publicationLabels } from './notice-details.ts';
 
 /** Read-only summary of one calendar record, shared by the campus events and the record list. */
 export default function EventRecordDetails({
@@ -15,11 +13,7 @@ export default function EventRecordDetails({
   event: EditorEvent;
   activity?: string;
 }) {
-  const { state } = useCalendarEditor();
   const source = automaticEventSource(event);
-  const publication = event.notice?.publication;
-  const admission = event.notice?.admission;
-  const destination = admission && destinationText(state, admission.destinations);
   return (
     <>
       <strong>{event.name}</strong>
@@ -43,24 +37,6 @@ export default function EventRecordDetails({
         </small>
       )}
       {source && <small>Fonte: {source}</small>}
-      {publication && <small>{publicationLabels[publication]}</small>}
-      {admission && (
-        <small>
-          Ingresso: {admission.year} ·{' '}
-          {admission.term === 'annual'
-            ? 'ciclo anual'
-            : admission.term === 'first'
-              ? 'primeiro semestre'
-              : 'segundo semestre'}
-        </small>
-      )}
-      {destination && <small>{destination}</small>}
-      {!event.institutional &&
-        destinationIssueLines(state, event).map((issue) => (
-          <small key={issue.offerId} className="notice-destination-issue">
-            {issue.text}
-          </small>
-        ))}
       <small>
         <CategoryMark event={event} withLabel />
       </small>

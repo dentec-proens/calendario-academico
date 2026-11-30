@@ -32,7 +32,6 @@ const previous = {
           : 'prazo';
   },
   stage: (id: string) => /^stage-[1-4]:[a-z]+$/.test(id),
-  notice: (id: string) => id.startsWith('admission-notice-') || id === 'regular-admission-notice',
 };
 
 /** consup-292-2027-v6 declares the legend category of activities that used `prazo`. */
@@ -73,7 +72,7 @@ const settings: (AssessmentSettings & { year: number })[] = [2027, 2028].flatMap
 test('catalogue metadata reproduces the previous grouping, category and form rules', () => {
   const rows: ActivityPlanItem[] = settings.flatMap((state) => activityPlan(state));
   expect(new Set(rows.map((row) => row.variant))).toEqual(
-    new Set(['activity', 'hours', 'admission-notice', 'stage', 'vacation']),
+    new Set(['activity', 'hours', 'stage', 'vacation']),
   );
   for (const state of settings)
     for (const row of activityPlan(state))
@@ -81,12 +80,7 @@ test('catalogue metadata reproduces the previous grouping, category and form rul
   for (const row of rows) {
     expect(row.group, row.id).toBe(previous.group(row.id));
     expect(row.variant === 'stage', row.id).toBe(previous.stage(row.id));
-    expect(row.variant === 'admission-notice', row.id).toBe(
-      previous.notice(row.id) || Boolean(row.admissionType),
-    );
-    expect(row.variant === 'hours', row.id).toBe(
-      Boolean(row.minHours) && !previous.stage(row.id) && !previous.notice(row.id),
-    );
+    expect(row.variant === 'hours', row.id).toBe(Boolean(row.minHours) && !previous.stage(row.id));
   }
 });
 
@@ -106,7 +100,6 @@ function previousDraft(state: (typeof settings)[number], row: ActivityPlanItem) 
         Boolean(row.recommendedFor?.includes(offerFor(state, modality)!.kind)))
     );
   });
-  const notice = previous.notice(row.id);
   return {
     offers: pertinent.length
       ? pertinent
@@ -115,14 +108,6 @@ function previousDraft(state: (typeof settings)[number], row: ActivityPlanItem) 
         : row.modalities?.length
           ? modalities.filter((modality) => row.modalities?.includes(modality))
           : modalities,
-    admissionType: row.admissionType ?? '',
-    admissionYear: row.id.startsWith('admission-notice-')
-      ? String(state.year)
-      : row.id === 'regular-admission-notice'
-        ? String(state.year + 1)
-        : '',
-    admissionTerm: row.term ?? 'annual',
-    publicationStatus: notice ? 'planned' : '',
     category: categoryOf(state.year, row.id),
     effect: 'note',
     // The link is no longer a form value: `planActivityDate` takes it from the context.
@@ -138,7 +123,7 @@ test('every year keeps a catalogue and prepares the same draft as before', () =>
         .every((state) => activityPlan(state).length > 0),
     ).toBe(true);
   for (const state of settings) {
-    const draftState = { ...state, offers: calendarOffers(state), periods: [] };
+    const draftState = { ...state, offers: calendarOffers(state) };
     for (const row of activityPlan(state)) {
       const expected = previousDraft(state, row);
       // A stage record may only cover its own offer.

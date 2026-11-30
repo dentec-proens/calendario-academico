@@ -124,5 +124,14 @@ export const rulesetChanges: readonly RulesetChange[] = [
     summary:
       'O feriado escolar do Dia do Professor deixa de se limitar à semana de 15/10 e pode ser ajustado de acordo com a organização do campus, como prevê a Resolução 292; as escolhas já feitas continuam válidas.',
   },
+  {
+    version: 'consup-292-2027-v15',
+    date: civilDate('2026-11-30'),
+    effect: 'relaxes',
+    criteria: ['VIII'],
+    source: 'Art. 11, VIII, da Resolução 292 e decisão da gestão do sistema em 30/11/2026',
+    summary:
+      'A publicação dos editais de transferência, reingresso e portadores de diploma passa a ser uma data como as outras: o campus deixa de informar situação da publicação, ano, período e destino de ingresso, que saem também das datas já registradas. Cada data continua antes do início do período letivo do ciclo a que se vincula, em cada oferta, e pode ser anterior ao ano do calendário. Um edital para o ingresso do ano seguinte vai no calendário daquele ano.',
+  },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;

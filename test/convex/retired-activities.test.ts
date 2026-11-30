@@ -23,10 +23,6 @@ const regularNotice: CalendarEvent = {
   category: 'prazo',
   offers: ['integrado'],
   activity: onceLink('regular-admission-notice'),
-  notice: {
-    publication: 'planned',
-    admission: { type: 'regular', year: 2028, term: 'annual', destinations: [] },
-  },
 };
 
 /** A 2027 draft saved before v13, with the regular notice of the Processo Seletivo linked. */

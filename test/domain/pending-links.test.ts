@@ -73,11 +73,6 @@ test.each([
     expect(saved.state.events.find((event) => event.id.endsWith('-final-appeal-2'))?.hours).toBe(
       fixture === ivaiporaDraft ? 28 : undefined,
     );
-    for (const event of saved.state.events.filter(
-      (item) => item.activity?.activityId === 'admission-notice',
-    )) {
-      expect(event.notice).toBeUndefined();
-    }
   },
 );
 
@@ -253,24 +248,14 @@ test('stages to review have no days of their own and are not distributed when pr
   expect(report.stages.slice(1).every((row) => row.start === undefined)).toBe(true);
 });
 
-test('a notice whose link has no generated activity is not split; only the reorganized offer destination follows its period', () => {
+test('a notice whose link has no generated activity is kept whole by a reorganization', () => {
   const state = conflictingLinks();
   const draft = offerOrganizationDraft(state, 'integrado');
   draft.periods[0].sourceId = 'year';
   let sequence = 0;
   const configured = applyOfferOrganization(state, 'integrado', draft, () => `new-${++sequence}`);
   const before = state.events.find((event) => event.id === 'transfer-notice')!;
-  const notices = configured.events.filter((event) => event.name.startsWith('Edital'));
-  expect(notices).toHaveLength(1);
-  const { notice: _notice, ...rest } = before;
-  expect(notices[0]).toMatchObject(rest);
-  const destinations = notices[0].notice!.admission!.destinations;
-  expect(destinations.find((item) => item.offerId === 'subsequente')?.periodId).toBe('year');
-  const moved = destinations.find((item) => item.offerId === 'integrado')!.periodId;
-  expect(moved).not.toBe('year');
-  expect(configured.periods.find((period) => period.id === moved)?.association).toMatchObject({
-    offers: ['integrado'],
-  });
+  expect(configured.events.filter((event) => event.name.startsWith('Edital'))).toEqual([before]);
 });
 
 test('readings of a kept link without activity do not fail; review blocks the conclusion', () => {

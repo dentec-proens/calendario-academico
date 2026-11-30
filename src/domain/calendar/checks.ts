@@ -46,14 +46,8 @@ export const checks = {
   },
   'link-not-generated': { label: 'Data cuja atividade não alcança a oferta', resolver: 'none' },
   'activity-record': { label: 'Data de atividade com registro inválido', resolver: 'campus' },
-  'admission-classification': { label: 'Classificação de ingresso do edital', resolver: 'campus' },
-  'admission-purpose': { label: 'Finalidade de ingresso do edital', resolver: 'campus' },
-  'admission-destination': {
-    label: 'Período de destino do edital de transferência',
-    resolver: 'campus',
-  },
   'admission-before-period': {
-    label: 'Edital de transferência antes do período de destino',
+    label: 'Edital de transferência antes do início do período',
     resolver: 'campus',
   },
   'deadline-late': { label: 'Data posterior ao prazo', resolver: 'campus' },
@@ -66,9 +60,6 @@ export const checks = {
   'stage-council': { label: 'Conselho antes dos resultados', resolver: 'none' },
   'school-day': { label: 'Data que não constitui dia letivo', resolver: 'campus' },
   vacation: { label: 'Férias a corrigir', resolver: 'campus' },
-  // The activity row reports the same destination for the campus to fix (`admission-destination`);
-  // this per-offer diagnosis explains it and never counts twice.
-  'notice-destination': { label: 'Destino do edital', resolver: 'none' },
   window: { label: 'Ano letivo fora da referência', resolver: 'institution' },
   'week-unconfirmed': { label: 'Semana letiva', resolver: 'campus' },
   'periods-missing': { label: 'Períodos letivos', resolver: 'campus' },

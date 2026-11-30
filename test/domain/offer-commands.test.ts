@@ -239,7 +239,7 @@ test('adding an opaque offer identity keeps the offers of earlier dates and crea
   expect(state.events.find((event) => event.id === 'earlier-global')?.offers).toEqual(previousIds);
 });
 
-test('splitting a shared period remaps only the destination of the reorganized offer', () => {
+test('splitting a shared period gives the reorganized offer its own period and keeps the other', () => {
   const state: ActivityState = {
     schemaVersion: 7,
     year: 2027,
@@ -284,46 +284,24 @@ test('splitting a shared period remaps only the destination of the reorganized o
       })),
     ),
   };
-  state.events.push({
-    id: 'notice',
-    name: 'Edital compartilhado',
-    effect: 'note',
-    start: civilDate('2027-01-01'),
-    end: civilDate('2027-01-01'),
-    offers: ['graduacao', 'graduacao-2'],
-    notice: {
-      publication: 'published',
-      admission: {
-        type: 'transfer',
-        year: 2027,
-        term: 'annual',
-        destinations: [
-          { offerId: 'graduacao', periodId: 'shared' },
-          { offerId: 'graduacao-2', periodId: 'shared' },
-        ],
-      },
-    },
-  });
   const next = applyOfferOrganization(
     state,
     'graduacao-2',
     offerOrganizationDraft(state, 'graduacao-2'),
     ids(),
   );
-  const notices = next.events.filter((event) => event.notice);
-  expect(notices.map((event) => event.id)).toEqual(['notice']);
-  const [notice] = notices;
-  expect(notice.offers).toEqual(['graduacao', 'graduacao-2']);
-  const destinations = notice.notice!.admission!.destinations;
-  expect(destinations[0]).toEqual({ offerId: 'graduacao', periodId: 'shared' });
-  expect(destinations[1].offerId).toBe('graduacao-2');
-  expect(destinations[1].periodId).not.toBe('shared');
-  expect(
-    next.periods.find((period) => period.id === destinations[1].periodId)?.association,
-  ).toEqual({ status: 'defined', offers: ['graduacao-2'], term: 'annual' });
+  expect(next.periods.find((period) => period.id === 'shared')?.association).toEqual({
+    status: 'defined',
+    offers: ['graduacao'],
+    term: 'annual',
+  });
+  const own = next.periods.filter((period) => period.id !== 'shared');
+  expect(own.map((period) => period.association)).toEqual([
+    { status: 'defined', offers: ['graduacao-2'], term: 'annual' },
+  ]);
 });
 
-test('removing an offer takes its periods, stages, own dates, destinations and scope, keeping the rest', () => {
+test('removing an offer takes its periods, stages, own dates and scope, keeping the rest', () => {
   const state = calendarOffersFixture();
   const day = civilDate('2027-03-10');
   state.events.push(
@@ -343,33 +321,13 @@ test('removing an offer takes its periods, stages, own dates, destinations and s
       effect: 'note',
       offers: ['graduacao-2'],
     },
-    {
-      id: 'notice',
-      name: 'Edital compartilhado',
-      start: day,
-      end: day,
-      effect: 'note',
-      notice: {
-        publication: 'planned',
-        admission: {
-          type: 'transfer',
-          year: 2027,
-          term: 'first',
-          destinations: [
-            { offerId: 'graduacao-2', periodId: 'graduacao-2-first' },
-            { offerId: 'graduacao-3', periodId: 'graduacao-3-first' },
-          ],
-        },
-      },
-      offers: ['graduacao-2', 'graduacao-3'],
-    },
   );
   const before = structuredClone(state);
   const preview = offerRemovalPreview(state, 'graduacao-2');
   expect(preview.removedPeriods).toEqual(['1º semestre', '2º semestre']);
   expect(preview.removedDates).toHaveLength(5);
   expect(preview.removedDates).toContain('Data só da Engenharia');
-  expect(preview.narrowedDates).toEqual(['Reunião compartilhada', 'Edital compartilhado']);
+  expect(preview.narrowedDates).toEqual(['Reunião compartilhada']);
   const next = removeOffer(state, 'graduacao-2');
   expect(state).toEqual(before);
   expect(offerIds(next)).toEqual(['integrado', 'graduacao', 'graduacao-3']);
@@ -385,9 +343,6 @@ test('removing an offer takes its periods, stages, own dates, destinations and s
   ).toBe(false);
   expect(next.events.find((event) => event.id === 'own-date')).toBeUndefined();
   expect(next.events.find((event) => event.id === 'shared-date')?.offers).toEqual(['integrado']);
-  expect(
-    next.events.find((event) => event.id === 'notice')?.notice?.admission?.destinations,
-  ).toEqual([{ offerId: 'graduacao-3', periodId: 'graduacao-3-first' }]);
   // The result is a valid calendar, and a draft may save it; a submitted calendar may not.
   const previous = normalizeOfferCalendar(state, state);
   expect(normalizeOfferCalendar(next, previous)).toBeTruthy();

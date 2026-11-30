@@ -14,7 +14,6 @@ import {
   vacationKind,
 } from '../domain/calendar/activities/vacations.ts';
 import { associationOffers, labelFor, offerIds } from '../domain/calendar/offers.ts';
-import { executionLabels } from '../domain/calendar/activities/plan-evaluation.ts';
 import { canBeInternal, isInternalDate } from '../domain/calendar/internal-dates.ts';
 
 /**
@@ -83,7 +82,6 @@ function mergedEntries(state: PrintState, events: PrintEvent[]): PrintEvent[] {
       event.name ?? '',
       eventCategory(event),
       printsAsInternal(event),
-      publicationDetails(event, state.year),
     ].join('\0');
     const previous = merged.get(key);
     merged.set(
@@ -136,37 +134,6 @@ function printedVacationName(event: PrintEvent, year: number) {
     : `Início: ${event.name}`;
 }
 
-/**
- * Execution, admission and source of a notice. Outside the annual grid the group heading already
- * states the execution and the row prints its own source, so both can be left out.
- */
-function publicationDetails(
-  event: PrintEvent,
-  year: number,
-  { execution = true, source: includeSource = true } = {},
-) {
-  const labels = [];
-  const publication = event.notice?.publication;
-  const admission = event.notice?.admission;
-  if (execution && publication) labels.push(executionLabels[publication]);
-  if (admission) {
-    const term = {
-      annual: 'ciclo anual',
-      first: '1º semestre',
-      second: '2º semestre',
-    }[admission.term];
-    labels.push(`Ingresso${admission.year === year ? '' : ` ${admission.year}`} — ${term}`);
-    labels.push(
-      admission.type === 'regular'
-        ? 'Processo seletivo regular'
-        : 'Transferência, reingresso e portador de diploma',
-    );
-  }
-  const source = automaticEventSource(event);
-  if (includeSource && (admission || publication) && source) labels.push(`Fonte: ${source}`);
-  return labels.length ? `<small>${labels.map(esc).join(' · ')}</small>` : '';
-}
-
 /** Multi-day boundary intervals (teaching periods and assessment stages) print as start/end markers. */
 const isBoundaryInterval = (event: PrintEvent) =>
   event.start !== event.end &&
@@ -204,20 +171,7 @@ const splitBands = (keys: string[]) =>
 function externalReferences(state: PrintState, events: PrintEvent[]) {
   const rows = events.filter((event) => event.start < `${state.year}-01-01`);
   if (!rows.length) return '';
-  const table = (title: string, items: PrintEvent[]) =>
-    items.length
-      ? `<h4>${esc(title)}</h4><table class="external-references"><thead><tr><th>Datas completas</th><th>Atividade e finalidade</th></tr></thead><tbody>${items.map((event) => `<tr><td>${esc(fullInterval(event))}</td><td>${esc(event.name)}${internalLabel(event)}${publicationDetails(event, state.year, { execution: false, source: false })}<small>${esc(eventOffers(state, event))}</small>${automaticEventSource(event) ? `<small>Fonte: ${esc(automaticEventSource(event))}</small>` : ''}</td></tr>`).join('')}</tbody></table>`
-      : '';
-  return `<section class="proens-external-references"><h3>Atividades e referências de outros anos</h3><p>Datas fora de ${state.year}, registradas para referência: não contam como dias letivos.</p>${table(
-    'Publicações programadas',
-    rows.filter((event) => event.notice?.publication === 'planned'),
-  )}${table(
-    'Fatos anteriores registrados',
-    rows.filter((event) => event.notice?.publication === 'published'),
-  )}${table(
-    'Registros informativos com data anterior — conferir natureza e execução',
-    rows.filter((event) => !event.notice?.publication),
-  )}</section>`;
+  return `<section class="proens-external-references"><h3>Atividades e referências de outros anos</h3><p>Datas fora de ${state.year}, registradas para referência: não contam como dias letivos.</p><table class="external-references"><thead><tr><th>Datas completas</th><th>Atividade</th></tr></thead><tbody>${rows.map((event) => `<tr><td>${esc(fullInterval(event))}</td><td>${esc(event.name)}${internalLabel(event)}<small>${esc(eventOffers(state, event))}</small>${automaticEventSource(event) ? `<small>Fonte: ${esc(automaticEventSource(event))}</small>` : ''}</td></tr>`).join('')}</tbody></table></section>`;
 }
 
 function distributionTables(state: PrintState, events: PrintEvent[], result: PrintResult) {
@@ -378,7 +332,7 @@ export function proensLayout(
           category,
           colorKey: colored ? category : '',
           internal: printsAsInternal(e),
-          body: `${esc(printedVacationName(e, state.year))}${internalLabel(e)}${crossesYear ? `<small>Intervalo integral: ${esc(fullInterval(e))}</small>` : ''}${publicationDetails(e, state.year)}${(state.offers || !e.institutional) && scope ? ' [' + esc(scope) + ']' : ''}`,
+          body: `${esc(printedVacationName(e, state.year))}${internalLabel(e)}${crossesYear ? `<small>Intervalo integral: ${esc(fullInterval(e))}</small>` : ''}${(state.offers || !e.institutional) && scope ? ' [' + esc(scope) + ']' : ''}`,
         };
       })
       .sort((x, y) => x.a - y.a || x.b - y.b || x.colorKey.localeCompare(y.colorKey));

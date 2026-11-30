@@ -50,22 +50,14 @@ type CopyState = ActivityState;
 /** Teacher vacations are one choice, as in `replaceTeacherVacations`, whatever the number of periods. */
 export const copiedVacationsId = 'teacher-vacations';
 
-/** The offers and admission destinations of the other calendar mean nothing here. */
+/** The offers of the other calendar mean nothing here. */
 function copiedDate<S extends CopyState>(
   event: CalendarEvent,
   offers: readonly string[],
   id: string,
 ): DateInput<S> {
   const { activity: _activity, assessmentAutoStart: _auto, ...rest } = event;
-  const admission = rest.notice?.admission;
-  return {
-    ...rest,
-    id,
-    offers: [...offers],
-    ...(admission
-      ? { notice: { ...rest.notice, admission: { ...admission, destinations: [] } } }
-      : {}),
-  } as DateInput<S>;
+  return { ...rest, id, offers: [...offers] } as DateInput<S>;
 }
 
 function place<S extends CopyState>(
@@ -129,14 +121,6 @@ const reachedOffers = (state: CopyState, event: CalendarEvent, offers: readonly 
     ? offers.filter((offer) => hasPeriodOn(state, offer, event.start))
     : offers;
 
-function dateWarning(event: CalendarEvent) {
-  if (event.notice?.publication === 'published')
-    return 'Marcada como publicada na origem. Confira se vale para este calendário.';
-  if (event.notice)
-    return 'É uma publicação de edital na origem. Confira se vale para este calendário.';
-  return undefined;
-}
-
 /** Never an ID of this calendar: a new version keeps the IDs of the calendar it came from. */
 const probeId = 'copy-probe';
 function probeIds() {
@@ -173,7 +157,6 @@ function dateCandidate(
           ? `Fora dos períodos letivos deste calendário${leftOut.length ? ` (${offerNames(target, leftOut)})` : ''}.`
           : refusal(() => place(target, event, reached, probeId));
   const warning =
-    dateWarning(event) ??
     (leftOut.length && reached.length
       ? `Valerá só para ${offerNames(target, reached)}: ${offerNames(target, leftOut)} sem período letivo nesta data.`
       : undefined) ??
@@ -243,12 +226,10 @@ function missingOffers(target: CopyState, event: CalendarEvent, offers: readonly
 function distinctDates(events: readonly CalendarEvent[]) {
   const dates = new Map<string, CalendarEvent>();
   for (const event of events) {
-    const admission = event.notice?.admission;
     const key = JSON.stringify([
       event.name.trim().toLocaleLowerCase(),
       event.start,
       event.end,
-      admission && [admission.type, admission.year, admission.term],
       // A linked date and a date of the campus are not one choice: the link would be lost.
       event.activity ?? null,
     ]);

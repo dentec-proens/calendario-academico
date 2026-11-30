@@ -236,18 +236,6 @@ export function conflictingLinks(): PendingLinksFixture {
         category: 'prazo',
         activity: second('admission-notice'),
         offers: ['integrado', 'subsequente'],
-        notice: {
-          publication: 'planned',
-          admission: {
-            type: 'transfer',
-            year: 2027,
-            term: 'annual',
-            destinations: [
-              { offerId: 'integrado', periodId: 'year' },
-              { offerId: 'subsequente', periodId: 'year' },
-            ],
-          },
-        },
       },
     ],
   };

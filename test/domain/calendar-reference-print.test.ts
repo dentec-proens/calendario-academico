@@ -26,22 +26,6 @@ const events: CalendarEvent[] = [
     end: civilDate('2026-12-01'),
     effect: 'note',
     offers: ['integrado'],
-    notice: {
-      publication: 'published',
-      admission: { type: 'transfer', year: 2027, term: 'annual', destinations: [] },
-    },
-  },
-  {
-    id: 'planned',
-    name: 'Publicação a planejar',
-    start: civilDate('2026-11-01'),
-    end: civilDate('2026-11-01'),
-    effect: 'note',
-    offers: ['integrado'],
-    notice: {
-      publication: 'planned',
-      admission: { type: 'regular', year: 2028, term: 'first', destinations: [] },
-    },
   },
   {
     id: 'cross',
@@ -53,37 +37,30 @@ const events: CalendarEvent[] = [
   },
   {
     id: 'current',
-    name: 'Processo seletivo regular',
+    name: 'Prazo do ano',
     start: civilDate('2027-12-01'),
     end: civilDate('2027-12-01'),
     effect: 'note',
     offers: ['integrado'],
-    notice: {
-      publication: 'planned',
-      admission: { type: 'regular', year: 2028, term: 'annual', destinations: [] },
-    },
   },
 ];
 
-test('print keeps full dates and execution outside the annual grid without manual source labels', () => {
+test('print keeps full dates outside the annual grid without manual source labels', () => {
   const html = proensLayout(state, events, null, null, '');
   expect(html).toContain('Atividades e referências de outros anos');
   expect(html).toContain(
     'Datas fora de 2027, registradas para referência: não contam como dias letivos.',
   );
-  expect(html).toContain('Publicações programadas');
-  expect(html).toContain('Fatos anteriores registrados');
   expect(html).toContain('01/12/2026');
   expect(html).toContain('15/12/2026 a 12/01/2027');
-  expect(html).toContain('Ingresso 2028');
-  expect(html).toContain('Publicação programada');
+  expect(html).toContain('Edital anterior &lt;documento&gt;');
   expect(html).not.toContain('Fonte &lt;original&gt; &amp; conferida');
   expect(html).not.toContain('Fonte a conferir');
   expect(html).not.toContain('Edital anterior <documento>');
   expect(html).not.toContain('<h3>dezembro 2026</h3>');
 });
 
-test('an empty calendar has no fabricated historical section or execution certification', () => {
+test('an empty calendar has no fabricated historical section', () => {
   const html = proensLayout(state, [], null, null, '');
   expect(html).not.toContain('Atividades e referências de outros anos');
   expect(html).toContain('Rascunho — sem validade');

@@ -7,7 +7,6 @@ import {
   emptyEvent,
   eventValues,
   activityDraft,
-  destinationsByOffer,
   type EventValues,
 } from '../../web/features/calendar-editor/events/event-draft.ts';
 import type { CalendarEvent } from '../../web/features/calendar-editor/types.ts';
@@ -37,87 +36,6 @@ test('the link is not a form value: the date command decides it from the context
   const base = saved({ activity: onceLink('family-meeting') });
   expect(eventValues(base)).not.toHaveProperty('activity');
   expect(edit(base, { name: 'Encontro revisado' })).not.toHaveProperty('activity');
-});
-
-test('notice metadata is written only while the free event is answered as a notice', () => {
-  const values: EventValues = {
-    ...eventValues(saved()),
-    eventType: 'notice',
-    category: 'prazo',
-    admissionType: 'transfer',
-    admissionYear: '2027',
-    publicationStatus: 'planned',
-  };
-  expect(eventFromValues(values, { id: 'new' })).toMatchObject({
-    notice: { publication: 'planned', admission: { type: 'transfer', year: 2027 } },
-  });
-  const recess = eventFromValues(
-    { ...values, eventType: 'recess', effect: 'exclude', category: 'recesso' },
-    { id: 'new' },
-  );
-  expect(recess.notice).toBeUndefined();
-});
-
-const transfer = (destinations: { offerId: string; periodId: string }[]) =>
-  saved({
-    offers: ['integrado', 'graduacao'],
-    notice: {
-      publication: 'planned',
-      admission: { type: 'transfer', year: 2027, term: 'annual', destinations },
-    },
-  });
-
-test('the form edits one destination common to every offer of the date', () => {
-  const base = transfer([
-    { offerId: 'integrado', periodId: 'year' },
-    { offerId: 'graduacao', periodId: 'year' },
-  ]);
-  expect(eventValues(base).admissionPeriodId).toBe('year');
-  expect(edit(base).notice).toEqual(base.notice);
-  expect(edit(base, { admissionPeriodId: 'other' }).notice?.admission?.destinations).toEqual([
-    { offerId: 'integrado', periodId: 'other' },
-    { offerId: 'graduacao', periodId: 'other' },
-  ]);
-  expect(edit(base, { admissionPeriodId: '' }).notice?.admission?.destinations).toEqual([]);
-  // A new offer of the date receives the common destination too.
-  expect(
-    edit(base, { offers: ['integrado', 'graduacao', 'subsequente'] }).notice?.admission
-      ?.destinations,
-  ).toHaveLength(3);
-});
-
-test('each offer may have its own destination, edited one by one', () => {
-  const base = transfer([
-    { offerId: 'integrado', periodId: 'year' },
-    { offerId: 'graduacao', periodId: 'removed' },
-  ]);
-  expect(eventValues(base).admissionPeriodId).toBe(destinationsByOffer);
-  expect(eventValues(base).admissionPeriods).toEqual({ integrado: 'year', graduacao: 'removed' });
-  expect(edit(base).notice).toEqual(base.notice);
-  // One notice admits to offers whose cycles have their own periods.
-  expect(
-    edit(base, { admissionPeriods: { integrado: 'year', graduacao: 'first' } }).notice?.admission
-      ?.destinations,
-  ).toEqual([
-    { offerId: 'integrado', periodId: 'year' },
-    { offerId: 'graduacao', periodId: 'first' },
-  ]);
-  // Removing an offer from the date drops only its destination; an offer left blank has none.
-  expect(edit(base, { offers: ['graduacao'] }).notice?.admission?.destinations).toEqual([
-    { offerId: 'graduacao', periodId: 'removed' },
-  ]);
-  expect(
-    edit(base, { admissionPeriods: { integrado: '', graduacao: 'first' } }).notice?.admission
-      ?.destinations,
-  ).toEqual([{ offerId: 'graduacao', periodId: 'first' }]);
-  expect(edit(base, { admissionPeriodId: 'year' }).notice?.admission?.destinations).toEqual([
-    { offerId: 'integrado', periodId: 'year' },
-    { offerId: 'graduacao', periodId: 'year' },
-  ]);
-  // An offer left without destination is not a common destination either.
-  expect(
-    eventValues(transfer([{ offerId: 'integrado', periodId: 'year' }])).admissionPeriodId,
-  ).toBe(destinationsByOffer);
 });
 
 test('saving the date form saves the offers chosen in it, as listed', () => {
@@ -160,48 +78,6 @@ test('the internal option (art. 18) is a form value: marking and unmarking keep 
   expect(unmarked.internal).toBeUndefined();
   expect(unmarked).toMatchObject({ id: base.id, start: base.start, end: base.end });
   expect(emptyEvent(['integrado']).internal).toBe(false);
-});
-
-test('a new transfer notice starts with each offer in its own period of the cycle', () => {
-  const offer = (id: 'integrado' | 'graduacao') =>
-    ({
-      id,
-      kind: id,
-      delivery: 'presencial',
-      organization: 'anual',
-      scope: { status: 'covered' },
-      stages: { status: 'defined', perTerm: 4 },
-    }) as const;
-  const period = (id: string, offerId: string) => ({
-    id,
-    name: `Ano — ${offerId}`,
-    start: civilDate('2027-02-01'),
-    end: civilDate('2027-12-10'),
-    association: { status: 'defined' as const, offers: [offerId], term: 'annual' as const },
-  });
-  const state = {
-    year: 2027,
-    weekdays: [1, 2, 3, 4, 5],
-    weekConfirmed: true,
-    offers: [offer('integrado'), offer('graduacao')],
-    periods: [period('year-integrado', 'integrado'), period('year-graduacao', 'graduacao')],
-    events: [],
-  } as never;
-  const requirement = {
-    id: 'admission-notice-0',
-    name: 'Edital de transferência',
-    activity: { kind: 'cycle', id: 'admission-notice', cycle: 'annual' },
-    admissionType: 'transfer',
-    term: 'annual',
-    variant: 'admission-notice',
-  } as never;
-  const values = activityDraft(state, requirement);
-  // No period is shared by both offers, so each one starts with its own.
-  expect(values.admissionPeriodId).toBe(destinationsByOffer);
-  expect(values.admissionPeriods).toEqual({
-    integrado: 'year-integrado',
-    graduacao: 'year-graduacao',
-  });
 });
 
 test('a campus week starts marked for every offer, as the norm recommends the whole community', () => {

@@ -10,12 +10,12 @@ import { appliesTo } from '../modalities.ts';
 import { calendarOffers } from '../offers.ts';
 import { policyFor } from '../../policies/registry.ts';
 import {
-  admissionDestination,
-  publishedAfterStart,
+  nextYearNotice,
+  periodStartText,
+  startedPeriod,
   temporalPosition,
   validateActivityRecord,
 } from './validation.ts';
-import { periodsForOffer } from '../organization/periods.ts';
 import { exactDaysIssue } from './vacations.ts';
 import type { ActivityRef } from './activity-ref.ts';
 import type { CheckId, RowFinding } from '../checks.ts';
@@ -37,7 +37,6 @@ import {
  * - classification: whether a date's link fits the current organization and periods;
  * - applicability: required, optional or to confirm, from the policy and the configuration;
  * - coverage: whether the dates plan the activity (dates, hours, offers);
- * - execution: whether the linked notices were scheduled or published;
  * - human review: whether a current review checked the criterion of the activity.
  * UI, backend, comparison and printing read the evaluation from this module only.
  */
@@ -46,19 +45,12 @@ import {
 export type Classification = 'pending' | 'compatible' | 'divergent';
 export type Applicability = 'required' | 'optional' | 'unconfigured';
 export type Coverage = 'pending' | 'partial' | 'complete';
-export type Execution = 'planned' | 'published' | 'unclassified';
 export type HumanReview = 'reviewed' | 'pending' | 'unmapped';
 
 export const classificationLabels: Record<Classification, string> = {
   pending: 'Atividade não gerada',
   compatible: 'Compatível',
   divergent: 'Divergente',
-};
-
-/** Execution of a notice, as the campus records it (`notice.publication`). */
-export const executionLabels: Record<Exclude<Execution, 'unclassified'>, string> = {
-  planned: 'Publicação programada',
-  published: 'Publicação realizada',
 };
 
 /** A pending classification is a link without generated activity; any other reason diverges. */
@@ -114,15 +106,6 @@ export function classifyLinks(state: LinkState) {
 }
 
 export type LinkClassification = ReturnType<typeof classifyLinks>;
-
-/** Execution of the linked dates: published when all are, planned when any is. */
-export function executionOf(events: readonly Pick<CalendarEvent, 'notice'>[]): Execution {
-  return events.length && events.every((e) => e.notice?.publication === 'published')
-    ? 'published'
-    : events.some((e) => e.notice?.publication === 'planned')
-      ? 'planned'
-      : 'unclassified';
-}
 
 type EvaluationState = AssessmentSettings & {
   year: number;
@@ -198,59 +181,17 @@ export function evaluatePlan(
               );
             return false;
           }
-          if (requirement.admissionType) {
-            const admission = event.notice?.admission;
-            if (
-              !admission ||
-              admission.type !== requirement.admissionType ||
-              !event.notice?.publication
-            ) {
+          const term = 'term' in requirement.activity ? requirement.activity.term : undefined;
+          if (requirement.beforePeriodStart && term) {
+            const period = startedPeriod(state, event, modality, term);
+            if (period) {
               found(
                 issues,
-                'admission-classification',
-                'Classificação de ingresso a conferir.',
+                'admission-before-period',
+                `Publique antes do início ${periodStartText(period)}. ${nextYearNotice}`,
                 event.id,
               );
               return false;
-            }
-            const expectedYear =
-              requirement.admissionType === 'regular' ? state.year + 1 : state.year;
-            if (
-              admission.year !== expectedYear ||
-              (requirement.term && admission.term !== requirement.term)
-            ) {
-              found(
-                issues,
-                'admission-purpose',
-                'Finalidade de ingresso incompatível com o requisito.',
-                event.id,
-              );
-              return false;
-            }
-            if (admission.type === 'transfer') {
-              // Each offer is checked against its own destination.
-              const periodId = admissionDestination(event, modality);
-              const period = periodId
-                ? periodsForOffer(state, modality).find((p) => p.id === periodId)
-                : undefined;
-              if (!period || period.association.term !== admission.term) {
-                found(
-                  issues,
-                  'admission-destination',
-                  'Escolha um período de ingresso desta oferta. Um edital tem um só destino para todas as suas ofertas: se elas têm períodos diferentes, registre um edital para cada oferta.',
-                  event.id,
-                );
-                return false;
-              }
-              if (publishedAfterStart(event, period)) {
-                found(
-                  issues,
-                  'admission-before-period',
-                  'Publique antes do início do período letivo de destino.',
-                  event.id,
-                );
-                return false;
-              }
             }
           }
           if (requirement.deadline && event.end > requirement.deadline) {
@@ -328,7 +269,6 @@ export function evaluatePlan(
            * of the plan, since the campus has nothing left to fill, but still a readiness notice.
            */
           reviewNotes,
-          execution: executionOf(linked),
         };
       }),
   );

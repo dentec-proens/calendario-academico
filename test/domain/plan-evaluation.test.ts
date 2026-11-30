@@ -5,8 +5,6 @@ import {
   classificationOf,
   classifyLinks,
   evaluatePlan,
-  executionLabels,
-  executionOf,
 } from '../../src/domain/calendar/activities/plan-evaluation.ts';
 import { linksToReview } from '../../src/domain/calendar/activities/links.ts';
 import { reviewSupport } from '../../src/domain/reviews/technical-support.ts';
@@ -40,7 +38,6 @@ const situation = (state: ActivityState) =>
     classification: row.classification,
     applicability: row.applicability,
     coverage: row.coverage,
-    execution: row.execution,
     humanReview: row.humanReview,
     issues: row.issues,
   }));
@@ -181,7 +178,7 @@ test('the evaluation is calculated, never stored on the dates', () => {
   classifyLinks(state);
   expect(JSON.stringify(state)).toBe(stored);
   const fields = new Set(state.events.flatMap((event) => Object.keys(event)));
-  for (const dimension of ['classification', 'coverage', 'applicability', 'execution', 'evidence'])
+  for (const dimension of ['classification', 'coverage', 'applicability', 'evidence'])
     expect(fields.has(dimension)).toBe(false);
   expect(evaluation.rows.length).toBeGreaterThan(0);
 });
@@ -191,17 +188,7 @@ test('each dimension has its own values', () => {
   expect(classificationOf('not-generated')).toBe('pending');
   for (const issue of ['duplicate-stage', 'stage-sequence', 'out-of-cycle'] as const)
     expect(classificationOf(issue)).toBe('divergent');
-  expect(executionOf([])).toBe('unclassified');
-  expect(executionOf([{ notice: { publication: 'published' } }])).toBe('published');
-  expect(
-    executionOf([{ notice: { publication: 'published' } }, { notice: { publication: 'planned' } }]),
-  ).toBe('planned');
-  expect(executionOf([{ notice: { publication: 'published' } }, {}])).toBe('unclassified');
-  expect(executionLabels).toEqual({
-    planned: 'Publicação programada',
-    published: 'Publicação realizada',
-  });
-  // Execution is not planning: a published notice does not make the situation complete.
+  // Planning is not compliance: partial dates keep the situation partial.
   expect(
     activitySituation([
       { applicability: 'required', coverage: 'partial', issues: [], warnings: [] },

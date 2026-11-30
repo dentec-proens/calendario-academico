@@ -74,15 +74,6 @@ function notice(extra: Partial<CalendarEvent> = {}): CalendarEvent {
     start: civilDate('2026-12-10'),
     end: civilDate('2026-12-10'),
     offers: ['integrado'],
-    notice: {
-      publication: 'published',
-      admission: {
-        type: 'transfer',
-        year: 2027,
-        term: 'annual',
-        destinations: [{ offerId: 'integrado', periodId: 'annual' }],
-      },
-    },
     activity: cycleLink('admission-notice', 'annual'),
     ...extra,
   };
@@ -145,7 +136,6 @@ test('one event covers only the explicitly declared offers and does not waive ve
         activity: cycleLink('enrolment', 'annual'),
         offers: ['subsequente'],
       }),
-      notice: undefined,
     },
   ];
   const rows = evaluatePlan(state).rows.filter((row) => row.requirement.id === 'enrolment-0');
@@ -190,27 +180,16 @@ test('mixed organizations count disjoint periods separately and keep simultaneou
   ).toThrow();
 });
 
-test('prior publication keeps dates and destination when saved', () => {
+test('a notice of the year before is kept as dated and fulfils the cycle when saved', () => {
   const state = calendar(),
     event = notice();
-  const applied = applyDate(state, event),
-    saved = normalizeOfferCalendar(applied);
-  const expected = event;
-  expect(saved.events[0]).toMatchObject(expected);
+  const saved = normalizeOfferCalendar(applyDate(state, event));
+  expect(saved.events[0]).toMatchObject(event);
   expect(
     evaluatePlan(saved).rows.find(
       (r) => r.offerId === 'integrado' && r.requirement.id === 'admission-notice-0',
     )?.coverage,
   ).toBe('complete');
-  saved.events[0].notice!.admission!.destinations[0].periodId = 'deleted-period';
-  expect(
-    evaluatePlan(saved).rows.find(
-      (r) => r.offerId === 'integrado' && r.requirement.id === 'admission-notice-0',
-    ),
-  ).toMatchObject({ coverage: 'partial' });
-  expect(saved.events[0].notice?.admission?.destinations).toEqual([
-    { offerId: 'integrado', periodId: 'deleted-period' },
-  ]);
 });
 test('prior/cross-year references are informative even if the received discriminator claims event', () => {
   const state = calendar();
@@ -229,7 +208,6 @@ test('prior/cross-year references are informative even if the received discrimin
     start: civilDate('1900-01-01'),
     end: civilDate('2027-01-02'),
     activity: undefined,
-    notice: undefined,
   });
   expect(normalizeOfferCalendar({ ...state, events: [old] }).events[0].start).toBe('1900-01-01');
   expect(() =>
@@ -304,7 +282,6 @@ test('a linked date over several offers covers each of them in 2027', () => {
         activity: onceLink('campus-events'),
         offers: state.offers.map((offer) => offer.id),
       }),
-      notice: undefined,
     },
   ];
   const rows = evaluatePlan(state).rows.filter((row) => row.requirement.id === 'campus-events');

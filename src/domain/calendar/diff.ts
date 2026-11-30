@@ -11,7 +11,6 @@ import type {
   InstitutionalEventSnapshot,
   CalendarOffer,
   CalendarPeriod,
-  DateFields,
 } from './model.ts';
 import { evaluateCalendar } from './counting/evaluation.ts';
 import { projectDates } from './model.ts';
@@ -21,7 +20,6 @@ import { contentIssues, type ContentIssue } from './readiness.ts';
 import { termLabels, type AcademicTerm } from './config.ts';
 import { activityKey, type ActivityRef } from './activities/activity-ref.ts';
 import { generatedActivities, generatedActivity } from './activities/links.ts';
-import { executionLabels } from './activities/plan-evaluation.ts';
 import {
   isVacationActivity,
   vacationDates,
@@ -53,10 +51,7 @@ export interface ItemChange {
   fields: FieldChange[];
 }
 
-/**
- * Every field of the stored validators has a label here or is listed as ignored. A dotted key
- * (`notice.publication`) labels one part of a grouped field, compared on its own.
- */
+/** Every field of the stored validators has a label here or is listed as ignored. */
 export const fieldLabels = {
   offer: {
     kind: 'Tipo de oferta',
@@ -85,8 +80,6 @@ export const fieldLabels = {
     offers: 'Ofertas',
     hours: 'Carga horária',
     assessmentAutoStart: 'Início automático da etapa',
-    'notice.publication': 'Situação de publicação',
-    'notice.admission': 'Ingresso e destinos por oferta',
     deadlineExtensionCause: 'Causa da prorrogação',
   },
   week: { weekdays: 'Dias da semana letiva', weekConfirmed: 'Semana letiva confirmada' },
@@ -102,8 +95,6 @@ export const fieldLabels = {
     offers: 'Ofertas',
     hours: 'Carga horária',
     assessmentAutoStart: 'Início automático da etapa',
-    'notice.publication': 'Situação de publicação',
-    'notice.admission': 'Ingresso e destinos por oferta',
     deadlineExtensionCause: 'Causa da prorrogação',
     active: 'Ativo',
     source: 'Fonte',
@@ -132,38 +123,9 @@ export const ignoredFields = {
 
 const sortedIds = (ids: readonly string[]) => [...ids].sort();
 
-/**
- * Offers and destinations by offer are compared in identifier order, so only a change of the set
- * or of a period shows up. Local dates and snapshot entries list their offers (`offers`).
- */
-function comparable<T extends Pick<DateFields, 'notice'> & { offers?: string[] }>(item: T): T {
-  const admission = item.notice?.admission;
-  return {
-    ...item,
-    ...(item.offers && { offers: sortedIds(item.offers) }),
-    ...(admission && {
-      notice: {
-        ...item.notice,
-        admission: {
-          ...admission,
-          destinations: [...admission.destinations].sort((a, b) =>
-            a.offerId.localeCompare(b.offerId),
-          ),
-        },
-      },
-    }),
-  };
-}
-
-/** Value of a field, or of one part of a grouped field (`notice.admission`). */
-function fieldValue(item: Record<string, unknown>, field: string) {
-  return field
-    .split('.')
-    .reduce<unknown>(
-      (value, key) =>
-        value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined,
-      item,
-    );
+/** Offers are compared in identifier order, so only a change of the set shows up. */
+function comparable<T extends { offers?: string[] }>(item: T): T {
+  return { ...item, ...(item.offers && { offers: sortedIds(item.offers) }) };
 }
 
 function fieldChanges(
@@ -173,8 +135,8 @@ function fieldChanges(
 ) {
   const changes: FieldChange[] = [];
   for (const [field, label] of Object.entries(labels)) {
-    const old = fieldValue(before, field),
-      next = fieldValue(after, field);
+    const old = before[field],
+      next = after[field];
     if (!equalValues(old ?? null, next ?? null))
       changes.push({ field, label, before: old, after: next });
   }
@@ -465,34 +427,10 @@ function sortedNumbers(values: readonly number[]) {
 const weekdayNames = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
 /** Human reading of a compared value; offer identifiers resolve to their labels. */
-const admissionTypes: Record<string, string> = {
-  regular: 'Processo seletivo regular',
-  transfer: 'Transferência, reingresso e portador de diploma',
-};
-
-function admissionDescription(admission: Record<string, unknown>, state?: ActivityState) {
-  const destinations = (admission.destinations ?? []) as { offerId: string; periodId: string }[];
-  const period = (id: string) => state?.periods.find((item) => item.id === id)?.name ?? id;
-  return [
-    admissionTypes[String(admission.type)] ?? String(admission.type),
-    `${String(admission.year)} — ${termLabels[admission.term as AcademicTerm] ?? String(admission.term)}`,
-    destinations.length
-      ? `destinos: ${destinations
-          .map(
-            (item) =>
-              `${state ? labelFor(state, item.offerId) : item.offerId} → ${period(item.periodId)}`,
-          )
-          .join(', ')}`
-      : 'destino não informado',
-  ].join(' · ');
-}
-
 export function describeValue(field: string, value: unknown, state?: ActivityState): string {
   // An absent mark means an official date.
   if (field === 'internal') return value === true ? 'Interna' : 'Oficial';
   if (value === undefined || value === null || value === '') return '—';
-  if (field === 'notice.publication' && (value === 'planned' || value === 'published'))
-    return executionLabels[value];
   if (typeof value === 'boolean') return value ? 'sim' : 'não';
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return compactDate(value);
   if (field === 'weekdays' && Array.isArray(value))
@@ -502,7 +440,6 @@ export function describeValue(field: string, value: unknown, state?: ActivitySta
   if (Array.isArray(value)) return value.map((item) => describeValue('', item, state)).join(', ');
   if (typeof value === 'object') {
     const record = value as Record<string, unknown>;
-    if (field === 'notice.admission') return admissionDescription(record, state);
     if (field === 'activity') {
       const activity = record as unknown as ActivityRef;
       return (

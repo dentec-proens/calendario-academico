@@ -305,15 +305,6 @@ test('a note applies by the offers of the calendar', () => {
   expect(criterionOf(support(integrated), 'V').toCheck.join()).toMatch(note);
 });
 
-test('execution applies only to an activity that publishes something', () => {
-  const rows = (id: string) => {
-    const evidence = criterionOf(support(calendarOffersFixture()), id).evidence;
-    return evidence.kind === 'coverage' ? evidence.rows : [];
-  };
-  expect(rows('XIX').every((row) => row.execution === null)).toBe(true);
-  expect(rows('VIII').every((row) => row.execution !== null)).toBe(true);
-});
-
 test('an offer outside the norm is not accused of missing semesters', () => {
   const state = calendarOffersFixture();
   state.offers[2].scope = { status: 'own-regulation' };

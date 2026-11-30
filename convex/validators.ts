@@ -38,18 +38,6 @@ export const period = v.object({
   end: v.string(),
   association: periodAssociation,
 });
-/** Publication status and admission purpose of a notice; destinations by offer. */
-export const notice = v.object({
-  publication: v.optional(v.union(v.literal('planned'), v.literal('published'))),
-  admission: v.optional(
-    v.object({
-      type: v.union(v.literal('regular'), v.literal('transfer')),
-      year: v.number(),
-      term: academicTerm,
-      destinations: v.array(v.object({ offerId: v.string(), periodId: v.string() })),
-    }),
-  ),
-});
 /**
  * Link of a date with the activity it serves: one shape per repetition base.
  * The declared IDs of each base are checked by the domain (`activityRef()`), not by prefix.
@@ -79,7 +67,6 @@ export const event = v.object({
   offers: v.array(v.string()),
   hours: v.optional(v.number()),
   assessmentAutoStart: v.optional(v.string()),
-  notice: v.optional(notice),
   deadlineExtensionCause: v.optional(
     v.union(v.literal('municipal-holiday'), v.literal('municipal-recess')),
   ),
@@ -106,7 +93,6 @@ export const institutionalEventSnapshot = v.object({
   offers: v.array(v.string()),
   hours: v.optional(v.number()),
   assessmentAutoStart: v.optional(v.string()),
-  notice: v.optional(notice),
   deadlineExtensionCause: v.optional(
     v.union(v.literal('municipal-holiday'), v.literal('municipal-recess')),
   ),
@@ -145,6 +131,27 @@ export const contentState = v.object({
   periods: v.array(period),
   events: v.array(event),
   observanceDates: v.optional(v.record(v.string(), v.string())),
+});
+/**
+ * Stored content until the `dropNotices*` migrations (convex/migrations.ts) run in production: a date may still
+ * carry the notice data it had before the transfer notice became a date like any other. Pending
+ * contraction: `contentFields` and `submissionFields` go back to `contentState`, and this goes away
+ * with the migration.
+ */
+const storedNotice = v.object({
+  publication: v.optional(v.union(v.literal('planned'), v.literal('published'))),
+  admission: v.optional(
+    v.object({
+      type: v.union(v.literal('regular'), v.literal('transfer')),
+      year: v.number(),
+      term: academicTerm,
+      destinations: v.array(v.object({ offerId: v.string(), periodId: v.string() })),
+    }),
+  ),
+});
+const storedContentState = v.object({
+  ...contentState.fields,
+  events: v.array(event.extend({ notice: v.optional(storedNotice) })),
 });
 export const domainState = v.object({
   ...contentState.fields,
@@ -240,7 +247,7 @@ export const submissionDecision = v.object({
 });
 export const contentFields = {
   calendarId: v.id('calendars'),
-  state: contentState,
+  state: storedContentState,
   catalogueRevision: v.number(),
   institutionalSnapshot: v.array(institutionalEventSnapshot),
   documentSnapshot: v.array(documentSnapshot),
@@ -255,7 +262,7 @@ export const submissionFields = {
   previousSubmissionId: v.optional(v.id('calendarSubmissions')),
   contentVersion: v.number(),
   contentHash: v.string(),
-  state: contentState,
+  state: storedContentState,
   catalogueRevision: v.number(),
   institutionalSnapshot: v.array(institutionalEventSnapshot),
   documentSnapshot: v.array(documentSnapshot),

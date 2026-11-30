@@ -101,7 +101,6 @@ export function operationalRules(): ActivityRule[] {
         required: false,
         reason: 'Edital opcional por decisão institucional; cadastro permitido.',
         group: 'admission',
-        variant: 'admission-notice',
       },
       {
         id: 'final-appeal',

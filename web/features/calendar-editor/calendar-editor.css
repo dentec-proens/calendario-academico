@@ -593,7 +593,6 @@
 }
 .activity-filters label,
 .activity-record,
-.event-publication,
 .intake-period {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1158,11 +1157,6 @@ fieldset.event-fields {
 .activity-record small,
 .activity-coverage small {
   display: block;
-}
-.event-publication {
-  padding: 0.75rem;
-  border: 1px solid var(--line, #a0aec0);
-  margin-block: 1rem;
 }
 .event-deadline,
 .event-deadline-status:not(:empty) {

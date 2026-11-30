@@ -14,7 +14,6 @@ import { assessmentCount, stageActivity } from './activities/assessment.ts';
 import { sameActivity, type ActivityRef } from './activities/activity-ref.ts';
 import { assessmentCycleIssue } from './activities/assessment-intervals.ts';
 import { linkIssueActions, linkIssueLabels } from './activities/links.ts';
-import { noticeDestinationIssues } from './activities/validation.ts';
 import { schoolDayIssue } from './activities/school-day.ts';
 import {
   isVacationActivity,
@@ -264,21 +263,6 @@ export function contentAssessment(record: ContentRecord) {
           : { area: 'date', eventId: event.id, name: event.name },
       });
   }
-  // A notice destination is diagnosed per offer and never corrected automatically.
-  for (const event of record.state.events)
-    for (const item of noticeDestinationIssues(record.state, event))
-      report(
-        'notice-destination',
-        [event.id, item.offerId],
-        `${labelFor(record.state, item.offerId)} — “${event.name}” (${longDate(event.start)}): ${item.message}. Revise o destino do edital.`,
-        {
-          group: 'dates',
-          title: `${event.name} (${compactDate(event.start, record.state.year)})`,
-          detail: `${item.message.charAt(0).toUpperCase() + item.message.slice(1)}. Revise o destino do edital.`,
-          offerId: item.offerId,
-          target: { area: 'date', eventId: event.id, name: event.name },
-        },
-      );
   const window = policy.window(record.state);
   if (window && policy.configured)
     for (const offer of offers.filter(

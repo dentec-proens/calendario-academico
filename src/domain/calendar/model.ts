@@ -42,29 +42,6 @@ export interface CalendarContent {
   events: CalendarEvent[];
   observanceDates?: Record<string, CivilDate>;
 }
-/** Period where the students admitted by a notice start, for one offer of the date. */
-export interface AdmissionDestination {
-  offerId: string;
-  periodId: string;
-}
-/** Purpose of an admission notice. */
-export interface Admission {
-  type: 'regular' | 'transfer';
-  year: number;
-  term: AcademicTerm;
-  /**
-   * Destination by offer; empty means not informed. A period removed from the calendar or no
-   * longer associated with the offer is kept and diagnosed (`noticeDestinationIssues`), never
-   * dropped or reassigned.
-   */
-  destinations: AdmissionDestination[];
-}
-export type PublicationStatus = 'planned' | 'published';
-/** Notice data of a date: publication status and admission purpose, each optional. */
-export interface AdmissionNotice {
-  publication?: PublicationStatus;
-  admission?: Admission;
-}
 /** How a date affects the count of school days (arts. 4º and 5º). */
 export type EventEffect = 'include' | 'exclude' | 'note';
 export const eventEffects: readonly EventEffect[] = ['include', 'exclude', 'note'];
@@ -84,7 +61,6 @@ export interface DateFields {
    * effect, and editing the date drops it.
    */
   deadlineExtensionCause?: 'municipal-holiday' | 'municipal-recess';
-  notice?: AdmissionNotice;
 }
 /** A local date of the calendar (`state.events`). */
 export interface CalendarEvent extends DateFields {
@@ -134,10 +110,15 @@ export interface ActivityPlanItem {
   decision?: string;
   reviewCriterionId?: string;
   reason?: string;
+  /** Linked dates may fall before the calendar year, as informative records (`effect: 'note'`). */
   acceptsPriorReference?: boolean;
   applicability?: 'required' | 'optional' | 'unconfigured';
   reviewInstruction?: string;
-  admissionType?: 'regular' | 'transfer';
+  /**
+   * Linked dates end before the start of the row's cycle (`term`) in each offer they reach: the
+   * period of that offer and cycle that starts first.
+   */
+  beforePeriodStart?: boolean;
   /** Offers for which the norm leaves the activity optional, with the note shown ('' for none). */
   optionalFor?: Readonly<Record<string, string>>;
   /** Offer kinds where the activity is optional but recommended: a new record starts with them. */
