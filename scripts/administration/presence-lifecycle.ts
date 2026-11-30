@@ -19,7 +19,7 @@ export const presenceLifecyclePolicy = {
   packages: [
     {
       name: '@convex-dev/presence',
-      version: '0.4.0',
+      version: '0.4.1',
       componentDigest: '5d4d3788cb026bfe46ddaa8861b4c5438002d06bfc45fad1103939a9145eaac8',
     },
     {
