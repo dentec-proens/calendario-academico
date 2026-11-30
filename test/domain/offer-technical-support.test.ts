@@ -113,7 +113,7 @@ test('coverage-linked candidates carry only the fields of the review contract', 
   const records = support(state).criteria.flatMap((item) => item.linkedRecords);
   expect(records.some((item) => item.id === 'integrado-stage-1')).toBe(true);
   for (const item of records)
-    expect(Object.keys(item).sort()).toEqual(['end', 'evidence', 'id', 'name', 'start']);
+    expect(Object.keys(item).sort()).toEqual(['end', 'evidence', 'id', 'name', 'origin', 'start']);
 });
 
 test('dates under “Vínculo a conferir” are never coverage-linked candidates', () => {

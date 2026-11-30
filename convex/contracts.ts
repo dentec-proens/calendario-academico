@@ -245,6 +245,8 @@ const candidate = v.object({
   start: v.string(),
   end: v.string(),
   evidence: v.string(),
+  origin: v.union(v.literal('base'), v.literal('campus')),
+  baseStart: v.optional(v.string()),
 });
 const planCoverage = v.union(v.literal('pending'), v.literal('partial'), v.literal('complete'));
 const planApplicability = v.union(

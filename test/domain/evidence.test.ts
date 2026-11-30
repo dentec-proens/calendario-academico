@@ -8,6 +8,9 @@ import {
 } from '../../src/domain/policies/registry.ts';
 import { assessmentCounts } from '../../src/domain/reviews/criteria.ts';
 import { measuredCriteria } from '../../src/domain/reviews/evidence.ts';
+import { applyObservances } from '../../src/domain/calendar/observances.ts';
+import { projectDates } from '../../src/domain/calendar/model.ts';
+import { inheritedEvents, initialCatalogue } from '../../src/domain/institution/catalogue.ts';
 import { reviewSupport } from '../../src/domain/reviews/technical-support.ts';
 import { reviewDocument } from '../../src/printing/review-export.ts';
 import { calendarOffersFixture } from '../fixtures/calendar-offers.ts';
@@ -192,6 +195,78 @@ test('a name match stays apart from the dates linked to the activity', () => {
   expect(council.candidates.map((record) => record.id)).toEqual(['unlinked']);
   expect(council.linkedRecords.map((record) => record.id)).not.toContain('unlinked');
   expect(criterionOf(result, 'I').linkedRecords.length).toBeGreaterThan(0);
+});
+
+test('holidays read by date, apart by who set them, with the base date of a moved observance', () => {
+  const state = calendarOffersFixture();
+  const date = (id: string, name: string, day: string, extra: object = {}) => ({
+    id,
+    name,
+    start: civilDate(day),
+    end: civilDate(day),
+    category: 'feriado',
+    offers: ['integrado'],
+    ...extra,
+  });
+  const base = { institutional: true, evidence: 'Resolução 292, art. 2º' };
+  const result = reviewSupport({ id: 's', name: 'S', version: 1, state }, [
+    date('christmas', 'Natal', '2027-12-25', base),
+    date('patron', 'Feriado - Padroeira do município', '2027-09-08'),
+    date('teacher', 'Dia do Professor — feriado escolar', '2027-10-13', {
+      ...base,
+      originalStart: civilDate('2027-10-15'),
+    }),
+    date('new-year', 'Confraternização Universal', '2027-01-01', base),
+  ]);
+  const holidays = criterionOf(result, 'II').candidates;
+  expect(holidays.map((record) => record.id)).toEqual([
+    'new-year',
+    'patron',
+    'teacher',
+    'christmas',
+  ]);
+  expect(holidays.find((record) => record.id === 'patron')).toMatchObject({ origin: 'campus' });
+  expect(holidays.find((record) => record.id === 'teacher')).toMatchObject({
+    origin: 'base',
+    baseStart: '2027-10-15',
+  });
+  expect(holidays.find((record) => record.id === 'christmas')).not.toHaveProperty('baseStart');
+});
+
+test('observances from the real base: only a moved date shows its base date', () => {
+  const state = calendarOffersFixture();
+  const holidaysWith = (observanceDates: Record<string, ReturnType<typeof civilDate>>) => {
+    const base = applyObservances(inheritedEvents(initialCatalogue(), 2027, state.offers), {
+      year: 2027,
+      observanceDates,
+    });
+    const events = projectDates(base, state.events);
+    return criterionOf(
+      reviewSupport({ id: 's', name: 'S', version: 1, state }, events),
+      'II',
+    ).candidates.filter((record) => record.origin === 'base');
+  };
+  // A choice equal to the base date is no adjustment, even though the base date is kept aside.
+  const kept = holidaysWith({ 'public-servant-day': civilDate('2027-10-28') });
+  expect(kept.find((record) => record.id === 'inst:ifpr2027-17')).not.toHaveProperty('baseStart');
+  const moved = holidaysWith({
+    'teacher-day': civilDate('2027-10-13'),
+    'public-servant-day': civilDate('2027-10-29'),
+  });
+  expect(moved.find((record) => record.id === 'inst:ifpr2027-16')).toMatchObject({
+    start: '2027-10-13',
+    baseStart: '2027-10-15',
+  });
+  // On 29/10 the moved Servidor and the recess of the base share the day, in that order.
+  expect(
+    moved.filter((record) => record.start === '2027-10-29').map((record) => record.id),
+  ).toEqual(['inst:ifpr2027-17', 'inst:ifpr2027-18']);
+  expect(moved.find((record) => record.id === 'inst:ifpr2027-17')).toMatchObject({
+    baseStart: '2027-10-28',
+  });
+  expect(moved.find((record) => record.id === 'inst:ifpr2027-18')).not.toHaveProperty('baseStart');
+  const starts = moved.map((record) => record.start);
+  expect(starts).toEqual(starts.toSorted());
 });
 
 test('a search reports what it found, and a year without a norm asserts nothing about its window', () => {

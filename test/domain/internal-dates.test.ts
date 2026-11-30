@@ -271,6 +271,7 @@ describe('review evidence', () => {
         start: '2027-10-05',
         end: '2027-10-05',
         evidence: '',
+        origin: 'campus',
       },
     ]);
     // In 2027 the evidence describes the coverage of the activity, never the internal date.

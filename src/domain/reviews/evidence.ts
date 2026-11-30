@@ -63,17 +63,34 @@ export type ReviewEvidence =
 
 /** The date fields a record needs; candidates carry only what the reviewer sees. */
 type SearchableEvent = Pick<CalendarEvent, 'id' | 'name' | 'start' | 'end'> &
-  Parameters<typeof automaticEventSource>[0] & { category?: string; internal?: true };
+  Parameters<typeof automaticEventSource>[0] & {
+    category?: string;
+    internal?: true;
+    originalStart?: string;
+  };
 
 const normalize = (s: string) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/**
+ * `origin` says who set the date: the institutional base or the campus. `baseStart` is the base
+ * date of an institutional date the campus moved (an observance), so the adjustment never reads
+ * as the base itself.
+ */
 const reviewCandidate = (e: SearchableEvent) => ({
   id: e.id,
   name: e.name,
   start: e.start,
   end: e.end,
   evidence: automaticEventSource(e) ?? '',
+  origin: e.institutional === true ? ('base' as const) : ('campus' as const),
+  ...(e.institutional === true && e.originalStart && e.originalStart !== e.start
+    ? { baseStart: e.originalStart }
+    : {}),
 });
+
+/** Chronological, so the reviewer can follow the list against the norm, which goes by date. */
+const byDate = <T extends { start: string; end: string }>(records: readonly T[]) =>
+  records.toSorted((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
 
 export interface EvidenceContext {
   state: TeachingState;
@@ -386,7 +403,7 @@ export function criterionSupport(
       )
     : [];
   // Internal dates (art. 18) are never evidence: listed apart, for consultation only.
-  const internalDates = matches.filter(isInternalDate).map(reviewCandidate);
+  const internalDates = byDate(matches.filter(isInternalDate).map(reviewCandidate));
   const found = matches.filter((event) => !isInternalDate(event)).map(reviewCandidate);
   const measured = measuredCriteria[criterion.id]?.(context);
   let evidence: ReviewEvidence =
@@ -400,16 +417,16 @@ export function criterionSupport(
   if (linked.length)
     evidence = { kind: 'coverage', rows: linked.map((row) => coverageRow(state, row)) };
   // Dates under “Vínculo a conferir” are never presented as evidence.
-  const linkedRecords = [
+  const linkedRecords = byDate([
     ...new Map(
       linked
         .flatMap((row) => row.evidence.map(reviewCandidate))
         .map((record) => [record.id, record]),
     ).values(),
-  ];
+  ]);
   // A name is only a hint: a record found by it stays apart from the dates linked to the activity.
-  const candidates = found.filter(
-    (record) => !linkedRecords.some((linkedRecord) => linkedRecord.id === record.id),
+  const candidates = byDate(
+    found.filter((record) => !linkedRecords.some((linkedRecord) => linkedRecord.id === record.id)),
   );
   const notes = (policy.review.notes?.[criterion.id] ?? [])
     .filter(

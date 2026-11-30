@@ -9,7 +9,7 @@ import { civilDate } from '../../src/domain/civil-date.ts';
 import { calendarOffersFixture } from './calendar-offers.ts';
 
 type Support = Awaited<ReturnType<typeof reviewOperations.get>>;
-/** The synthetic calendar under review; `publishInternalDates` adds dates to its criteria. */
+/** The synthetic calendar under review; `publishHolidays` and `publishInternalDates` add dates to its criteria. */
 const reviewRecord = () => ({
   id: 'synthetic-review',
   name: '2027 — Campus de teste',
@@ -379,6 +379,32 @@ window.reviewUiTest = {
     listeners.forEach((listener) => listener.refresh());
     listeners.forEach((listener) => listener.notify());
   },
+  /** Holidays from the base, one moved by the campus (an observance), and one of the campus. */
+  publishHolidays() {
+    const holiday = (id: string, name: string, day: string, extra: object = {}) => ({
+      id,
+      name,
+      start: civilDate(day),
+      end: civilDate(day),
+      effect: 'exclude' as const,
+      category: 'feriado',
+      offers: ['integrado'],
+      evidence: '',
+      ...extra,
+    });
+    const base = { institutional: true, evidence: 'Resolução 292, art. 2º' };
+    snapshot.criteria = reviewSupport(reviewRecord(), [
+      holiday('christmas', 'Natal', '2027-12-25', base),
+      holiday('teacher', 'Dia do Professor — feriado escolar', '2027-10-13', {
+        ...base,
+        originalStart: civilDate('2027-10-15'),
+      }),
+      holiday('patron', 'Feriado - Padroeira do município', '2027-09-08'),
+      holiday('new-year', 'Confraternização Universal', '2027-01-01', base),
+    ]).criteria as Support['criteria'];
+    listeners.forEach((listener) => listener.refresh());
+    listeners.forEach((listener) => listener.notify());
+  },
   /** Criteria of a calendar with an official and an internal date (art. 18) of the campus. */
   publishInternalDates() {
     const date = (id: string, name: string) => ({
@@ -438,6 +464,7 @@ declare global {
       publishStatus: (status: Support['status']) => void;
       publishReview: (processNumber: string) => void;
       publishLegacy2027Review: () => void;
+      publishHolidays: () => void;
       publishInternalDates: () => void;
       publishCountedCalendar: () => void;
       publishSavedSuggestion: () => void;

@@ -1,4 +1,4 @@
-import { compactRange } from '#src/domain/date-labels.ts';
+import { compactDate, compactRange } from '#src/domain/date-labels.ts';
 import type { reviews } from '../../shared/convex/reviews.ts';
 import { StatusBadge } from '../../components/ui/Feedback.tsx';
 
@@ -224,6 +224,12 @@ function RecordList({
       {records.map((record) => (
         <li key={record.id}>
           {compactRange(record, calendarYear)} · {record.name}
+          {record.baseStart ? (
+            <span className="review-evidence__muted">
+              {' '}
+              (data ajustada pelo campus; na base: {compactDate(record.baseStart, calendarYear)})
+            </span>
+          ) : null}
         </li>
       ))}
     </ul>
@@ -235,15 +241,17 @@ function Records({
   label,
   records,
   calendarYear,
+  group,
 }: {
   label: string;
   records: Criterion['candidates'];
   calendarYear: number;
+  group?: 'campus' | 'base';
 }) {
   if (!records.length) return null;
   if (records.length > openRecords)
     return (
-      <details className="review-item__records">
+      <details className="review-item__records" data-records={group}>
         <summary>
           {label} ({records.length})
         </summary>
@@ -251,7 +259,7 @@ function Records({
       </details>
     );
   return (
-    <div className="review-item__records">
+    <div className="review-item__records" data-records={group}>
       <p className="review-item__records-label">{label}</p>
       <RecordList records={records} calendarYear={calendarYear} />
     </div>
@@ -267,14 +275,27 @@ export default function ReviewEvidence({
   calendarYear: number;
 }) {
   const { linkedRecords, candidates, internalDates, evidence } = criterion;
+  // What the campus set or moved asks for judgment; what it inherited from the base, unchanged, only
+  // confirms that the base is there.
+  const setByCampus = (record: Criterion['candidates'][number]) =>
+    record.origin === 'campus' || record.baseStart !== undefined;
+  const fromCampus = candidates.filter(setByCampus);
+  const fromBase = candidates.filter((record) => !setByCampus(record));
   return (
     <>
       <Evidence evidence={evidence} calendarYear={calendarYear} />
       <Records label="Datas" records={linkedRecords} calendarYear={calendarYear} />
       <Records
-        label="Encontrados por nome e categoria"
-        records={candidates}
+        label="Encontrados por nome e categoria: definidos ou ajustados pelo campus"
+        records={fromCampus}
         calendarYear={calendarYear}
+        group="campus"
+      />
+      <Records
+        label="Encontrados por nome e categoria: da base institucional, sem ajuste"
+        records={fromBase}
+        calendarYear={calendarYear}
+        group="base"
       />
       {candidates.length ? (
         <p className="review-evidence__muted">

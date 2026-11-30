@@ -478,6 +478,34 @@ for (const width of [1360, 390]) {
   });
 }
 
+for (const width of [1360, 390]) {
+  test(`holidays read by date, what the campus set or moved apart from the base at ${width}px`, async ({
+    page,
+    fixtureServer,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto(await fixtureServer('review'));
+    await page.evaluate(() => window.reviewUiTest.publishHolidays());
+    await page.locator('[data-open-review]').first().click();
+    const item = page.locator('#criterion-title-II').locator('xpath=ancestor::li');
+    const campus = item.locator('[data-records="campus"]');
+    await expect(campus.locator('.review-item__records-label')).toHaveText(
+      'Encontrados por nome e categoria: definidos ou ajustados pelo campus',
+    );
+    await expect(campus.locator('li')).toHaveText([
+      '8 set · Feriado - Padroeira do município',
+      '13 out · Dia do Professor — feriado escolar (data ajustada pelo campus; na base: 15 out)',
+    ]);
+    await expect(item.locator('[data-records="base"] li')).toHaveText([
+      '1 jan · Confraternização Universal',
+      '25 dez · Natal',
+    ]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  });
+}
+
 test('the tabs count what awaits review and stay quiet when nothing does', async ({
   page,
   fixtureServer,

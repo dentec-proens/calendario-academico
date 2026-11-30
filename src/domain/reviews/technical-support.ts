@@ -32,7 +32,10 @@ export function reviewSupport<
     Partial<Pick<DateFields, 'effect' | 'notice' | 'hours'>> & {
       activity?: ActivityRef;
       internal?: true;
-    } & Pick<InstitutionalEventSnapshot, 'evidence' | 'institutional' | 'offers'>)[],
+    } & Pick<
+      InstitutionalEventSnapshot,
+      'evidence' | 'institutional' | 'offers' | 'originalStart'
+    >)[],
 ) {
   // Every date lists the offers it reaches.
   const projected = events.map((event) => ({
