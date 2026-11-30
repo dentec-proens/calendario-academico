@@ -114,11 +114,6 @@ export interface ActivityPlanItem {
   acceptsPriorReference?: boolean;
   applicability?: 'required' | 'optional' | 'unconfigured';
   reviewInstruction?: string;
-  /**
-   * Linked dates end before the start of the row's cycle (`term`) in each offer they reach: the
-   * period of that offer and cycle that starts first.
-   */
-  beforePeriodStart?: boolean;
   /** Offers for which the norm leaves the activity optional, with the note shown ('' for none). */
   optionalFor?: Readonly<Record<string, string>>;
   /** Offer kinds where the activity is optional but recommended: a new record starts with them. */

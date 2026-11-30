@@ -95,14 +95,6 @@ export function operationalRules(): ActivityRule[] {
         group: 'admission',
       },
       {
-        id: 'admission-notice',
-        name: (s) =>
-          `Publicação dos editais de transferência interna e externa, reingresso e portadores de diploma — antes do início do ${termLabel(s)}`,
-        required: false,
-        reason: 'Edital opcional por decisão institucional; cadastro permitido.',
-        group: 'admission',
-      },
-      {
         id: 'final-appeal',
         name: (s) =>
           `Prazo para estudantes solicitarem revisão de resultados finais — ${termLabel(s)}`,
@@ -150,6 +142,12 @@ export function operationalRules(): ActivityRule[] {
         group: 'other',
         category: 'ferias',
         variant: 'vacation',
+      },
+      {
+        id: 'admission-notice',
+        name: 'Publicação dos editais de transferência interna e externa, reingresso e portadores de diploma',
+        reason: 'Edital opcional por decisão institucional; cadastro permitido.',
+        group: 'admission',
       },
     ]),
     ...declareRules({ repeat: 'once' }, [

@@ -151,12 +151,14 @@ describe('PIT, RIT and teaching plan per reference semester (art. 11, XII)', () 
 });
 
 describe('dates under “Vínculo a conferir”', () => {
-  test('the 21 audited dates keep their cycle link, wait for review and never count', () => {
+  // Of the 21 audited dates, the 4 transfer notices became dates once per calendar (v16).
+  test('the 17 audited dates linked by cycle keep their link, wait for review and never count', () => {
     const drafts = [ivaiporaDraft(), cascavelDraft()];
+    const byCycle = (event: CalendarEvent) => Boolean(event.activity && 'term' in event.activity);
     const linked = drafts.flatMap((state) =>
-      state.events.filter((event) => event.activity).map((event) => ({ state, event })),
+      state.events.filter(byCycle).map((event) => ({ state, event })),
     );
-    expect(linked).toHaveLength(21);
+    expect(linked).toHaveLength(17);
     for (const { state, event } of linked) {
       expect('term' in event.activity!).toBe(true);
       expect(activityRef(event.activity)).toEqual(event.activity);
@@ -174,7 +176,7 @@ describe('dates under “Vínculo a conferir”', () => {
       );
       expect(
         readiness.issues.filter((issue) => issue.startsWith('Vínculo a conferir')),
-      ).toHaveLength(state.events.filter((event) => event.activity).length);
+      ).toHaveLength(state.events.filter(byCycle).length);
     }
   });
 

@@ -42,7 +42,10 @@ for (const width of [1440, 390])
       await page.setViewportSize({ width, height: 1000 });
       const state = fixture();
       await open(page, fixtureServer, state);
-      const linked = state.events.filter((event) => event.activity);
+      // The transfer notice is an activity once per calendar since v16: its dates count.
+      const linked = state.events.filter(
+        (event) => event.activity && event.activity.activityId !== 'admission-notice',
+      );
       const review = page.locator('#link-review');
       await expect(review.locator('[data-date-row]')).toHaveCount(linked.length);
       await expect(review.locator('h4')).toHaveText(`Vínculo a conferir (${linked.length})`);
@@ -90,7 +93,7 @@ for (const width of [1440, 390])
     );
     await page.locator('#activity-pendency-preencher').check();
     await expect(page).toHaveURL(/atividadePendencia=preencher/);
-    await expect(page.locator('#link-review [data-date-row]')).toHaveCount(11);
+    await expect(page.locator('#link-review [data-date-row]')).toHaveCount(9);
     // Dates to review block publication, so their group cannot be collapsed.
     await expect(page.locator('#group-review button')).toHaveCount(0);
     await expect(page.locator('#campus-dates')).toHaveCount(0);

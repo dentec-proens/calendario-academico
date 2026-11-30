@@ -202,19 +202,6 @@ export const rules: ActivityRule[] = [
         criterion: 'XIV',
       },
       {
-        id: 'admission-notice',
-        ...perTerm(
-          'Publicação dos editais de transferência interna e externa, reingresso e portadores de diploma',
-        ),
-        basis: 'Art. 11, VIII',
-        decision: 'opcional para todas as ofertas (consup-292-2027-v8)',
-        acceptsPriorReference: true,
-        beforePeriodStart: true,
-        optionalFor: optionalNotice,
-        group: 'admission',
-        criterion: 'VIII',
-      },
-      {
         id: 'enrolment',
         ...perTerm('Rematrícula dos estudantes'),
         basis: 'Art. 11, V',
@@ -346,6 +333,17 @@ export const rules: ActivityRule[] = [
       criterion: 'IV',
       category: 'ferias',
       variant: 'vacation',
+    },
+    // A date like any other, once per calendar: it may be dated in the year before, as a reference.
+    {
+      id: 'admission-notice',
+      name: 'Publicação dos editais de transferência interna e externa, reingresso e portadores de diploma',
+      basis: 'Art. 11, VIII',
+      decision: 'opcional para todas as ofertas (consup-292-2027-v8)',
+      acceptsPriorReference: true,
+      optionalFor: optionalNotice,
+      group: 'admission',
+      criterion: 'VIII',
     },
     // Released before v13, the notice stays declared: dates of submissions keep linking to it. The
     // Processo Seletivo is published by the Reitoria (Art. 10); its deadline is a base date (Art.

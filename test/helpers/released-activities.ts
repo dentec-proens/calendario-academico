@@ -7,7 +7,8 @@ import type { ActivityBase } from '../../src/domain/calendar/activities/activity
  * in another catalogue (the teaching plan is per reference semester in 2027 and per cycle in the
  * operational catalogue; enrolment, adjustment, withdrawal and component cancellation the other
  * way round), and each catalogue protects its own pairs: dropping `enrolment` by cycle from the
- * 2027 policy must fail even though the operational catalogue still declares enrolment.
+ * 2027 policy must fail even though the operational catalogue still declares enrolment. A pair
+ * changes base only with a migration of the stored links, as the transfer notice did in v16.
  */
 export type ReleasedActivities = Record<ActivityBase, readonly string[]>;
 
@@ -21,6 +22,7 @@ export const released2027: ReleasedActivities = {
     'campus-events',
     'alumni-meeting',
     'internship-event',
+    'admission-notice',
     'regular-admission-notice',
     'robotics',
     'course-showcase',
@@ -35,7 +37,6 @@ export const released2027: ReleasedActivities = {
     'diary',
     'recognition',
     'final-appeal',
-    'admission-notice',
     'enrolment',
     'adjustment',
     'withdrawal',
@@ -56,6 +57,7 @@ export const releasedOperational: ReleasedActivities = {
     'campus-events',
     'alumni-meeting',
     'internship-event',
+    'admission-notice',
     'robotics',
     'course-showcase',
     'pedagogical-training',
@@ -63,15 +65,7 @@ export const releasedOperational: ReleasedActivities = {
     'women-week',
     'cultural-week',
   ],
-  cycle: [
-    'final',
-    'diary',
-    'recognition',
-    'final-appeal',
-    'admission-notice',
-    'registration',
-    'teaching-plan',
-  ],
+  cycle: ['final', 'diary', 'recognition', 'final-appeal', 'registration', 'teaching-plan'],
   semester: ['pit', 'enrolment', 'adjustment', 'withdrawal', 'component-cancellation'],
   stage: ['stage', 'results', 'council', 'pedagogical-meeting'],
 };
@@ -90,6 +84,7 @@ export const releasedGlobal: ReleasedActivities = {
     'campus-events',
     'alumni-meeting',
     'internship-event',
+    'admission-notice',
     'regular-admission-notice',
     'robotics',
     'course-showcase',
@@ -104,7 +99,6 @@ export const releasedGlobal: ReleasedActivities = {
     'diary',
     'recognition',
     'final-appeal',
-    'admission-notice',
     'enrolment',
     'adjustment',
     'withdrawal',

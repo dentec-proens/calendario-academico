@@ -74,7 +74,7 @@ function notice(extra: Partial<CalendarEvent> = {}): CalendarEvent {
     start: civilDate('2026-12-10'),
     end: civilDate('2026-12-10'),
     offers: ['integrado'],
-    activity: cycleLink('admission-notice', 'annual'),
+    activity: onceLink('admission-notice'),
     ...extra,
   };
 }
@@ -180,14 +180,14 @@ test('mixed organizations count disjoint periods separately and keep simultaneou
   ).toThrow();
 });
 
-test('a notice of the year before is kept as dated and fulfils the cycle when saved', () => {
+test('a notice of the year before is kept as dated and fulfils the activity when saved', () => {
   const state = calendar(),
     event = notice();
   const saved = normalizeOfferCalendar(applyDate(state, event));
   expect(saved.events[0]).toMatchObject(event);
   expect(
     evaluatePlan(saved).rows.find(
-      (r) => r.offerId === 'integrado' && r.requirement.id === 'admission-notice-0',
+      (r) => r.offerId === 'integrado' && r.requirement.id === 'admission-notice',
     )?.coverage,
   ).toBe('complete');
 });

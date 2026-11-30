@@ -133,5 +133,14 @@ export const rulesetChanges: readonly RulesetChange[] = [
     summary:
       'A publicação dos editais de transferência, reingresso e portadores de diploma passa a ser uma data como as outras: o campus deixa de informar situação da publicação, ano, período e destino de ingresso, que saem também das datas já registradas. Cada data continua antes do início do período letivo do ciclo a que se vincula, em cada oferta, e pode ser anterior ao ano do calendário. Um edital para o ingresso do ano seguinte vai no calendário daquele ano.',
   },
+  {
+    version: 'consup-292-2027-v16',
+    date: civilDate('2026-11-30'),
+    effect: 'relaxes',
+    criteria: ['VIII'],
+    source: 'Art. 11, VIII, da Resolução 292 e decisão da gestão do sistema em 30/11/2026',
+    summary:
+      'A publicação dos editais de transferência, reingresso e portadores de diploma passa a ser uma atividade única do calendário, sem vínculo com ano letivo ou semestre: basta registrar a data, que pode ser anterior ao ano do calendário. Deixa de ser conferido se a data vem antes do início do período letivo. As datas já registradas passam para a atividade única.',
+  },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;

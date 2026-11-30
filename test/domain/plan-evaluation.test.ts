@@ -42,9 +42,10 @@ const situation = (state: ActivityState) =>
     issues: row.issues,
   }));
 
-describe('the 21 audited dates (section 11)', () => {
-  test('the frozen drafts hold the 21 dates, 11 and 10', () => {
-    expect(audited().map(([, state]) => pendingDates(state).length)).toEqual([11, 10]);
+describe('the audited dates (section 11)', () => {
+  // Of the 21 audited dates, the 4 transfer notices became valid dates once per calendar (v16).
+  test('the frozen drafts hold 17 dates still linked by cycle, 9 and 8', () => {
+    expect(audited().map(([, state]) => pendingDates(state).length)).toEqual([9, 8]);
   });
 
   test.each(audited())(
@@ -94,16 +95,18 @@ describe('the 21 audited dates (section 11)', () => {
   });
 
   test.each([
-    ['Ivaiporã', ivaiporaDraft, 11],
-    ['Cascavel', cascavelDraft, 10],
+    ['Ivaiporã', ivaiporaDraft, 9],
+    ['Cascavel', cascavelDraft, 8],
   ] as const)('%s draft of the editor fixtures: pending by offer', (_, fixture, count) => {
     const state = fixture();
     const { links, rows } = evaluatePlan(state);
     const pending = links.byOffer.filter((item) => item.classification === 'pending');
     expect(new Set(pending.map((item) => item.eventId)).size).toBe(count);
+    const notice = (event: { activity?: { activityId: string } }) =>
+      event.activity?.activityId === 'admission-notice';
     expect(pending).toHaveLength(
       state.events
-        .filter((event) => event.activity)
+        .filter((event) => event.activity && !notice(event))
         .reduce((sum, event) => sum + event.offers.length, 0),
     );
     // Cascavel has two dates only for the undergraduate offer: pending for that offer only.
@@ -112,7 +115,8 @@ describe('the 21 audited dates (section 11)', () => {
         pending.filter((item) => item.eventId === 'cascavel-recognition-2').map((i) => i.offerId),
       ).toEqual(['graduacao']);
     expect(rows.every((row) => row.classification === 'compatible')).toBe(true);
-    expect(rows.flatMap((row) => row.events)).toEqual([]);
+    // Only the transfer notices count: once per calendar, they need no cycle.
+    expect(rows.flatMap((row) => row.events).every(notice)).toBe(true);
   });
 });
 

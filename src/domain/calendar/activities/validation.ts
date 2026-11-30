@@ -1,7 +1,5 @@
-import type { AcademicTerm } from '../config.ts';
 import type { ActivityState, AssessmentSettings, CalendarEvent, CalendarPeriod } from '../model.ts';
 import { parseDate } from '../../civil-date.ts';
-import { longDate } from '../../date-labels.ts';
 import { offerFor } from '../offers.ts';
 import { isAssessmentStage, sameActivity } from './activity-ref.ts';
 import { assessmentIntervalIssue } from './assessment-intervals.ts';
@@ -90,61 +88,3 @@ export function validateActivityRecord(
     }
   }
 }
-
-/**
- * Where a cycle (`term`) of an offer starts: the period of that offer and cycle that starts first.
- * Undefined while the offer has no period in the cycle, which the period checks report.
- */
-export function cycleStart(
-  state: AssessmentSettings & { periods: CalendarPeriod[] },
-  offerId: string,
-  term: AcademicTerm,
-): CalendarPeriod | undefined {
-  return periodsForOffer(state, offerId)
-    .filter((period) => period.association.term === term)
-    .sort((a, b) => a.start.localeCompare(b.start))[0];
-}
-
-/** The two ways out of a late notice, said with each one. */
-export const nextYearNotice =
-  'Se o edital é de outro ciclo, vincule a data a ele; um edital para o ingresso do ano seguinte vai no calendário daquele ano, onde pode ter data deste ano.';
-
-export interface PeriodStartIssue {
-  offerId: string;
-  period: CalendarPeriod;
-  message: string;
-}
-
-/**
- * Art. 11, VIII: offers whose cycle has started by the end of a date that must come before it
- * (`beforePeriodStart`). The conferral refuses the date for those offers (`admission-before-period`);
- * the form says it while the date is typed.
- */
-export function periodStartIssues(
-  state: AssessmentSettings & { periods: CalendarPeriod[] },
-  event: Pick<CalendarEvent, 'offers' | 'end'>,
-  term: AcademicTerm,
-): PeriodStartIssue[] {
-  if (!event.end) return [];
-  return event.offers.flatMap((offerId): PeriodStartIssue[] => {
-    const period = startedPeriod(state, event, offerId, term);
-    return period
-      ? [{ offerId, period, message: `publique antes do início ${periodStartText(period)}` }]
-      : [];
-  });
-}
-
-/** The period of the offer's cycle that has started by the end of the date, if any. */
-export function startedPeriod(
-  state: AssessmentSettings & { periods: CalendarPeriod[] },
-  event: Pick<CalendarEvent, 'end'>,
-  offerId: string,
-  term: AcademicTerm,
-) {
-  const period = cycleStart(state, offerId, term);
-  return period && event.end >= period.start ? period : undefined;
-}
-
-/** “do período “Ano letivo”, em 1 de fevereiro de 2027”, naming the period when it has a name. */
-export const periodStartText = (period: CalendarPeriod) =>
-  `${period.name ? `do período “${period.name}”` : 'do período'}, em ${longDate(period.start)}`;

@@ -102,8 +102,9 @@ describe('links of the operational catalogue stay to review in 2027', () => {
   });
 
   test('every frozen 2027 date linked to a retired row is reviewed with its link kept', () => {
-    // The stored dates once linked to a row of “Classificação legada”.
-    const retired = ['forms-notice-published', 'forms-teaching-plan-annual', 'legacy-enrolment'];
+    // The stored dates once linked to a row of “Classificação legada”. The transfer notice among
+    // them is an activity once per calendar since v16, which every calendar generates.
+    const retired = ['forms-teaching-plan-annual', 'legacy-enrolment'];
     const reviewed: string[] = [];
     for (const item of frozen2027) {
       const state = stored(item);

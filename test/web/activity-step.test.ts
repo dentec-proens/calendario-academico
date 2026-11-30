@@ -31,8 +31,8 @@ const step = (
 };
 
 test.each([
-  [ivaiporaDraft, 11],
-  [cascavelDraft, 10],
+  [ivaiporaDraft, 9],
+  [cascavelDraft, 8],
 ])('links without generated activity are reviewed, never campus dates', (fixture, count) => {
   const result = step(fixture);
   expect(result.review).toHaveLength(count);
@@ -59,7 +59,7 @@ test('counters follow the unit of each view and every filter but pendency', () =
   expect(byDate.dates.every((line) => line.origin === 'campus')).toBe(true);
   const toFill = step(ivaiporaDraft, { atividadePendencia: 'preencher' });
   expect(toFill.campus).toHaveLength(0);
-  expect(toFill.review).toHaveLength(11);
+  expect(toFill.review).toHaveLength(9);
   // Former values of the view are not aliases of the pendency filter.
   expect(applicationSearch({ atividadeVisao: 'preencher' })).toEqual({});
 });

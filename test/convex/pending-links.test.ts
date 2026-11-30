@@ -85,12 +85,13 @@ test.each([
   expect(saved.state.events).toHaveLength(record.state.events.length);
 });
 
-test('the 21 audited dates are stored with their activity and saved under “Vínculo a conferir”', async () => {
+// Of the 21 audited dates, the 4 transfer notices became dates once per calendar (v16).
+test('the 17 audited dates linked by cycle are stored with their activity and saved under “Vínculo a conferir”', async () => {
   let audited = 0;
   for (const fixture of [ivaiporaDraft, cascavelDraft]) {
     const { record, save } = await stored(fixture());
     const saved = await save({ ...record.state, weekdays: [1, 2, 3, 4] });
-    const linked = saved.state.events.filter((event) => event.activity);
+    const linked = saved.state.events.filter((event) => event.activity && 'term' in event.activity);
     audited += linked.length;
     for (const event of linked) {
       expect(event.activity).toEqual(
@@ -100,7 +101,7 @@ test('the 21 audited dates are stored with their activity and saved under “Ví
     const review = linksToReview({ ...saved.state, year: 2027 });
     expect(linked.map((event) => review.get(event.id))).toEqual(linked.map(() => 'not-generated'));
   }
-  expect(audited).toBe(21);
+  expect(audited).toBe(17);
 });
 
 test('results and councils by stage without generated stage are saved under review', async () => {
@@ -192,7 +193,7 @@ test('confirming the organization of a draft offer is saved and keeps the links 
       event.activity,
     );
   // Every semester link now has its activity for the graduation offer: none is left to review.
-  expect(linksToReview({ ...record.state, year: 2027 }).size).toBe(10);
+  expect(linksToReview({ ...record.state, year: 2027 }).size).toBe(8);
   expect(linksToReview({ ...saved.state, year: 2027 }).size).toBe(0);
 });
 

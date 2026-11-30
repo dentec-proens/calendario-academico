@@ -88,7 +88,7 @@ test('a correction of a date under review is saved with only its link changed', 
       expect(saved.state.events.find((item) => item.id === event.id)).toEqual(event);
   const reviewed = linksToReview({ ...saved.state, year: 2027 });
   expect(reviewed.has(original.id)).toBe(false);
-  expect(reviewed.size).toBe(10);
+  expect(reviewed.size).toBe(8);
   expect((await current()).state).toEqual(saved.state);
 });
 

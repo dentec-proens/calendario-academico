@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { categories } from '#src/domain/calendar/activities/categories.ts';
 import { CategoryMark } from '../../../components/ui/CategoryMark.tsx';
-import { offerIds, labelFor } from '#src/domain/calendar/offers.ts';
+import { offerIds } from '#src/domain/calendar/offers.ts';
 import { generatedActivities, generatedActivity } from '#src/domain/calendar/activities/links.ts';
 import { activityKey } from '#src/domain/calendar/activities/activity-ref.ts';
 import { applicabilityFor, policyFor } from '#src/domain/policies/registry.ts';
@@ -12,7 +12,6 @@ import ActivityRuleNote from './ActivityRuleNote.tsx';
 import EventDateCalendar from './EventDateCalendar.tsx';
 import { useEventEditor } from './EventEditorProvider.tsx';
 import { eventTypes, recordOffers } from './event-draft.ts';
-import { nextYearNotice, periodStartIssues } from '#src/domain/calendar/activities/validation.ts';
 import {
   canBeInternal,
   internalDateIssue,
@@ -63,14 +62,6 @@ export default function EventEditor() {
     return () => cancelAnimationFrame(frame);
   }, [editor.open, editor.context]);
   const requirement = generatedActivity(generatedActivities(state), editor.activity);
-  // Art. 11, VIII: a date that precedes its cycle is checked against each offer's period.
-  const term =
-    requirement?.beforePeriodStart && 'term' in requirement.activity
-      ? requirement.activity.term
-      : undefined;
-  const startIssues = term
-    ? periodStartIssues(state, { offers: values.offers, end: values.end as CivilDate }, term)
-    : [];
   // Hours prove the annual minimum of training and planning; other activities do not ask.
   const showHours = !requirement || requirement.variant === 'hours' || Boolean(values.hours);
   // Inside an activity the link is fixed: the panel was opened from that activity.
@@ -302,18 +293,6 @@ export default function EventEditor() {
                 form.setFieldValue('end', range.end);
               }}
             />
-            {startIssues.length > 0 && (
-              <Notice tone="warning" id="event-period-start-issues" title="Data a revisar">
-                <ul>
-                  {startIssues.map((issue) => (
-                    <li key={issue.offerId}>
-                      {labelFor(state, issue.offerId)}: {issue.message}.
-                    </li>
-                  ))}
-                </ul>
-                <p>{nextYearNotice}</p>
-              </Notice>
-            )}
             {showHours && (
               <div className="row-form">
                 <form.Field name="hours">

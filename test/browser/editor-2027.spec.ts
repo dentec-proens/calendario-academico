@@ -58,7 +58,7 @@ for (const width of [1440, 390]) {
   });
 }
 
-test('a transfer notice may be dated in the year before and is warned while typed after its period starts', async ({
+test('a transfer notice is one activity of the calendar and may be dated in the year before', async ({
   page,
   fixtureServer,
 }) => {
@@ -81,33 +81,22 @@ test('a transfer notice may be dated in the year before and is warned while type
     return window.publishReviewerCalendar();
   });
   await selectEditorSection(page, 'events');
-  await openActivity(page, 'admission-notice:cycle:annual');
-  // A date after the period starts is said while it is typed, not only when reviewing.
-  await page.locator('#event-start').fill('2027-05-03');
-  await page.locator('#event-end').fill('2027-05-03');
-  await expect(page.locator('#event-period-start-issues')).toContainText(
-    'publique antes do início do período “Ciclo anual sintético”',
-  );
+  await openActivity(page, 'admission-notice');
   await page.locator('#event-start').fill('2026-12-01');
   await page.locator('#event-end').fill('2026-12-01');
-  await expect(page.locator('#event-period-start-issues')).toHaveCount(0);
 
   await page.locator('#event-form button[type="submit"]').click();
   await expect
     .poll(() =>
-      page.evaluate(
-        () =>
-          window.editorTest.record.state.events.find(
-            (event) =>
-              event.activity?.activityId === 'admission-notice' &&
-              'term' in event.activity &&
-              event.activity.term === 'annual',
-          )?.start,
+      page.evaluate(() =>
+        window.editorTest.record.state.events.find(
+          (event) => event.activity?.activityId === 'admission-notice',
+        ),
       ),
     )
-    .toBe('2026-12-01');
+    .toMatchObject({ start: '2026-12-01', activity: { activityId: 'admission-notice' } });
   // Optional since consup-292-2027-v8: the row shows the situation and the recorded date.
-  const noticeRow = page.locator('[data-activity-row="admission-notice:cycle:annual"]');
+  const noticeRow = page.locator('[data-activity-row="admission-notice"]');
   await expect(noticeRow).toContainText('Opcional');
   await expect(noticeRow).toContainText('1 dez 2026');
   await page.locator('#close-event-panel').click();

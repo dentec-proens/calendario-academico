@@ -167,16 +167,12 @@ describe('preview and command', () => {
     expect(() =>
       changeActivity(state, 'stage-twice-b', definedStage('stage', 'integrado', 'annual', 1)),
     ).toThrow('nenhuma outra data a ocupa');
-    // A notice keeps its admission data and destinations when its link is corrected.
-    const corrected = changeActivity(
-      state,
-      'transfer-notice',
-      cycleLink('admission-notice', 'annual'),
-    );
-    expect(withoutLink(date(corrected, 'transfer-notice'))).toEqual(
-      withoutLink(date(state, 'transfer-notice')),
-    );
-    expect(linksToReview(corrected).has('transfer-notice')).toBe(false);
+    // A date under review keeps everything but its link when the link is corrected.
+    const vacation = 'teacher-vacation-january';
+    expect(linksToReview(state).get(vacation)).toBe('not-generated');
+    const corrected = changeActivity(state, vacation, cycleLink('diary', 'annual'));
+    expect(withoutLink(date(corrected, vacation))).toEqual(withoutLink(date(state, vacation)));
+    expect(linksToReview(corrected).has(vacation)).toBe(false);
   });
 });
 
@@ -329,10 +325,10 @@ describe('readiness', () => {
         { id: 'c', version: 1, catalogueRevision: 1, institutionalSnapshot: [], state: content },
         { catalogue: { revision: 1 } },
       ).issues.filter((issue) => issue.startsWith('Vínculo a conferir'));
-    expect(readiness(state)).toHaveLength(11);
+    expect(readiness(state)).toHaveLength(9);
     expect(readiness(state)[0]).toContain('Corrija a atividade vinculada');
     const corrected = changeActivity(state, 'ivaipora-final-1', annualFinal);
-    expect(readiness(corrected)).toHaveLength(10);
+    expect(readiness(corrected)).toHaveLength(8);
     expect(readiness(corrected).some((issue) => issue.includes('final-1'))).toBe(false);
   });
 });

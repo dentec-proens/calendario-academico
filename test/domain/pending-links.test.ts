@@ -55,8 +55,8 @@ function annualDraft(state: PendingLinksFixture, offer: string) {
 }
 
 test.each([
-  ['Ivaiporã', ivaiporaDraft, 11],
-  ['Cascavel', cascavelDraft, 10],
+  ['Ivaiporã', ivaiporaDraft, 9],
+  ['Cascavel', cascavelDraft, 8],
 ] as const)(
   'the %s draft saves unrelated changes and keeps its links to review',
   (_campus, fixture, count) => {
@@ -125,7 +125,7 @@ test('confirming an offer organization warns about links instead of refusing, an
   const state = ivaiporaDraft();
   const draft = annualDraft(state, 'integrado');
   expect(offerOrganizationIssues(state, 'integrado', draft)).toEqual([]);
-  expect(offerOrganizationWarnings(state, 'integrado', draft)).toHaveLength(11);
+  expect(offerOrganizationWarnings(state, 'integrado', draft)).toHaveLength(9);
   let sequence = 0;
   const configured = applyOfferOrganization(state, 'integrado', draft, () => `new-${++sequence}`);
   expect(links(configured).slice(0, state.events.length)).toEqual(links(state));
@@ -134,7 +134,7 @@ test('confirming an offer organization warns about links instead of refusing, an
     definedStage('stage', 'integrado', 'annual', 2),
   ]);
   const saved = save(state, configured);
-  expect([...linksToReview(saved.state).values()]).toEqual(Array(11).fill('not-generated'));
+  expect([...linksToReview(saved.state).values()]).toEqual(Array(9).fill('not-generated'));
   // A second confirmation updates the recorded stages instead of creating new ones.
   const again = offerOrganizationDraft(saved.state, 'integrado');
   again.stages[1].end = '2027-12-16';
@@ -248,14 +248,16 @@ test('stages to review have no days of their own and are not distributed when pr
   expect(report.stages.slice(1).every((row) => row.start === undefined)).toBe(true);
 });
 
-test('a notice whose link has no generated activity is kept whole by a reorganization', () => {
+test('a date whose link has no generated activity is kept whole by a reorganization', () => {
   const state = conflictingLinks();
   const draft = offerOrganizationDraft(state, 'integrado');
   draft.periods[0].sourceId = 'year';
   let sequence = 0;
   const configured = applyOfferOrganization(state, 'integrado', draft, () => `new-${++sequence}`);
-  const before = state.events.find((event) => event.id === 'transfer-notice')!;
-  expect(configured.events.filter((event) => event.name.startsWith('Edital'))).toEqual([before]);
+  const id = 'teacher-vacation-january';
+  expect(linksToReview(state).get(id)).toBe('not-generated');
+  const before = state.events.find((event) => event.id === id)!;
+  expect(configured.events.filter((event) => event.id === id)).toEqual([before]);
 });
 
 test('readings of a kept link without activity do not fail; review blocks the conclusion', () => {
@@ -267,7 +269,7 @@ test('readings of a kept link without activity do not fail; review blocks the co
   );
   // The link can be corrected (`changeActivity`), so a date to review blocks the conclusion.
   const blocking = readiness.issues.filter((issue) => issue.startsWith('Vínculo a conferir'));
-  expect(blocking).toHaveLength(11);
+  expect(blocking).toHaveLength(9);
   expect(readiness.warnings.some((warning) => warning.startsWith('Vínculo a conferir'))).toBe(
     false,
   );

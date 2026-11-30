@@ -82,7 +82,7 @@ for (const width of [1440, 390]) {
       await page.locator(`#offer-integrado-stage-${index}-end`).fill(end);
     }
     const warnings = page.locator('#offer-integrado-link-warnings li');
-    await expect(warnings).toHaveCount(11);
+    await expect(warnings).toHaveCount(9);
     await expect(warnings.first()).toContainText('ficará em Vínculo a conferir');
     await page.locator('#offer-integrado-apply').click();
     const organized = await savedState(page);
@@ -138,7 +138,7 @@ for (const width of [1440, 390]) {
 }
 
 for (const width of [1440, 390]) {
-  test(`one of the 21 audited dates has its linked activity corrected by keyboard at ${width}px`, async ({
+  test(`one of the audited dates has its linked activity corrected by keyboard at ${width}px`, async ({
     page,
     fixtureServer,
   }) => {
@@ -155,7 +155,7 @@ for (const width of [1440, 390]) {
     }, fixture);
     await selectEditorSection(page, 'events');
     const review = page.locator('#link-review');
-    await expect(review.locator('h4')).toHaveText('Vínculo a conferir (11)');
+    await expect(review.locator('h4')).toHaveText('Vínculo a conferir (9)');
     const id = 'ivaipora-final-1';
     const original = fixture.events.find((event) => event.id === id)!;
     await review.locator(`[data-open-event="${id}"]`).click();
@@ -215,7 +215,7 @@ for (const width of [1440, 390]) {
       true,
     );
     await page.locator('#close-event-panel').click();
-    await expect(review.locator('h4')).toHaveText('Vínculo a conferir (10)');
+    await expect(review.locator('h4')).toHaveText('Vínculo a conferir (8)');
     await expect(review.locator(`[data-date-row="${id}"]`)).toHaveCount(0);
   });
 }

@@ -93,7 +93,6 @@ test('unchanged date: never refused for a conflict, which becomes a review reaso
     'stage-late': 'out-of-cycle',
     'stage-early': 'not-generated',
     'teacher-vacation-january': 'not-generated',
-    'transfer-notice': 'not-generated',
   });
 });
 
@@ -104,9 +103,8 @@ test('the shared diagnostic reports each reason once and leaves valid links out'
     'stage-late': 'stage-sequence',
     'stage-early': 'stage-sequence',
     'teacher-vacation-january': 'not-generated',
-    'transfer-notice': 'not-generated',
   });
-  expect([...linksToReview(cascavelDraft()).values()]).toEqual(Array(10).fill('not-generated'));
+  expect([...linksToReview(cascavelDraft()).values()]).toEqual(Array(8).fill('not-generated'));
 });
 
 test('a generated activity of another offer does not cover the date: classification pending', () => {

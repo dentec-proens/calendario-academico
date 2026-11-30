@@ -17,9 +17,7 @@ for (const width of [1440, 390]) {
       await search.pressSequentially(query);
       await expect(search).toHaveValue(query);
       await expect(enrolment, `Busca: ${query}`).toBeVisible();
-      await expect(page.locator('[data-activity-row="admission-notice:cycle:annual"]')).toHaveCount(
-        0,
-      );
+      await expect(page.locator('[data-activity-row="admission-notice"]')).toHaveCount(0);
       expect(new URL(page.url()).searchParams.get('atividadeBusca')).toBe(query);
     }
     await page.reload();

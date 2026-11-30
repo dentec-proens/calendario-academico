@@ -9,13 +9,7 @@ import {
 import { appliesTo } from '../modalities.ts';
 import { calendarOffers } from '../offers.ts';
 import { policyFor } from '../../policies/registry.ts';
-import {
-  nextYearNotice,
-  periodStartText,
-  startedPeriod,
-  temporalPosition,
-  validateActivityRecord,
-} from './validation.ts';
+import { temporalPosition, validateActivityRecord } from './validation.ts';
 import { exactDaysIssue } from './vacations.ts';
 import type { ActivityRef } from './activity-ref.ts';
 import type { CheckId, RowFinding } from '../checks.ts';
@@ -132,7 +126,6 @@ export function evaluatePlan(
     calendarOffers(state)
       .filter((offer) => !requirement.offerId || requirement.offerId === offer.id)
       .map((offer) => {
-        const modality = offer.id;
         const applicability: Applicability = policy.applicability(state, requirement, offer);
         const linked = local.filter(
           (event) => linkedTo(event, requirement) && appliesTo(event, offer),
@@ -180,19 +173,6 @@ export function evaluatePlan(
                 event.id,
               );
             return false;
-          }
-          const term = 'term' in requirement.activity ? requirement.activity.term : undefined;
-          if (requirement.beforePeriodStart && term) {
-            const period = startedPeriod(state, event, modality, term);
-            if (period) {
-              found(
-                issues,
-                'admission-before-period',
-                `Publique antes do início ${periodStartText(period)}. ${nextYearNotice}`,
-                event.id,
-              );
-              return false;
-            }
           }
           if (requirement.deadline && event.end > requirement.deadline) {
             found(

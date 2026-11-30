@@ -5,12 +5,12 @@
   "cases": [
     {
       "name": "Rascunho Ivaiporã (seção 11)",
-      "contentHash": "8c27ba2ba85d6bf786036a7450ed069bd78fb77ac78afd454872a17e4a8e2789",
+      "contentHash": "d42924ee7692060aea2437d52479a251129359009e00c97bcc796df28a778cf7",
       "submissions": [
         {
           "sequence": 1,
-          "contentHash": "8c27ba2ba85d6bf786036a7450ed069bd78fb77ac78afd454872a17e4a8e2789",
-          "storedContentHash": "8c27ba2ba85d6bf786036a7450ed069bd78fb77ac78afd454872a17e4a8e2789",
+          "contentHash": "d42924ee7692060aea2437d52479a251129359009e00c97bcc796df28a778cf7",
+          "storedContentHash": "d42924ee7692060aea2437d52479a251129359009e00c97bcc796df28a778cf7",
           "equalToContent": true
         }
       ],
@@ -98,30 +98,6 @@
           "warnings": []
         },
         {
-          "activity": "admission-notice-1",
-          "offerId": "integrado",
-          "applicability": "optional",
-          "coverage": "partial",
-          "humanReview": "pending",
-          "events": ["ivaipora-admission-notice-1"],
-          "issues": [
-            "Publique antes do início do período “Primeiro período”, em 1 de fevereiro de 2027. Se o edital é de outro ciclo, vincule a data a ele; um edital para o ingresso do ano seguinte vai no calendário daquele ano, onde pode ter data deste ano."
-          ],
-          "warnings": []
-        },
-        {
-          "activity": "admission-notice-1",
-          "offerId": "subsequente",
-          "applicability": "optional",
-          "coverage": "partial",
-          "humanReview": "pending",
-          "events": ["ivaipora-admission-notice-1"],
-          "issues": [
-            "Publique antes do início do período “Primeiro período”, em 1 de fevereiro de 2027. Se o edital é de outro ciclo, vincule a data a ele; um edital para o ingresso do ano seguinte vai no calendário daquele ano, onde pode ter data deste ano."
-          ],
-          "warnings": []
-        },
-        {
           "activity": "registration-1",
           "offerId": "integrado",
           "applicability": "optional",
@@ -222,22 +198,22 @@
           "warnings": []
         },
         {
-          "activity": "admission-notice-2",
+          "activity": "admission-notice",
           "offerId": "integrado",
           "applicability": "optional",
           "coverage": "complete",
           "humanReview": "pending",
-          "events": ["ivaipora-admission-notice-2"],
+          "events": ["ivaipora-admission-notice-1", "ivaipora-admission-notice-2"],
           "issues": [],
           "warnings": []
         },
         {
-          "activity": "admission-notice-2",
+          "activity": "admission-notice",
           "offerId": "subsequente",
           "applicability": "optional",
           "coverage": "complete",
           "humanReview": "pending",
-          "events": ["ivaipora-admission-notice-2"],
+          "events": ["ivaipora-admission-notice-1", "ivaipora-admission-notice-2"],
           "issues": [],
           "warnings": []
         },
@@ -307,12 +283,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
         "enrolment-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -363,12 +333,6 @@
         },
         "final-appeal-2": {
           "status": "complete",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "admission-notice-2": {
-          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -477,6 +441,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -887,7 +857,7 @@
     },
     {
       "name": "Rascunho Cascavel (seção 11)",
-      "contentHash": "5863dac6727ea39e28c0eac727ef2fb5e308e3dd8a2ccaa8ccf07b57b0505bc7",
+      "contentHash": "24cbad1f20642a91c873d795e86eb11facfad512400a62f7e85667c7a5349245",
       "submissions": [],
       "baseIdentity": "base-v2:consup-292-2027-v1:ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
       "linksToReview": {},
@@ -973,26 +943,6 @@
           "warnings": []
         },
         {
-          "activity": "admission-notice-1",
-          "offerId": "integrado",
-          "applicability": "optional",
-          "coverage": "complete",
-          "humanReview": "pending",
-          "events": ["cascavel-admission-notice-1"],
-          "issues": [],
-          "warnings": []
-        },
-        {
-          "activity": "admission-notice-1",
-          "offerId": "graduacao",
-          "applicability": "optional",
-          "coverage": "complete",
-          "humanReview": "pending",
-          "events": ["cascavel-admission-notice-1"],
-          "issues": [],
-          "warnings": []
-        },
-        {
           "activity": "final-2",
           "offerId": "integrado",
           "applicability": "required",
@@ -1063,12 +1013,22 @@
           "warnings": []
         },
         {
-          "activity": "admission-notice-2",
+          "activity": "admission-notice",
+          "offerId": "integrado",
+          "applicability": "optional",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["cascavel-admission-notice-1"],
+          "issues": [],
+          "warnings": []
+        },
+        {
+          "activity": "admission-notice",
           "offerId": "graduacao",
           "applicability": "optional",
           "coverage": "complete",
           "humanReview": "pending",
-          "events": ["cascavel-admission-notice-2"],
+          "events": ["cascavel-admission-notice-1", "cascavel-admission-notice-2"],
           "issues": [],
           "warnings": []
         },
@@ -1138,12 +1098,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -1196,12 +1150,6 @@
           "status": "complete",
           "toConfirm": 0,
           "diverges": false,
-          "problems": false
-        },
-        "admission-notice-2": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": true,
           "problems": false
         },
         "enrolment-2": {
@@ -1308,6 +1256,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -1718,12 +1672,11 @@
     },
     {
       "name": "Vínculos em conflito (fase 1)",
-      "contentHash": "4b9faaf981e83762f242349149cd7b6b21d915cfa76866249b1bfab08ce5138d",
+      "contentHash": "a3a447d588ec6e9ba1f249f5dea72cf16d93319a035232f6f2fb3a157fb76222",
       "submissions": [],
       "baseIdentity": "base-v2:consup-292-2027-v1:4d8df7f3d46d8d66c801bdd37673811d9d20963803f04eea3e948db7d9aff59a",
       "linksToReview": {
         "teacher-vacation-january": "not-generated",
-        "transfer-notice": "not-generated",
         "stage-twice-a": "duplicate-stage",
         "stage-twice-b": "duplicate-stage",
         "stage-late": "stage-sequence",
@@ -1776,6 +1729,26 @@
           "warnings": [
             "Etapas fora de sequência: A etapa se sobrepõe a outra etapa do mesmo ciclo ou ocorre antes dela. Ajuste início e término."
           ]
+        },
+        {
+          "activity": "admission-notice",
+          "offerId": "integrado",
+          "applicability": "optional",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["transfer-notice"],
+          "issues": [],
+          "warnings": []
+        },
+        {
+          "activity": "admission-notice",
+          "offerId": "subsequente",
+          "applicability": "optional",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["transfer-notice"],
+          "issues": [],
+          "warnings": []
         },
         {
           "activity": "pedagogical-training",
@@ -1987,12 +1960,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -2097,6 +2064,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -3134,12 +3107,6 @@
           "diverges": true,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -3194,12 +3161,6 @@
           "diverges": true,
           "problems": false
         },
-        "admission-notice-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -3252,12 +3213,6 @@
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
-          "problems": false
-        },
-        "admission-notice-2": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
           "problems": false
         },
         "enrolment-2": {
@@ -3364,6 +3319,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -4547,12 +4508,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "optional",
           "toConfirm": 0,
@@ -4657,6 +4612,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -5091,12 +5052,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -5201,6 +5156,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -5637,12 +5598,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -5747,6 +5702,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -6233,12 +6194,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -6343,6 +6298,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -6777,12 +6738,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -6833,12 +6788,6 @@
         },
         "final-appeal-2": {
           "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "admission-notice-2": {
-          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -6947,6 +6896,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -7434,12 +7389,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -7490,12 +7439,6 @@
         },
         "final-appeal-2": {
           "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "admission-notice-2": {
-          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -7604,6 +7547,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -8152,16 +8101,6 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "admission-notice-0",
-          "offerId": "posgraduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "enrolment-0",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
@@ -8252,16 +8191,6 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "admission-notice-1",
-          "offerId": "posgraduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "enrolment-1",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
@@ -8343,16 +8272,6 @@
         },
         {
           "activity": "final-appeal-2",
-          "offerId": "posgraduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "admission-notice-2",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -8543,6 +8462,16 @@
         },
         {
           "activity": "teacher-vacation",
+          "offerId": "posgraduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "admission-notice",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -9005,12 +8934,6 @@
           "diverges": true,
           "problems": true
         },
-        "admission-notice-0": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": true,
-          "problems": true
-        },
         "enrolment-0": {
           "status": "pending",
           "toConfirm": 1,
@@ -9065,12 +8988,6 @@
           "diverges": true,
           "problems": true
         },
-        "admission-notice-1": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": true,
-          "problems": true
-        },
         "enrolment-1": {
           "status": "pending",
           "toConfirm": 1,
@@ -9122,12 +9039,6 @@
         "final-appeal-2": {
           "status": "pending",
           "toConfirm": 1,
-          "diverges": true,
-          "problems": true
-        },
-        "admission-notice-2": {
-          "status": "unconfigured",
-          "toConfirm": 0,
           "diverges": true,
           "problems": true
         },
@@ -9236,6 +9147,12 @@
         "teacher-vacation": {
           "status": "pending",
           "toConfirm": 1,
+          "diverges": true,
+          "problems": true
+        },
+        "admission-notice": {
+          "status": "unconfigured",
+          "toConfirm": 0,
           "diverges": true,
           "problems": true
         },
@@ -10428,6 +10345,16 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
+          "activity": "admission-notice",
+          "offerId": "posgraduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
           "activity": "regular-admission-notice",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
@@ -10630,6 +10557,12 @@
           "problems": true
         },
         "teacher-vacation": {
+          "status": "unconfigured",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": true
+        },
+        "admission-notice": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -11230,26 +11163,6 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "admission-notice-0",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "admission-notice-0",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "enrolment-0",
           "offerId": "integrado",
           "applicability": "unconfigured",
@@ -11430,26 +11343,6 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "admission-notice-1",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "admission-notice-1",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "enrolment-1",
           "offerId": "integrado",
           "applicability": "unconfigured",
@@ -11621,26 +11514,6 @@
         },
         {
           "activity": "final-appeal-2",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "admission-notice-2",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "admission-notice-2",
           "offerId": "graduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -12010,6 +11883,26 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
+          "activity": "admission-notice",
+          "offerId": "integrado",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "admission-notice",
+          "offerId": "graduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
           "activity": "regular-admission-notice",
           "offerId": "integrado",
           "applicability": "unconfigured",
@@ -12339,12 +12232,6 @@
           "diverges": false,
           "problems": true
         },
-        "admission-notice-0": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
         "enrolment-0": {
           "status": "unconfigured",
           "toConfirm": 0,
@@ -12399,12 +12286,6 @@
           "diverges": false,
           "problems": true
         },
-        "admission-notice-1": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
         "enrolment-1": {
           "status": "unconfigured",
           "toConfirm": 0,
@@ -12454,12 +12335,6 @@
           "problems": true
         },
         "final-appeal-2": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
-        "admission-notice-2": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -12568,6 +12443,12 @@
           "problems": true
         },
         "teacher-vacation": {
+          "status": "unconfigured",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": true
+        },
+        "admission-notice": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -13222,12 +13103,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -13332,6 +13207,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -13686,12 +13567,6 @@
           "diverges": true,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "optional",
           "toConfirm": 0,
@@ -13746,12 +13621,6 @@
           "diverges": true,
           "problems": false
         },
-        "admission-notice-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -13804,12 +13673,6 @@
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
-          "problems": false
-        },
-        "admission-notice-2": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
           "problems": false
         },
         "enrolment-2": {
@@ -13916,6 +13779,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -14383,12 +14252,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "optional",
           "toConfirm": 0,
@@ -14493,6 +14356,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -14777,12 +14646,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "optional",
           "toConfirm": 0,
@@ -14887,6 +14750,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -15022,12 +14891,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -15132,6 +14995,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -15481,12 +15350,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -15591,6 +15454,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -16484,26 +16353,6 @@
           "warnings": ["Defina a configuração de ingresso por oferta e período."]
         },
         {
-          "activity": "admission-notice-0",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "admission-notice-0",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "final-appeal-0",
           "offerId": "integrado",
           "applicability": "unconfigured",
@@ -16755,6 +16604,26 @@
         },
         {
           "activity": "teacher-vacation",
+          "offerId": "graduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "admission-notice",
+          "offerId": "integrado",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "admission-notice",
           "offerId": "graduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -17183,12 +17052,6 @@
           "diverges": false,
           "problems": true
         },
-        "admission-notice-0": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
         "final-appeal-0": {
           "status": "unconfigured",
           "toConfirm": 0,
@@ -17262,6 +17125,12 @@
           "problems": true
         },
         "teacher-vacation": {
+          "status": "unconfigured",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": true
+        },
+        "admission-notice": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -17940,16 +17809,6 @@
           "warnings": ["Defina a configuração de ingresso por oferta e período."]
         },
         {
-          "activity": "admission-notice-1",
-          "offerId": "subsequente",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "final-appeal-1",
           "offerId": "subsequente",
           "applicability": "unconfigured",
@@ -18008,16 +17867,6 @@
           "events": [],
           "issues": [],
           "warnings": ["Defina a configuração de ingresso por oferta e período."]
-        },
-        {
-          "activity": "admission-notice-2",
-          "offerId": "subsequente",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
           "activity": "final-appeal-2",
@@ -18141,6 +17990,16 @@
         },
         {
           "activity": "teacher-vacation",
+          "offerId": "subsequente",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "admission-notice",
           "offerId": "subsequente",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -18339,12 +18198,6 @@
           "diverges": false,
           "problems": true
         },
-        "admission-notice-1": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
         "final-appeal-1": {
           "status": "unconfigured",
           "toConfirm": 0,
@@ -18376,12 +18229,6 @@
           "problems": true
         },
         "registration-2": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
-        "admission-notice-2": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -18460,6 +18307,12 @@
           "problems": true
         },
         "teacher-vacation": {
+          "status": "unconfigured",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": true
+        },
+        "admission-notice": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -18985,16 +18838,6 @@
           "warnings": ["Defina a configuração de ingresso por oferta e período."]
         },
         {
-          "activity": "admission-notice-1",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "final-appeal-1",
           "offerId": "graduacao",
           "applicability": "unconfigured",
@@ -19053,16 +18896,6 @@
           "events": [],
           "issues": [],
           "warnings": ["Defina a configuração de ingresso por oferta e período."]
-        },
-        {
-          "activity": "admission-notice-2",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
           "activity": "final-appeal-2",
@@ -19186,6 +19019,16 @@
         },
         {
           "activity": "teacher-vacation",
+          "offerId": "graduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "admission-notice",
           "offerId": "graduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -19432,12 +19275,6 @@
           "diverges": false,
           "problems": true
         },
-        "admission-notice-1": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
         "final-appeal-1": {
           "status": "unconfigured",
           "toConfirm": 0,
@@ -19469,12 +19306,6 @@
           "problems": true
         },
         "registration-2": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
-        "admission-notice-2": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -19553,6 +19384,12 @@
           "problems": true
         },
         "teacher-vacation": {
+          "status": "unconfigured",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": true
+        },
+        "admission-notice": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -19993,12 +19830,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "optional",
           "toConfirm": 0,
@@ -20103,6 +19934,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -20290,12 +20127,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "optional",
           "toConfirm": 0,
@@ -20400,6 +20231,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -20611,12 +20448,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "optional",
           "toConfirm": 0,
@@ -20721,6 +20552,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -21345,12 +21182,6 @@
           "diverges": true,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -21405,12 +21236,6 @@
           "diverges": true,
           "problems": false
         },
-        "admission-notice-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -21463,12 +21288,6 @@
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
-          "problems": false
-        },
-        "admission-notice-2": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
           "problems": false
         },
         "enrolment-2": {
@@ -21575,6 +21394,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -22561,15 +22386,14 @@
     },
     {
       "name": "Formas adicionais do inventário",
-      "contentHash": "539035793ccff0b7bfbdcc12bca44f24402eae4b2c969182821a03d53843b6e8",
+      "contentHash": "f2ca461e49b7b7615fc4e57e5a31237967aa933123ed1c3d40eca59a0b5d11a8",
       "submissions": [],
       "baseIdentity": "base-v2:consup-292-2027-v1:ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
       "linksToReview": {
         "forms-stage": "not-generated",
         "forms-results": "not-generated",
         "forms-council": "not-generated",
-        "forms-teaching-plan-annual": "not-generated",
-        "forms-notice-published": "not-generated"
+        "forms-teaching-plan-annual": "not-generated"
       },
       "coverage": [
         {
@@ -22663,6 +22487,26 @@
           "warnings": []
         },
         {
+          "activity": "admission-notice",
+          "offerId": "integrado",
+          "applicability": "optional",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["forms-notice-published"],
+          "issues": [],
+          "warnings": []
+        },
+        {
+          "activity": "admission-notice",
+          "offerId": "graduacao",
+          "applicability": "optional",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["forms-notice-published"],
+          "issues": [],
+          "warnings": []
+        },
+        {
           "activity": "pedagogical-training",
           "offerId": "integrado",
           "applicability": "required",
@@ -22728,12 +22572,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -22784,12 +22622,6 @@
         },
         "final-appeal-2": {
           "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "admission-notice-2": {
-          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -22898,6 +22730,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -23581,26 +23419,6 @@
           "warnings": ["Defina a configuração de ingresso por oferta e período."]
         },
         {
-          "activity": "admission-notice-0",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "admission-notice-0",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "final-appeal-0",
           "offerId": "graduacao",
           "applicability": "unconfigured",
@@ -23721,26 +23539,6 @@
           "warnings": ["Defina a configuração de ingresso por oferta e período."]
         },
         {
-          "activity": "admission-notice-1",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "admission-notice-1",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "final-appeal-1",
           "offerId": "graduacao",
           "applicability": "unconfigured",
@@ -23859,26 +23657,6 @@
           "events": [],
           "issues": [],
           "warnings": ["Defina a configuração de ingresso por oferta e período."]
-        },
-        {
-          "activity": "admission-notice-2",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "admission-notice-2",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
           "activity": "final-appeal-2",
@@ -24132,6 +23910,26 @@
         },
         {
           "activity": "teacher-vacation",
+          "offerId": "integrado",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "admission-notice",
+          "offerId": "graduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "admission-notice",
           "offerId": "integrado",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -24488,12 +24286,6 @@
           "diverges": false,
           "problems": true
         },
-        "admission-notice-0": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
         "final-appeal-0": {
           "status": "unconfigured",
           "toConfirm": 0,
@@ -24530,12 +24322,6 @@
           "diverges": false,
           "problems": true
         },
-        "admission-notice-1": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
         "final-appeal-1": {
           "status": "unconfigured",
           "toConfirm": 0,
@@ -24567,12 +24353,6 @@
           "problems": true
         },
         "registration-2": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
-        "admission-notice-2": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -24651,6 +24431,12 @@
           "problems": true
         },
         "teacher-vacation": {
+          "status": "unconfigured",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": true
+        },
+        "admission-notice": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -25362,12 +25148,6 @@
           "diverges": false,
           "problems": false
         },
-        "admission-notice-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "enrolment-0": {
           "status": "optional",
           "toConfirm": 0,
@@ -25472,6 +25252,12 @@
         },
         "teacher-vacation": {
           "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "admission-notice": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false

@@ -10,7 +10,7 @@ import {
   applyOfferOrganization,
   offerOrganizationDraft,
 } from '../../src/domain/calendar/organization/offers.ts';
-import { cycleLink, definedStage, semesterLink } from '../helpers/activity-links.ts';
+import { cycleLink, definedStage, onceLink, semesterLink } from '../helpers/activity-links.ts';
 
 export type PendingLinksFixture = CalendarContent & { year: number; campus: string };
 
@@ -98,8 +98,8 @@ export function ivaiporaDraft(): PendingLinksFixture {
       ['final-appeal-1', first('final-appeal'), '18/06', '24/06'],
       ['final-appeal-2', second('final-appeal'), '15/12', '20/12'],
       ['registration-1', first('registration'), '25/01', '29/01'],
-      ['admission-notice-1', first('admission-notice'), '20/11', '20/11'],
-      ['admission-notice-2', second('admission-notice'), '17/06', '17/06'],
+      ['admission-notice-1', onceLink('admission-notice'), '20/11', '20/11'],
+      ['admission-notice-2', onceLink('admission-notice'), '17/06', '17/06'],
       ['recognition-1', first('recognition'), '11/02', '19/02'],
       ['recognition-2', second('recognition'), '20/07', '29/07'],
     ],
@@ -150,8 +150,8 @@ export function cascavelDraft(): PendingLinksFixture {
       ['diary-2', second('diary'), '23/12', '23/12'],
       ['final-appeal-1', first('final-appeal'), '16/12', '16/12'],
       ['final-appeal-2', second('final-appeal'), '16/12', '16/12'],
-      ['admission-notice-1', first('admission-notice'), '04/01', '04/01'],
-      ['admission-notice-2', second('admission-notice'), '05/07', '05/07', ['graduacao']],
+      ['admission-notice-1', onceLink('admission-notice'), '04/01', '04/01'],
+      ['admission-notice-2', onceLink('admission-notice'), '05/07', '05/07', ['graduacao']],
       ['recognition-1', first('recognition'), '31/03', '31/03'],
       ['recognition-2', second('recognition'), '31/08', '31/08', ['graduacao']],
     ],
@@ -234,7 +234,7 @@ export function conflictingLinks(): PendingLinksFixture {
         end: day('03/05'),
         effect: 'note',
         category: 'prazo',
-        activity: second('admission-notice'),
+        activity: onceLink('admission-notice'),
         offers: ['integrado', 'subsequente'],
       },
     ],
