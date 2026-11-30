@@ -132,27 +132,6 @@ export const contentState = v.object({
   events: v.array(event),
   observanceDates: v.optional(v.record(v.string(), v.string())),
 });
-/**
- * Stored content until the `dropNotices*` migrations (convex/migrations.ts) run in production: a date may still
- * carry the notice data it had before the transfer notice became a date like any other. Pending
- * contraction: `contentFields` and `submissionFields` go back to `contentState`, and this goes away
- * with the migration.
- */
-const storedNotice = v.object({
-  publication: v.optional(v.union(v.literal('planned'), v.literal('published'))),
-  admission: v.optional(
-    v.object({
-      type: v.union(v.literal('regular'), v.literal('transfer')),
-      year: v.number(),
-      term: academicTerm,
-      destinations: v.array(v.object({ offerId: v.string(), periodId: v.string() })),
-    }),
-  ),
-});
-const storedContentState = v.object({
-  ...contentState.fields,
-  events: v.array(event.extend({ notice: v.optional(storedNotice) })),
-});
 export const domainState = v.object({
   ...contentState.fields,
   year: v.number(),
@@ -247,7 +226,7 @@ export const submissionDecision = v.object({
 });
 export const contentFields = {
   calendarId: v.id('calendars'),
-  state: storedContentState,
+  state: contentState,
   catalogueRevision: v.number(),
   institutionalSnapshot: v.array(institutionalEventSnapshot),
   documentSnapshot: v.array(documentSnapshot),
@@ -262,7 +241,7 @@ export const submissionFields = {
   previousSubmissionId: v.optional(v.id('calendarSubmissions')),
   contentVersion: v.number(),
   contentHash: v.string(),
-  state: storedContentState,
+  state: contentState,
   catalogueRevision: v.number(),
   institutionalSnapshot: v.array(institutionalEventSnapshot),
   documentSnapshot: v.array(documentSnapshot),
