@@ -247,6 +247,8 @@ const candidate = v.object({
   evidence: v.string(),
   origin: v.union(v.literal('base'), v.literal('campus')),
   baseStart: v.optional(v.string()),
+  /** The offers the date reaches, by name; empty in a calendar with a single offer. */
+  offers: v.array(v.string()),
 });
 const planCoverage = v.union(v.literal('pending'), v.literal('partial'), v.literal('complete'));
 const planApplicability = v.union(

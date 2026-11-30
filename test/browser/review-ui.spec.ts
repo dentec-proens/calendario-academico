@@ -506,6 +506,46 @@ for (const width of [1360, 390]) {
   });
 }
 
+for (const width of [1360, 390]) {
+  test(`dates read by the offers they reach, a repeated deadline in one line at ${width}px`, async ({
+    page,
+    fixtureServer,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto(await fixtureServer('review'));
+    await page.evaluate(() => window.reviewUiTest.publishResultsPerOffer());
+    await page.locator('[data-open-review]').first().click();
+    const records = (id: string, label: RegExp) =>
+      page
+        .locator(`#criterion-title-${id}`)
+        .locator('xpath=ancestor::li')
+        .locator('.review-item__records')
+        .filter({ has: page.locator('.review-item__records-label', { hasText: label }) });
+    // A day shared by both offers reads once; a day of one offer reads under its name.
+    const partial = records('IX', /^Datas$/);
+    await expect(partial.locator('.review-item__offer-label')).toHaveText([
+      'Técnico integrado e Licenciatura em Química',
+      'Técnico integrado',
+      'Licenciatura em Química',
+    ]);
+    await expect(partial.locator('li')).toHaveText([
+      '11 mai · Prazo de lançamento dos resultados da 1ª etapa',
+      '3 set · Prazo de lançamento dos resultados da 2ª etapa',
+      '5 set · Prazo de lançamento dos resultados da 2ª etapa',
+    ]);
+    const final = records('X', /^Encontrados por nome e categoria/);
+    await expect(final.locator('.review-item__offer-label')).toHaveText([
+      'Técnico integrado e Licenciatura em Química',
+    ]);
+    await expect(final.locator('li')).toHaveText([
+      '2 jun, 27 set e 17 dez · Prazo de lançamento do resultado final — ano letivo',
+    ]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  });
+}
+
 test('the tabs count what awaits review and stay quiet when nothing does', async ({
   page,
   fixtureServer,

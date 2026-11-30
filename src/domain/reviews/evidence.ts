@@ -62,7 +62,7 @@ export type ReviewEvidence =
   | { kind: 'unavailable'; reason: string };
 
 /** The date fields a record needs; candidates carry only what the reviewer sees. */
-type SearchableEvent = Pick<CalendarEvent, 'id' | 'name' | 'start' | 'end'> &
+type SearchableEvent = Pick<CalendarEvent, 'id' | 'name' | 'start' | 'end' | 'offers'> &
   Parameters<typeof automaticEventSource>[0] & {
     category?: string;
     internal?: true;
@@ -86,11 +86,40 @@ const reviewCandidate = (e: SearchableEvent) => ({
   ...(e.institutional === true && e.originalStart && e.originalStart !== e.start
     ? { baseStart: e.originalStart }
     : {}),
+  offerIds: e.offers,
 });
 
 /** Chronological, so the reviewer can follow the list against the norm, which goes by date. */
 const byDate = <T extends { start: string; end: string }>(records: readonly T[]) =>
   records.toSorted((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+
+/**
+ * One record per date, naming the offers it reaches. A campus often registers the same date once
+ * per offer; without the offers, the list would read as the same date repeated. A calendar with a
+ * single offer has nothing to tell apart, so its records name none.
+ */
+function acrossOffers(
+  state: TeachingState,
+  records: readonly ReturnType<typeof reviewCandidate>[],
+) {
+  const order = calendarOffers(state).map((offer) => offer.id);
+  const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+  const merged = new Map<string, { record: (typeof records)[number]; offerIds: Set<string> }>();
+  for (const record of records) {
+    const { id: _id, offerIds: _offers, ...content } = record;
+    const key = JSON.stringify(content);
+    const line = merged.get(key) ?? { record, offerIds: new Set<string>() };
+    for (const id of record.offerIds) line.offerIds.add(id);
+    merged.set(key, line);
+  }
+  return [...merged.values()].map(({ record: { offerIds: _offers, ...record }, offerIds }) => ({
+    ...record,
+    offers:
+      order.length > 1
+        ? [...offerIds].toSorted((a, b) => rank(a) - rank(b)).map((id) => labelFor(state, id))
+        : [],
+  }));
+}
 
 export interface EvidenceContext {
   state: TeachingState;
@@ -428,7 +457,9 @@ export function criterionSupport(
       )
     : [];
   // Internal dates (art. 18) are never evidence: listed apart, for consultation only.
-  const internalDates = byDate(matches.filter(isInternalDate).map(reviewCandidate));
+  const internalDates = byDate(
+    acrossOffers(state, matches.filter(isInternalDate).map(reviewCandidate)),
+  );
   const found = matches.filter((event) => !isInternalDate(event)).map(reviewCandidate);
   const measured = measuredCriteria[criterion.id]?.(context);
   let evidence: ReviewEvidence =
@@ -442,16 +473,16 @@ export function criterionSupport(
   if (linked.length)
     evidence = { kind: 'coverage', rows: linked.map((row) => coverageRow(state, row)) };
   // Dates under “Vínculo a conferir” are never presented as evidence.
-  const linkedRecords = byDate([
-    ...new Map(
-      linked
-        .flatMap((row) => row.evidence.map(reviewCandidate))
-        .map((record) => [record.id, record]),
-    ).values(),
-  ]);
+  const linkedById = new Map(
+    linked.flatMap((row) => row.evidence.map(reviewCandidate)).map((record) => [record.id, record]),
+  );
+  const linkedRecords = byDate(acrossOffers(state, [...linkedById.values()]));
   // A name is only a hint: a record found by it stays apart from the dates linked to the activity.
   const candidates = byDate(
-    found.filter((record) => !linkedRecords.some((linkedRecord) => linkedRecord.id === record.id)),
+    acrossOffers(
+      state,
+      found.filter((record) => !linkedById.has(record.id)),
+    ),
   );
   const notes = (policy.review.notes?.[criterion.id] ?? [])
     .filter(

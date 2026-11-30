@@ -14,6 +14,7 @@ import { inheritedEvents, initialCatalogue } from '../../src/domain/institution/
 import { reviewSupport } from '../../src/domain/reviews/technical-support.ts';
 import { reviewDocument } from '../../src/printing/review-export.ts';
 import { calendarOffersFixture } from '../fixtures/calendar-offers.ts';
+import { definedStage } from '../helpers/activity-links.ts';
 
 const support = (state: ReturnType<typeof calendarOffersFixture>) =>
   reviewSupport({ id: 'synthetic', name: 'Calendário sintético', version: 1, state }, state.events);
@@ -358,4 +359,44 @@ test('the scope of a criterion says per offer what the norm asks, with its reaso
   expect(reenrolment.find((group) => group.applicability === 'required')?.offers).toContain(
     'Licenciatura em Química',
   );
+});
+
+test('a date registered once per offer reads once, naming the offers it reaches', () => {
+  const state = calendarOffersFixture();
+  // One deadline per offer, as the editor saves a stage of each offer, on the same day.
+  const results = (offer: string, start: string, number = 1) => ({
+    id: `results-${offer}-${number}`,
+    name: `Prazo de lançamento dos resultados (rendimento e frequência) da ${number}ª etapa`,
+    activity: definedStage('results', offer, 'annual', number),
+    offers: [offer],
+    start: civilDate(start),
+    end: civilDate(start),
+    effect: 'note' as const,
+    category: 'prazo',
+  });
+  state.events.push(
+    results('integrado', '2027-05-11'),
+    results('graduacao', '2027-05-11'),
+    results('integrado', '2027-09-03', 2),
+  );
+  const partial = criterionOf(support(state), 'IX');
+  const records = partial.linkedRecords.filter((record) =>
+    record.name.startsWith('Prazo de lançamento dos resultados'),
+  );
+  expect(records.map(({ start, offers }) => ({ start, offers }))).toEqual([
+    { start: '2027-05-11', offers: ['Técnico integrado', 'Licenciatura em Química'] },
+    { start: '2027-09-03', offers: ['Técnico integrado'] },
+  ]);
+});
+
+test('a calendar with a single offer names no offer in its records', () => {
+  const state = calendarOffersFixture();
+  state.offers = state.offers.filter((offer) => offer.id === 'integrado');
+  const result = support(state);
+  const records = result.criteria.flatMap((criterion) => [
+    ...criterion.linkedRecords,
+    ...criterion.candidates,
+  ]);
+  expect(records.length).toBeGreaterThan(0);
+  expect(records.every((record) => record.offers.length === 0)).toBe(true);
 });

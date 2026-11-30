@@ -51,29 +51,40 @@ function CoverageList({ rows }: { rows: readonly CoverageRow[] }) {
     return (
       <p className="review-evidence__muted">Nenhuma data vinculada às atividades opcionais.</p>
     );
-  const list = (
-    <ul className="review-coverage">
-      {lines.map((line) => (
-        <li key={`${line.activity}:${line.offers.join()}`}>
-          <span>{line.activity}</span>
-          <small>
-            {[
-              line.offers.join(', '),
+  // The offers head the activities they share, as in the dates below, instead of repeating on each.
+  const byOffers = new Map<string, typeof lines>();
+  for (const line of lines) {
+    const key = JSON.stringify(line.offers);
+    byOffers.set(key, [...(byOffers.get(key) ?? []), line]);
+  }
+  const list = [...byOffers.values()]
+    .toSorted((a, b) => b[0]!.offers.length - a[0]!.offers.length)
+    .map((group) => (
+      <div key={JSON.stringify(group[0]!.offers)} className="review-item__offer-group">
+        <p className="review-item__offer-label">{listFormat.format(group[0]!.offers)}</p>
+        <ul className="review-coverage">
+          {group.map((line, index) => {
+            const situation = [
               line.coverage === 'pending' ? 'Nenhuma data registrada' : null,
               line.execution ? executionLabels[line.execution] : null,
             ]
               .filter(Boolean)
-              .join(' · ')}
-          </small>
-          {[...new Set([...line.issues, ...line.warnings])].map((message) => (
-            <small key={message} className="review-evidence__issue">
-              {message}
-            </small>
-          ))}
-        </li>
-      ))}
-    </ul>
-  );
+              .join(' · ');
+            return (
+              <li key={`${line.activity}:${index}`}>
+                <span>{line.activity}</span>
+                {situation ? <small>{situation}</small> : null}
+                {[...new Set([...line.issues, ...line.warnings])].map((message) => (
+                  <small key={message} className="review-evidence__issue">
+                    {message}
+                  </small>
+                ))}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ));
   if (lines.length <= openActivities) return list;
   // One activity can span lines, one per situation; the count reads by activity.
   const byActivity = new Map<string, typeof lines>();
@@ -100,7 +111,7 @@ function CoverageList({ rows }: { rows: readonly CoverageRow[] }) {
   );
 }
 
-const offerList = new Intl.ListFormat('pt-BR');
+const listFormat = new Intl.ListFormat('pt-BR');
 
 /** What the norm asks of each offer: it reads with the rule, apart from the records. */
 export function RuleScope({ scope }: { scope: Criterion['scope'] }) {
@@ -109,7 +120,7 @@ export function RuleScope({ scope }: { scope: Criterion['scope'] }) {
     <ul className="review-item__scope">
       {scope.map((group) => (
         <li key={`${group.applicability}:${group.offers.join()}`}>
-          {applicabilityLabels[group.applicability]} para {offerList.format(group.offers)}.
+          {applicabilityLabels[group.applicability]} para {listFormat.format(group.offers)}.
           {group.note ? <small> {group.note}</small> : null}
         </li>
       ))}
@@ -212,22 +223,52 @@ function Evidence({ evidence, calendarYear }: { evidence: Evidence; calendarYear
   }
 }
 
-function RecordList({
-  records,
+type ReviewRecord = Criterion['candidates'][number];
+
+/**
+ * The records by the offers they reach, then one line per name: a deadline repeated in each cycle
+ * reads as one activity with its dates. A date the campus moved keeps its own line, beside the base
+ * date. Groups reaching more offers come first; lines follow the date of their first record.
+ */
+function recordGroups(records: readonly ReviewRecord[]) {
+  const groups = new Map<string, { offers: string[]; lines: Map<string, ReviewRecord[]> }>();
+  for (const record of records) {
+    const groupKey = JSON.stringify(record.offers);
+    const group = groups.get(groupKey) ?? { offers: record.offers, lines: new Map() };
+    const lineKey = record.baseStart ? record.id : JSON.stringify([record.name, record.origin]);
+    group.lines.set(lineKey, [...(group.lines.get(lineKey) ?? []), record]);
+    groups.set(groupKey, group);
+  }
+  return [...groups.values()]
+    .map((group) => ({ offers: group.offers, lines: [...group.lines.values()] }))
+    .toSorted((a, b) => b.offers.length - a.offers.length);
+}
+type RecordGroups = ReturnType<typeof recordGroups>;
+
+function RecordLines({
+  lines,
   calendarYear,
+  internal,
 }: {
-  records: Criterion['candidates'];
+  lines: RecordGroups[number]['lines'];
   calendarYear: number;
+  internal?: boolean;
 }) {
   return (
     <ul>
-      {records.map((record) => (
-        <li key={record.id}>
-          {compactRange(record, calendarYear)} · {record.name}
-          {record.baseStart ? (
+      {lines.map(([first, ...rest]) => (
+        <li key={first!.id}>
+          {internal ? (
+            <>
+              <StatusBadge data-internal-badge>Interna</StatusBadge>{' '}
+            </>
+          ) : null}
+          {listFormat.format([first!, ...rest].map((record) => compactRange(record, calendarYear)))}{' '}
+          · {first!.name}
+          {first!.baseStart ? (
             <span className="review-evidence__muted">
               {' '}
-              (data ajustada pelo campus; na base: {compactDate(record.baseStart, calendarYear)})
+              (data ajustada pelo campus; na base: {compactDate(first!.baseStart, calendarYear)})
             </span>
           ) : null}
         </li>
@@ -236,7 +277,36 @@ function RecordList({
   );
 }
 
-/** A labelled list, collapsed when long. */
+/**
+ * The lines under the name of the offers they reach. A calendar with one offer names none, and its
+ * lines read as one list.
+ */
+function RecordList({
+  groups,
+  calendarYear,
+  internal,
+}: {
+  groups: RecordGroups;
+  calendarYear: number;
+  internal?: boolean;
+}) {
+  if (groups.every((group) => !group.offers.length))
+    return (
+      <RecordLines
+        lines={groups.flatMap((group) => group.lines)}
+        calendarYear={calendarYear}
+        internal={internal}
+      />
+    );
+  return groups.map((group) => (
+    <div key={JSON.stringify(group.offers)} className="review-item__offer-group">
+      <p className="review-item__offer-label">{listFormat.format(group.offers)}</p>
+      <RecordLines lines={group.lines} calendarYear={calendarYear} internal={internal} />
+    </div>
+  ));
+}
+
+/** A labelled list, collapsed when long. The count is of dates; the length, of lines. */
 function Records({
   label,
   records,
@@ -249,19 +319,20 @@ function Records({
   group?: 'campus' | 'base';
 }) {
   if (!records.length) return null;
-  if (records.length > openRecords)
+  const groups = recordGroups(records);
+  if (groups.reduce((lines, { lines: { length } }) => lines + length, 0) > openRecords)
     return (
       <details className="review-item__records" data-records={group}>
         <summary>
           {label} ({records.length})
         </summary>
-        <RecordList records={records} calendarYear={calendarYear} />
+        <RecordList groups={groups} calendarYear={calendarYear} />
       </details>
     );
   return (
     <div className="review-item__records" data-records={group}>
       <p className="review-item__records-label">{label}</p>
-      <RecordList records={records} calendarYear={calendarYear} />
+      <RecordList groups={groups} calendarYear={calendarYear} />
     </div>
   );
 }
@@ -313,14 +384,7 @@ export default function ReviewEvidence({
             Datas de organização interna (art. 18) ficam fora do calendário oficial e não comprovam
             o critério.
           </p>
-          <ul>
-            {internalDates.map((record) => (
-              <li key={record.id}>
-                <StatusBadge data-internal-badge>Interna</StatusBadge>{' '}
-                {compactRange(record, calendarYear)} · {record.name}
-              </li>
-            ))}
-          </ul>
+          <RecordList groups={recordGroups(internalDates)} calendarYear={calendarYear} internal />
         </details>
       ) : null}
     </>

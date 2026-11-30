@@ -7,6 +7,7 @@ import { reviewSupport } from '../../src/domain/reviews/technical-support.ts';
 import { initialConclusion } from '../../src/domain/reviews/conclusion.ts';
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { calendarOffersFixture } from './calendar-offers.ts';
+import { definedStage } from '../helpers/activity-links.ts';
 
 type Support = Awaited<ReturnType<typeof reviewOperations.get>>;
 /** The synthetic calendar under review; `publishHolidays` and `publishInternalDates` add dates to its criteria. */
@@ -424,6 +425,49 @@ window.reviewUiTest = {
     listeners.forEach((listener) => listener.refresh());
     listeners.forEach((listener) => listener.notify());
   },
+  /**
+   * Two offers with the deadlines of partial results registered once per offer, one shared day and
+   * one each, and a final deadline repeated in three dates for both.
+   */
+  publishResultsPerOffer() {
+    const state = calendarOffersFixture();
+    state.offers = state.offers.filter((offer) => ['integrado', 'graduacao'].includes(offer.id));
+    const deadline = (id: string, name: string, day: string, offers: string[], extra = {}) => ({
+      id,
+      name,
+      start: civilDate(day),
+      end: civilDate(day),
+      effect: 'note' as const,
+      category: 'prazo',
+      offers,
+      evidence: '',
+      ...extra,
+    });
+    const stage = (offer: string, number: number, day: string) =>
+      deadline(
+        `results-${offer}-${number}`,
+        `Prazo de lançamento dos resultados da ${number}ª etapa`,
+        day,
+        [offer],
+        { activity: definedStage('results', offer, 'annual', number) },
+      );
+    const final = (day: string) =>
+      deadline(`final-${day}`, 'Prazo de lançamento do resultado final — ano letivo', day, [
+        'integrado',
+        'graduacao',
+      ]);
+    snapshot.criteria = reviewSupport({ ...reviewRecord(), state }, [
+      stage('integrado', 1, '2027-05-11'),
+      stage('graduacao', 1, '2027-05-11'),
+      stage('integrado', 2, '2027-09-03'),
+      stage('graduacao', 2, '2027-09-05'),
+      final('2027-06-02'),
+      final('2027-09-27'),
+      final('2027-12-17'),
+    ]).criteria as Support['criteria'];
+    listeners.forEach((listener) => listener.refresh());
+    listeners.forEach((listener) => listener.notify());
+  },
   /** A calendar with covered offers and counted days, so the system has something to suggest. */
   publishCountedCalendar() {
     const state = calendarOffersFixture();
@@ -466,6 +510,7 @@ declare global {
       publishLegacy2027Review: () => void;
       publishHolidays: () => void;
       publishInternalDates: () => void;
+      publishResultsPerOffer: () => void;
       publishCountedCalendar: () => void;
       publishSavedSuggestion: () => void;
       resolvePendingSave: () => void;
