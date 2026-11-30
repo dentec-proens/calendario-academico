@@ -593,6 +593,20 @@ describe('the evidence of the review', () => {
     expect(iv.suggestion).toBeNull();
   });
 
+  test('criterion III totals the school vacations of each offer, as information', () => {
+    const state = period(
+      period(calendar(), 'school', '2027-01-04', '2027-02-02'),
+      'school',
+      '2027-07-05',
+      '2027-07-19',
+    );
+    const iii = criterion(state, 'III');
+    expect(iii.toCheck).toContain('Total das férias escolares no ano: 45 dias.');
+    expect(iii.suggestion).toBeNull();
+    const apart = period(state, 'school', '2027-12-20', '2027-12-31', { offers: ['integrado'] });
+    expect(criterion(apart, 'III').toCheck.join(' ')).toContain('dias; ');
+  });
+
   test('coincidence that differs by offer names each one', () => {
     const state = period(
       period(calendar(), 'teacher', '2027-07-01', '2027-07-20'),

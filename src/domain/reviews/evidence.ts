@@ -279,6 +279,30 @@ const periods = ({ state }: EvidenceContext): Measured => ({
     : { kind: 'dates', state: 'empty', rows: [] },
 });
 
+/**
+ * The days of school vacations of each offer, only to ease the reading: the norm sets no number,
+ * so the total never suggests a result.
+ */
+function schoolVacations({ state, localEvents }: EvidenceContext): Measured {
+  const dates = vacationDates(localEvents, 'school');
+  if (!dates.length) return { evidence: { kind: 'search' } };
+  const totals = calendarOffers(state).map((offer) => ({
+    offer: labelFor(state, offer.id),
+    days: vacationDays(dates.filter((date) => date.offers.includes(offer.id))),
+  }));
+  const same = new Set(totals.map(({ days }) => days)).size === 1;
+  return {
+    evidence: { kind: 'search' },
+    toCheck: [
+      same
+        ? `Total das férias escolares no ano: ${totals[0]?.days ?? 0} dias.`
+        : `Total das férias escolares no ano: ${totals
+            .map(({ offer, days }) => `${offer}, ${days} dias`)
+            .join('; ')}.`,
+    ],
+  };
+}
+
 /** The total and the coincidence, computed so the reviewer does not add dates by hand. */
 function teacherVacations({ state, localEvents }: EvidenceContext): Measured {
   const dates = vacationDates(localEvents, 'teacher');
@@ -310,6 +334,7 @@ export const measuredCriteria: Readonly<Record<string, (context: EvidenceContext
   semester,
   window: schoolYear,
   I: periods,
+  III: schoolVacations,
   IV: teacherVacations,
 };
 
