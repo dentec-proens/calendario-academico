@@ -39,6 +39,7 @@ type TextAreaFieldProps = Omit<ComponentProps<'textarea'>, 'onChange' | 'ref' | 
 export function TextAreaField({
   label,
   description,
+  id,
   value,
   disabled,
   onValueChange,
@@ -47,7 +48,9 @@ export function TextAreaField({
   return (
     <Field.Root className="ui-field" disabled={disabled}>
       <Field.Label className="ui-field__label">{label}</Field.Label>
+      {/* The id goes on the control, so the label's `for` follows it instead of a generated one. */}
       <Field.Control
+        id={id}
         render={<textarea {...props} />}
         className="ui-control"
         value={value}

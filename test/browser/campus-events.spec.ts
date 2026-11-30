@@ -271,3 +271,29 @@ for (const width of [1440, 390]) {
     );
   });
 }
+
+test('category and effect choices are named radios, grouped for arrow-key navigation', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('editor')).origin;
+  await page.goto(origin + '/calendarios/synthetic-calendar/atividades');
+  await editCampusEvent(page, 'local-event');
+  await page.locator('#event-more-options > summary').click();
+  const category = page.getByRole('radiogroup', { name: 'Categoria na legenda PROENS' });
+  await expect(category.getByRole('radio', { name: 'Eventos artísticos' })).toBeVisible();
+  for (const group of ['#event-category', '#event-effect']) {
+    const inputs = page.locator(`${group} input[type="radio"]`);
+    const names = await inputs.evaluateAll((all) =>
+      all.map((input) => (input as HTMLInputElement).name),
+    );
+    expect(names.length).toBeGreaterThan(1);
+    expect(new Set(names).size).toBe(1);
+    expect(names[0]).not.toBe('');
+  }
+  await category.getByRole('radio', { name: 'Eventos artísticos' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(category.getByRole('radio', { checked: true })).not.toHaveAccessibleName(
+    'Eventos artísticos',
+  );
+});

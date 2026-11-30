@@ -37,6 +37,8 @@ export function ChoiceGroup<Value extends string>({
   onValueChange,
 }: ChoiceGroupProps<Value>) {
   const labelId = useId();
+  // One name per group, so its radios belong together for forms and assistive technology.
+  const name = useId();
   return (
     <div className={className ? `ui-choice-field ${className}` : 'ui-choice-field'}>
       <p id={labelId} className="ui-field__label">
@@ -44,6 +46,7 @@ export function ChoiceGroup<Value extends string>({
       </p>
       <RadioGroup<Value | null>
         id={id}
+        name={name}
         className="ui-choice-group"
         style={{ '--ui-choice-count': options.length } as CSSProperties}
         aria-labelledby={labelId}

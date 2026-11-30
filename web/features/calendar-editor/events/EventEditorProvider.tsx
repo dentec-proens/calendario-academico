@@ -154,12 +154,13 @@ function useController() {
           // The same open panel moves on: the form adopts the next activity without closing, so
           // the keyboard stays inside it. On closing later, focus goes to the row of that activity.
           opener.current = document.getElementById(`activity-${next.key}`) ?? opener.current;
-          setDefaults(activityDraft(applied, next.item));
+          const draft = activityDraft(applied, next.item);
+          setDefaults(draft);
           setDateId(crypto.randomUUID());
           setContext({ kind: 'activity', key: next.key });
           setEventId(null);
           setPanel({ kind: 'activity', key: next.key });
-          return;
+          return draft;
         }
         // Nothing else to fill here: back to the list, as after a date of the campus.
         setContext(null);
@@ -168,7 +169,7 @@ function useController() {
         setDateId(null);
         setPanel(null);
         setReturnFocus('new-event');
-        return;
+        return emptyEvent(calendarOfferIds);
       }
       if (context?.kind === 'activity') {
         // A saved period returns to the activity, where it now appears in the list.
@@ -180,7 +181,7 @@ function useController() {
         requestAnimationFrame(() =>
           document.querySelector<HTMLElement>('#event-panel [data-prepare-activity]')?.focus(),
         );
-        return;
+        return emptyEvent(calendarOfferIds);
       }
       // A date of the campus returns to the list, where it now appears.
       setContext(null);
@@ -190,6 +191,8 @@ function useController() {
       setPanel(null);
       setLastApplied(id);
       setReturnFocus('new-event');
+      // The form goes back to idle: the values just applied must not stay as an unapplied draft.
+      return emptyEvent(calendarOfferIds);
     },
     {
       successMessage: (value) => {

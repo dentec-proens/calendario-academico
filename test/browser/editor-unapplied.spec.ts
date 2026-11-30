@@ -81,3 +81,39 @@ test('a refusal leaves the form when the value that caused it changes', async ({
   await page.locator('#calendar-offer-integrado').check();
   await expect(page.locator('#create-calendar')).not.toContainText('Marque ao menos uma oferta.');
 });
+
+test('a campus date applied leaves nothing unapplied, and typing then closing still does', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('editor')).origin;
+  await page.goto(origin + '/calendarios/synthetic-calendar/atividades');
+  const notice = page.locator('#unapplied-status');
+  const unloadGuarded = () =>
+    page.evaluate(() => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+
+  await page.locator('#new-event').click();
+  await page.locator('#event-name').fill('Semana de recepção');
+  await page.locator('#event-type-campus-event').check();
+  await page.locator('#event-start').fill('2027-03-03');
+  await page.locator('#event-end').fill('2027-03-03');
+  await page.locator('#event-form button[type="submit"]').click();
+  await expect(page.locator('#message')).toContainText(
+    'Data “Semana de recepção” adicionada ao calendário.',
+  );
+  await expect(page.locator('#event-panel')).toBeHidden();
+  await expect(notice).toBeHidden();
+  // The applied date is saved by the autosave; once it settles, nothing guards leaving.
+  await expect.poll(unloadGuarded).toBe(false);
+
+  // Real typing that is closed without applying keeps the warning.
+  await page.locator('#new-event').click();
+  await page.locator('#event-name').fill('Rascunho');
+  await page.locator('#close-event-panel').click();
+  await expect(notice).toBeVisible();
+  expect(await unloadGuarded()).toBe(true);
+});

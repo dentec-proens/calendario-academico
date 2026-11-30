@@ -237,3 +237,23 @@ test('reopening the calendar after a remote change discards the unsaved identity
   await edit.click();
   await expect(panel.getByLabel('Turmas (opcional)')).toHaveValue('');
 });
+
+test('every identity field is a textbox named by its own label', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.goto(await fixtureServer('editor'));
+  await page.getByRole('button', { name: 'Editar identificação do calendário' }).click();
+  const panel = page.getByRole('dialog', { name: 'Identificação' });
+  for (const [name, id] of [
+    ['Cursos', 'calendar-courses'],
+    ['Turmas (opcional)', 'calendar-classes'],
+    ['Turnos (opcional)', 'calendar-shifts'],
+  ] as const) {
+    await expect(panel.getByRole('textbox', { name })).toHaveAttribute('id', id);
+    // The label's `for` reaches the control itself, not only an aria-labelledby on it.
+    expect(
+      await panel.locator(`#${id}`).evaluate((el) => (el as HTMLInputElement).labels?.length),
+    ).toBe(1);
+  }
+});
