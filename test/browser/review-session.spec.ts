@@ -6,9 +6,14 @@ for (const loading of ['bootstrap', 'authentication'] as const) {
     page,
     fixtureServer,
   }) => {
-    await page.goto(await fixtureServer('review-session'));
+    await page.goto(await fixtureServer('review-session', { autosave: 'real' }));
     await page.locator('[data-open-review]').first().click();
     const criterion = page.locator('#review-items > li').first();
+    await expect(criterion).toBeVisible();
+    // The page's timers stop, the autosave's among them: the observation stays unsaved while the
+    // person navigates, however long it takes.
+    await page.clock.install();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await criterion.locator('[data-choice="NAO_ATENDIDO"]').click();
     await criterion.locator('textarea').fill('Observação ainda não salva após filtrar campus.');
     await page.locator('[data-page="calendars"]').click();

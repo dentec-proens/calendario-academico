@@ -28,6 +28,8 @@ export default function ReviewCriterion({
   changed,
   busy,
   hidden,
+  reopened,
+  previous,
   onChange,
 }: {
   calendarYear: number;
@@ -38,6 +40,10 @@ export default function ReviewCriterion({
   busy: boolean;
   /** Left out by the filter, keeping what the reviewer opened in it. */
   hidden: boolean;
+  /** The rules changed this criterion after the parecer was saved, so it is assessed again. */
+  reopened: boolean;
+  /** What the saved parecer said about it under the rules it was saved with, as context. */
+  previous?: { entry: Entry; rules: string };
   onChange: <K extends 'status' | 'notes'>(field: K, value: Entry[K]) => void;
 }) {
   const [notesOpen, setNotesOpen] = useState(entry.status === 'NAO_ATENDIDO');
@@ -75,6 +81,11 @@ export default function ReviewCriterion({
           >
             {situation}
           </StatusBadge>
+          {reopened ? (
+            <StatusBadge tone="warning" data-reopened={criterion.id}>
+              Regra alterada
+            </StatusBadge>
+          ) : null}
         </div>
         <div className="review-item__comparison">
           <section className="review-item__rule" data-rule={criterion.id}>
@@ -111,6 +122,15 @@ export default function ReviewCriterion({
         {criterion.suggestion ? (
           <p id={suggestionId} className="review-item__suggestion" data-suggestion={criterion.id}>
             Sugestão do sistema: {suggestionLabels[criterion.suggestion]}
+          </p>
+        ) : null}
+        {previous ? (
+          <p className="review-item__previous" data-previous={criterion.id}>
+            Avaliação anterior ({previous.rules}):{' '}
+            {previous.entry.reviewed
+              ? assessmentOptions.find((option) => option.value === previous.entry.status)?.label
+              : 'A avaliar'}
+            {previous.entry.notes.trim() ? ` — ${previous.entry.notes.trim()}` : ''}
           </p>
         ) : null}
       </div>

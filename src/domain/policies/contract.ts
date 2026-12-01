@@ -17,17 +17,27 @@ export interface ReviewNote {
  */
 export type RulesetEffect = 'establishes' | 'tightens' | 'relaxes' | 'editorial';
 
-export interface RulesetChange {
+interface RulesetChangeFields {
   version: string;
   /** Date the change was adopted, `YYYY-MM-DD`. */
   date: CivilDate;
-  effect: RulesetEffect;
-  /** Review criteria whose requirements changed. */
-  criteria?: readonly string[];
   /** Norm, Proens communication or decision behind the change. */
   source: string;
   summary: string;
 }
+
+/**
+ * One version of a ruleset. The criteria of a `tightens` version are the review criteria it
+ * reopens, so they are required: `'all'` when the change reaches every criterion or none can be
+ * named. Establishing the rules reopens every criterion. For the other effects they only tell the
+ * reader which criteria the change touched.
+ */
+export type RulesetChange = RulesetChangeFields &
+  (
+    | { effect: 'establishes'; criteria?: never }
+    | { effect: 'tightens'; criteria: readonly string[] | 'all' }
+    | { effect: 'relaxes' | 'editorial'; criteria?: readonly string[] }
+  );
 
 export interface CalendarWindow {
   start: CivilDate;
@@ -75,6 +85,13 @@ export interface CalendarPolicy {
    * latest `establishes`/`tightens` one are equivalent.
    */
   rulesetChanges: readonly RulesetChange[];
+  /**
+   * First version from which the `criteria` of every tightening are checked against fingerprints
+   * of each criterion (`ruleset-history.test.ts`). Earlier lists were written by hand and may leave
+   * out a criterion the change reached, so work saved under an earlier version reopens every
+   * criterion.
+   */
+  criteriaFingerprintedSince: string;
   rulesetVersion(state: AssessmentSettings): string;
   /**
    * Declared activity rules. `requirements` expands them, and the portal's rules page (`/regras`)

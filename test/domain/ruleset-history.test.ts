@@ -19,10 +19,14 @@ import {
   declaredActivityRules,
   equivalentRulesets,
   policyFor,
+  reopenedCriteria,
   reviewBoundary,
   rulesetChangesBetween,
+  rulesetVersion,
+  rulesetVersionOfKinds,
 } from '../../src/domain/policies/registry.ts';
-import { catalogue, fingerprint } from '../helpers/catalogue-reference.ts';
+import { kinds } from '../../src/domain/calendar/offers.ts';
+import { catalogue, fingerprint, referenceSettings } from '../helpers/catalogue-reference.ts';
 
 const boundPolicies = calendarYears.map(policyFor);
 const versionOf = (policy: CalendarPolicy, year: number) =>
@@ -52,7 +56,10 @@ test('every bound ruleset has an ordered history ending at the current version',
       expect(change.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       if (index) expect(change.date >= changes[index - 1].date).toBe(true);
       expect(change.source.trim() && change.summary.trim()).toBeTruthy();
-      for (const id of change.criteria ?? []) expect(criteria.has(id)).toBe(true);
+      if (change.effect === 'tightens' && change.criteria !== 'all')
+        expect(change.criteria.length, change.version).toBeGreaterThan(0);
+      for (const id of change.criteria === 'all' ? [] : (change.criteria ?? []))
+        expect(criteria.has(id)).toBe(true);
     }
     expect(versionOf(policy, policy.year)).toBe(changes.at(-1)!.version);
   }
@@ -143,13 +150,15 @@ test('the expanded catalogue of the current version keeps its fingerprint', () =
 });
 
 test('only establishing or tightening versions bind reviews and base identities', () => {
-  const change = (version: string, effect: RulesetChange['effect']): RulesetChange => ({
-    version,
-    effect,
-    date: civilDate('2026-10-29'),
-    source: 'Fonte sintética',
-    summary: 'Mudança sintética',
-  });
+  const change = (version: string, effect: RulesetChange['effect']) =>
+    ({
+      version,
+      effect,
+      ...(effect === 'tightens' ? { criteria: 'all' } : {}),
+      date: civilDate('2026-10-29'),
+      source: 'Fonte sintética',
+      summary: 'Mudança sintética',
+    }) as RulesetChange;
   const history = [
     change('x-v1', 'establishes'),
     change('x-v2', 'relaxes'),
@@ -252,4 +261,176 @@ test('school-day classification is bound to the current ruleset history', () => 
   // Art. 11, VIII, requires the transfer notice in every offer: v17 binds reviews again.
   expect(reviewBoundary('consup-292-2027-v17')).toBe('consup-292-2027-v17');
   expect(equivalentRulesets('consup-292-2027-v16', 'consup-292-2027-v17')).toBe(false);
+});
+
+/**
+ * Fingerprint of each review criterion of the current version: its `requirement` and the expanded
+ * rows it reviews (`reviewCriterionId`) in every reference configuration. `*` holds what no
+ * criterion owns: the excluded offers, the windows, the rows without a criterion of the policy, the
+ * art. 5º classification and the observances. A criterion's title, item, source and search pattern
+ * name or cite the requirement without changing it, so they stay out.
+ */
+function criterionFingerprints(policy: CalendarPolicy, year: number): Record<string, string> {
+  const { criteria, excludedModalities, states } = catalogue(policy, year);
+  const ids: unknown[] = criteria.map((criterion) => criterion.id);
+  const rowsOf = (owns: (id: unknown) => boolean) =>
+    states.map((state) =>
+      state.requirements.filter((row) =>
+        owns((row as { reviewCriterionId?: string }).reviewCriterionId),
+      ),
+    );
+  const short = (value: unknown) => fingerprint(value).slice(0, 16);
+  return {
+    ...Object.fromEntries(
+      criteria.map((criterion) => [
+        criterion.id,
+        short({ requirement: criterion.requirement, rows: rowsOf((id) => id === criterion.id) }),
+      ]),
+    ),
+    '*': short({
+      excludedModalities,
+      windows: states.map((state) => state.window),
+      rows: rowsOf((id) => !ids.includes(id)),
+      schoolDay: policy.schoolDay,
+      observances: policy.observances,
+    }),
+  };
+}
+
+/**
+ * Recorded for every version since v16; v16 and v17 were computed from their own commits. Register
+ * the fingerprints of each new version. A `tightens` version must name in `criteria` every
+ * criterion whose fingerprint it changed, and a change to `*` makes it `'all'`: a reopened
+ * parecer keeps the other criteria, so an undeclared one would keep an assessment the new rules
+ * no longer support.
+ */
+const criterionFingerprintsByVersion: Record<string, Record<string, string>> = {
+  'consup-292-2027-v16': {
+    annual: 'f9d1e18949d40800',
+    semester: 'dd1921025b8106f9',
+    window: '84493e1cc402e204',
+    minutes: 'fccede90a82284c4',
+    I: '7580ce1264ad4a08',
+    II: '9c179b2bc5fc6fb8',
+    III: 'ada3e36840d28943',
+    IV: '3e30dac234313537',
+    V: 'e9a0548fe624c65e',
+    VI: 'd673362e281f6340',
+    VII: 'a536907673b988a9',
+    VIII: 'ffde03271a9b599c',
+    IX: '3c50590fee9116c3',
+    X: '3af0ad6adc287ba0',
+    XI: '59638db441abbe3c',
+    XII: '9e9265656d465cb1',
+    XIII: 'a2ae55f83d75adda',
+    XIV: 'f6e69f112c412780',
+    XV: 'e175e67c0ce603e9',
+    XVI: '69ae8783e2c22115',
+    XVII: '559d7f442b2d5f4b',
+    XVIII: 'bdaf93c342b50d1d',
+    XIX: '78799703c4608a31',
+    XX: '94c270bdede0fe26',
+    XXI: 'cce47712da0f2b38',
+    XXII: 'de3670f2e513f8cc',
+    XXIII: '694854e481b925cd',
+    XXIV: 'b56717ac2845c35d',
+    XXV: '283bf63045921423',
+    XXVI: '152a609a77c0c06f',
+    '*': '21b1efc8f6fd5ba1',
+  },
+  'consup-292-2027-v17': {
+    annual: 'f9d1e18949d40800',
+    semester: 'dd1921025b8106f9',
+    window: '84493e1cc402e204',
+    minutes: 'fccede90a82284c4',
+    I: '7580ce1264ad4a08',
+    II: '9c179b2bc5fc6fb8',
+    III: 'ada3e36840d28943',
+    IV: '3e30dac234313537',
+    V: 'e9a0548fe624c65e',
+    VI: 'd673362e281f6340',
+    VII: 'a536907673b988a9',
+    VIII: '2131f34ba8128b65',
+    IX: '3c50590fee9116c3',
+    X: '3af0ad6adc287ba0',
+    XI: '59638db441abbe3c',
+    XII: '9e9265656d465cb1',
+    XIII: 'a2ae55f83d75adda',
+    XIV: 'f6e69f112c412780',
+    XV: 'e175e67c0ce603e9',
+    XVI: '69ae8783e2c22115',
+    XVII: '559d7f442b2d5f4b',
+    XVIII: 'bdaf93c342b50d1d',
+    XIX: '78799703c4608a31',
+    XX: '94c270bdede0fe26',
+    XXI: 'cce47712da0f2b38',
+    XXII: 'de3670f2e513f8cc',
+    XXIII: '694854e481b925cd',
+    XXIV: 'b56717ac2845c35d',
+    XXV: '283bf63045921423',
+    XXVI: '152a609a77c0c06f',
+    '*': '21b1efc8f6fd5ba1',
+  },
+};
+
+test('a tightening version names every criterion whose requirements it changed', () => {
+  for (const policy of boundPolicies) {
+    const versions = policy.rulesetChanges.map((change) => change.version);
+    const recorded = versions.filter((version) => version in criterionFingerprintsByVersion);
+    // Reopening trusts the `criteria` lists only from the first version with fingerprints.
+    expect(recorded[0]).toBe(policy.criteriaFingerprintedSince);
+    expect(recorded, 'Registre a impressão por critério de cada versão.').toEqual(
+      versions.slice(versions.indexOf(recorded[0])),
+    );
+    const version = versionOf(policy, policy.year);
+    expect(criterionFingerprints(policy, policy.year), version).toEqual(
+      criterionFingerprintsByVersion[version],
+    );
+    for (const [index, after] of recorded.entries()) {
+      const change = policy.rulesetChanges.find((item) => item.version === after)!;
+      if (!index || change.effect !== 'tightens' || change.criteria === 'all') continue;
+      const before = criterionFingerprintsByVersion[recorded[index - 1]];
+      const current = criterionFingerprintsByVersion[after];
+      const changed = [...new Set([...Object.keys(before), ...Object.keys(current)])].filter(
+        (id) => before[id] !== current[id],
+      );
+      expect(
+        changed.filter((id) => !change.criteria.includes(id)),
+        `${after}: declare em criteria os critérios que a versão mudou ('all' se mudou '*').`,
+      ).toEqual([]);
+    }
+  }
+});
+
+test('the queue reads the same ruleset version from the offer kinds alone', () => {
+  for (const policy of boundPolicies)
+    for (const settings of referenceSettings) {
+      const state = { ...settings, year: policy.year };
+      expect(rulesetVersionOfKinds(policy.year, kinds(state))).toBe(rulesetVersion(state));
+    }
+});
+
+const v = (n: number) => `consup-292-2027-v${n}`;
+
+test('a newer ruleset reopens only the criteria its tightening versions name', () => {
+  expect(reopenedCriteria(v(16), v(17))).toEqual(['VIII']);
+  expect(reopenedCriteria(v(16), v(16))).toEqual([]);
+  expect(reopenedCriteria(v(17), v(17))).toEqual([]);
+});
+
+test('work saved before the fingerprinted versions reopens every criterion', () => {
+  // Before v16 the lists of criteria were not checked, so they cannot keep any assessment.
+  expect(reopenedCriteria(v(15), v(17))).toBe('all');
+  expect(reopenedCriteria(v(9), v(17))).toBe('all');
+  expect(reopenedCriteria(v(4), v(17))).toBe('all');
+});
+
+test('reopening fails closed when the history cannot tell what changed', () => {
+  expect(reopenedCriteria(undefined, v(17))).toBe('all');
+  expect(reopenedCriteria(v(0), v(17))).toBe('all');
+  expect(reopenedCriteria('unconfigured:2027', v(17))).toBe('all');
+  expect(reopenedCriteria(v(16), v(99))).toBe('all');
+  expect(reopenedCriteria(v(16), 'unconfigured:2027')).toBe('all');
+  expect(reopenedCriteria(v(17), v(16))).toBe('all');
+  expect(reopenedCriteria(v(16), undefined)).toBe('all');
 });

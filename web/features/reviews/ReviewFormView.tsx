@@ -1,5 +1,5 @@
-import { useState, type FormEvent, type ReactNode, type RefObject } from 'react';
-import { Copy, Eye, FileCode2, FileText, Pencil, Save, X } from 'lucide-react';
+import { useState, type ReactNode, type RefObject } from 'react';
+import { Copy, Eye, FileCode2, FileText, Pencil, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
 import { assessmentCounts, assessmentSituation } from '#src/domain/reviews/criteria.ts';
 import { TextField } from '../../components/ui/Field.tsx';
@@ -7,14 +7,24 @@ import ReviewCriterion from './ReviewCriterion.tsx';
 import ReviewIndex, { reviewFilterLabels, type ReviewFilter } from './ReviewIndex.tsx';
 import { ReviewPreview } from './review-export.tsx';
 import { FormFeedback } from '../../shared/forms/FormFeedback.tsx';
-import type { ReviewDraft, ReviewEntry, ReviewDocument } from './review-values.ts';
+import {
+  acknowledgementLabel,
+  reassessmentNotice,
+  rulesLabel,
+  type ReviewDraft,
+  type ReviewEntry,
+  type ReviewDocument,
+} from './review-values.ts';
+import type { ReviewSaveState } from './ReviewEditor.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
 
 interface Props {
   /** What precedes the form: the state of the parecer and its comparison. */
   summary: ReactNode;
   draft: ReviewDraft;
+  /** A save or an export in flight: the actions wait, the fields stay open while saving. */
   busy: boolean;
+  saveState: ReviewSaveState;
   /** The review is saved only while the calendar is submitted or under review. */
   locked: boolean;
   /** Locked, or held by someone else. */
@@ -26,7 +36,10 @@ interface Props {
   preview: ReviewDocument | null;
   previewRef: RefObject<HTMLDivElement | null>;
   conclusionRef: RefObject<HTMLTextAreaElement | null>;
-  submit: (event: FormEvent<HTMLFormElement>) => void;
+  /** Enter in a text field: saves at once what the autosave would save. */
+  saveNow: () => void;
+  /** Saves again after a failed save; absent when there is nothing to retry. */
+  retry?: () => void;
   conclusionEditable: boolean;
   onEditConclusion: () => void;
   changeField: <K extends 'conclusion' | 'processNumber' | 'applicableNorm' | 'acknowledgeStale'>(
@@ -42,6 +55,7 @@ export default function ReviewFormView({
   summary,
   draft,
   busy,
+  saveState,
   locked,
   readOnly,
   heldBy,
@@ -50,7 +64,8 @@ export default function ReviewFormView({
   preview,
   previewRef,
   conclusionRef,
-  submit,
+  saveNow,
+  retry,
   conclusionEditable,
   onEditConclusion,
   changeField,
@@ -59,7 +74,8 @@ export default function ReviewFormView({
   closePreview,
 }: Props) {
   const opened = draft.opened;
-  const dirty = draft.dirty;
+  // Saving leaves the fields open, so typing never stops while an autosave is in flight.
+  const fieldsDisabled = pending === 'export' || readOnly;
   const idsIn = (situation: ReviewFilter) =>
     new Set(
       draft.entries
@@ -67,27 +83,51 @@ export default function ReviewFormView({
         .map((entry) => entry.id),
     );
   const [filter, setFilter] = useState<ReviewFilter>('all');
-  // The filtered list holds still until the filter changes or the parecer is saved, so choosing an
-  // assessment never takes a criterion away before its observation is written.
+  // The filtered list holds still until the filter changes or the form adopts what another session
+  // changed, so choosing an assessment never takes a criterion away before its observation is
+  // written.
   const [listed, setListed] = useState<ReadonlySet<string>>(new Set());
-  // `opened` changes whenever the form is reset: on saving and on what another session changed.
-  const [listedFor, setListedFor] = useState(opened);
-  if (listedFor !== opened) {
-    setListedFor(opened);
+  // Adopting a change from another session starts a new round; a save does not.
+  const [listedFor, setListedFor] = useState(draft.round);
+  if (listedFor !== draft.round) {
+    setListedFor(draft.round);
     setListed(idsIn(filter));
   }
   const rules = opened.rulesetVersion?.match(/-(v\d+)$/)?.[1];
+  // The draft keeps what the rules reopened through its saves; a parecer that can no longer
+  // change shows what was saved.
+  const reassessment = locked ? null : draft.reassessment;
+  // Every criterion reopened is told once, above them; only some are marked one by one.
+  const reopened = reassessment?.reopened ?? null;
+  const previousRules = rulesLabel(reassessment?.rulesetVersion ?? undefined);
   return (
     <div id="review-content">
       {summary}
-      <form id="review-form" onSubmit={submit}>
+      <form
+        id="review-form"
+        onSubmit={(event) => event.preventDefault()}
+        // With two text fields and no submit button, the browser submits nothing on Enter; nor is
+        // the form submitted, which would validate a reassessment still to confirm.
+        onKeyDown={(event) => {
+          const field = event.target;
+          if (
+            event.key === 'Enter' &&
+            !event.nativeEvent.isComposing &&
+            field instanceof HTMLInputElement &&
+            field.type === 'text'
+          ) {
+            event.preventDefault();
+            saveNow();
+          }
+        }}
+      >
         <div className="row-form">
           <TextField
             label="Processo SEI nº"
             id="review-process"
             maxLength={100}
             placeholder="Informe o número do processo"
-            disabled={busy || readOnly}
+            disabled={fieldsDisabled}
             value={draft.processNumber}
             onValueChange={(value) => changeField('processNumber', value)}
           />
@@ -96,7 +136,7 @@ export default function ReviewFormView({
             id="review-norm"
             maxLength={1000}
             placeholder="Resolução e identificação oficial"
-            disabled={busy || readOnly}
+            disabled={fieldsDisabled}
             value={draft.applicableNorm}
             onValueChange={(value) => changeField('applicableNorm', value)}
           />
@@ -125,6 +165,12 @@ export default function ReviewFormView({
               : `Mostrando ${listed.size} de ${opened.criteria.length} critérios: ${reviewFilterLabels[filter]}.`}
           </p>
         </div>
+        {/* Before the reassessment is saved, the summary tells why the parecer is outdated. */}
+        {reassessment && !opened.stale ? (
+          <Notice tone="info" id="review-reassessment-notice">
+            {reassessmentNotice(opened.criteria, reassessment)}
+          </Notice>
+        ) : null}
         {!opened.scopeConfirmed ? (
           <Notice tone="warning" id="review-scope-warning" announce="polite">
             Escopo da norma a confirmar: EaD, qualificação e pós-graduação dependem de calendário
@@ -140,8 +186,14 @@ export default function ReviewFormView({
               number={index + 1}
               entry={draft.entries.find((entry) => entry.id === criterion.id) || criterion.initial}
               changed={Boolean(draft.changed[criterion.id])}
-              busy={busy || readOnly}
+              busy={fieldsDisabled}
               hidden={filter !== 'all' && !listed.has(criterion.id)}
+              reopened={Array.isArray(reopened) && reopened.includes(criterion.id)}
+              previous={
+                reassessment?.previous[criterion.id]
+                  ? { entry: reassessment.previous[criterion.id], rules: previousRules }
+                  : undefined
+              }
               onChange={(field, value) => changeEntry(criterion.id, field, value)}
             />
           ))}
@@ -176,7 +228,7 @@ export default function ReviewFormView({
                 type="button"
                 id="edit-conclusion"
                 variant="secondary"
-                disabled={busy || readOnly}
+                disabled={fieldsDisabled}
                 onClick={onEditConclusion}
               >
                 <Pencil size={16} aria-hidden="true" /> Editar texto
@@ -189,7 +241,7 @@ export default function ReviewFormView({
               id="review-conclusion"
               ref={conclusionRef}
               aria-describedby="review-conclusion-help"
-              disabled={!conclusionEditable || busy || readOnly}
+              disabled={!conclusionEditable || fieldsDisabled}
               maxLength={8000}
               rows={5}
               value={draft.conclusion}
@@ -203,11 +255,11 @@ export default function ReviewFormView({
               id="review-stale"
               type="checkbox"
               required
-              disabled={busy || readOnly}
+              disabled={fieldsDisabled}
               checked={draft.acknowledgeStale}
               onChange={(event) => changeField('acknowledgeStale', event.target.checked)}
             />
-            Reavaliei as conclusões anteriores considerando a nova versão do calendário/base.
+            {acknowledgementLabel(opened)}
           </label>
         ) : null}
       </form>
@@ -273,11 +325,20 @@ export default function ReviewFormView({
             ? `Parecer com ${heldBy}: assuma-o para alterar.`
             : readOnly
               ? 'Parecer em consulta: só pode ser alterado com o calendário enviado ou em revisão.'
-              : dirty
-                ? 'Há alterações por salvar.'
-                : opened.review
+              : saveState === 'saved'
+                ? opened.review
                   ? 'Todas as alterações foram salvas.'
-                  : 'O parecer ainda não foi salvo.'}
+                  : 'O parecer ainda não foi salvo.'
+                : {
+                    saving: 'Salvando…',
+                    scheduled: 'Alterações ainda não salvas.',
+                    acknowledge:
+                      'Confirme a reavaliação, ao fim dos critérios, para salvar as alterações.',
+                    held: opened.assignee
+                      ? 'Alterações guardadas e ainda não salvas: altere o parecer para salvá-las.'
+                      : 'Alterações guardadas e ainda não salvas: assuma o parecer ou altere-o para salvá-las.',
+                    failed: 'Alterações não salvas.',
+                  }[saveState]}
         </div>
         <div className="actions">
           {/* Nothing to read or export until a review is saved; locked, reading it is what remains. */}
@@ -294,17 +355,17 @@ export default function ReviewFormView({
               <Eye size={18} aria-hidden="true" /> Visualizar
             </Button>
           ) : null}
-          {locked ? null : (
+          {retry && !readOnly ? (
             <Button
-              type="submit"
-              form="review-form"
-              // Secondary with nothing to save, leaving the emphasis to the next step of the flow.
-              variant={dirty || !opened.review ? 'primary' : 'secondary'}
-              disabled={busy || readOnly}
+              type="button"
+              id="review-retry"
+              variant="secondary"
+              disabled={busy}
+              onClick={retry}
             >
-              <Save size={18} aria-hidden="true" /> {pending === 'save' ? 'Salvando…' : 'Salvar'}
+              Tentar novamente
             </Button>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

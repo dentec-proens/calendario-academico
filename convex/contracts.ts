@@ -103,6 +103,12 @@ export const reviewQueueItem = v.object({
       total: v.number(),
       calendarChanged: v.boolean(),
       otherSubmission: v.boolean(),
+      /**
+       * Rules adopted after the parecer was saved: `null` when they are equivalent to its own,
+       * `'all'` when they reopened every criterion, otherwise how many current criteria they
+       * reopened (possibly 0). `reviewed` never counts a reopened criterion.
+       */
+      reopened: v.union(v.null(), v.literal('all'), v.number()),
     }),
   ),
 });
@@ -379,6 +385,12 @@ export const reviewSupportDto = v.object({
   catalogueRevision: v.number(),
   baseCompatible: v.boolean(),
   review: v.union(reviewDto, v.null()),
+  /**
+   * Criteria the rules adopted since the saved parecer reopened, from `reopenedCriteria`: `null`
+   * without a saved parecer or under rules equivalent to its own; `'all'` when every criterion
+   * goes back to the reviewer. The other criteria keep their saved entries.
+   */
+  reopenedCriteria: v.union(v.null(), v.literal('all'), v.array(v.string())),
   stale: v.boolean(),
   baseIdentity: v.optional(v.string()),
 });

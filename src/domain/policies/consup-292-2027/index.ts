@@ -1,7 +1,7 @@
 import { civilDate } from '../../civil-date.ts';
 import { calendarOffers, scopeStatus } from '../../calendar/offers.ts';
 import type { CalendarPolicy } from '../contract.ts';
-import { citation, rulesetChanges, rulesetVersion } from './history.ts';
+import { citation, criteriaFingerprintedSince, rulesetChanges, rulesetVersion } from './history.ts';
 import { rules, requirements, applicability, excluded } from './requirements.ts';
 import { criteria } from './criteria.ts';
 import { isTeacherVacation } from '../../reviews/criterion.ts';
@@ -14,6 +14,7 @@ export const consup2922027Policy: CalendarPolicy = {
   year: 2027,
   rulesetPrefix: 'consup-292-2027-',
   rulesetChanges,
+  criteriaFingerprintedSince,
   catalogue: rules,
   observances,
   rulesetVersion: (state) =>

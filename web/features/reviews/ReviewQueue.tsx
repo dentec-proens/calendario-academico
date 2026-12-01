@@ -34,6 +34,27 @@ export function reviewState(review: QueueItem['review']) {
       action: 'Reavaliar parecer',
       Icon: RefreshCw,
     } as const;
+  // Rules adopted since the parecer was saved reopen some criteria; the others stay assessed. When
+  // they reopen none and the calendar holds, what is left is confirming the assessments.
+  if (review.reopened !== null) {
+    const confirmOnly = review.reopened === 0 && !review.calendarChanged;
+    return {
+      tone: 'warning',
+      label: [
+        `Regras alteradas depois da rev. ${review.revision}`,
+        review.reopened === 'all'
+          ? 'todos os critérios a reavaliar'
+          : review.reopened === 0
+            ? 'avaliações mantidas, a confirmar'
+            : `${review.reopened} ${review.reopened === 1 ? 'critério' : 'critérios'} a reavaliar`,
+        review.calendarChanged ? 'calendário também alterado' : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      action: confirmOnly ? 'Confirmar parecer' : 'Reavaliar parecer',
+      Icon: RefreshCw,
+    } as const;
+  }
   if (review.calendarChanged)
     return {
       tone: 'warning',

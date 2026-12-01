@@ -1,5 +1,9 @@
 import { reviewIsCurrent } from '../src/domain/calendar/base';
-import { equivalentRulesets, rulesetVersion } from '../src/domain/policies/registry';
+import {
+  equivalentRulesets,
+  reopenedCriteria,
+  rulesetVersion,
+} from '../src/domain/policies/registry';
 import { assertWritesOpen } from './lib/maintenance';
 import { reviewSupport } from '../src/domain/reviews/technical-support';
 import { projectDates } from '../src/domain/calendar/model';
@@ -254,6 +258,7 @@ export const review = query({
       record,
       projectDates(compatibility.snapshot.events, record.state.events),
     );
+    const currentRules = rulesetVersion(record.state);
     return clean({
       ...support,
       assignee: reviewAssignee(row),
@@ -267,14 +272,19 @@ export const review = query({
       baseCompatible: compatibility.compatible,
       review: prior ? reviewDto(prior) : null,
       baseIdentity: compatibility.identity,
-      rulesetVersion: rulesetVersion(record.state),
+      rulesetVersion: currentRules,
+      // Decided here, so a client never reopens criteria with an outdated history.
+      reopenedCriteria:
+        prior && !equivalentRulesets(prior.rulesetVersion, currentRules)
+          ? reopenedCriteria(prior.rulesetVersion, currentRules)
+          : null,
       stale:
         !!prior &&
         (!reviewForSubmission(prior, row) ||
           !reviewIsCurrent(prior, record.version, {
             revision: compatibility.snapshot.revision,
             identity: compatibility.identity,
-            rulesetVersion: rulesetVersion(record.state),
+            rulesetVersion: currentRules,
           })),
     }) as Infer<typeof contracts.reviewSupportDto>;
   },

@@ -267,6 +267,15 @@
   color: var(--ui-muted);
   font-size: 0.8rem;
 }
+.review-item__previous {
+  margin: 0;
+  padding-left: var(--ui-space-2);
+  border-left: 2px solid var(--ui-border);
+  color: var(--ui-muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
 .review-item__records {
   margin-top: var(--ui-space-2);
   font-size: 0.8rem;

@@ -7,7 +7,7 @@ import { functions } from '../../shared/convex/client.ts';
 import type { Id } from '../../../convex/_generated/dataModel.js';
 import { updatedLabel, waitingLabel } from '../../shared/dates.ts';
 import { useNow } from '../../shared/useNow.ts';
-import ReviewEditor from './ReviewEditor.tsx';
+import ReviewEditor, { reviewWorkReason, type ReviewWork } from './ReviewEditor.tsx';
 import { reviewTitle, type ReviewSupport } from './review-values.ts';
 import { useFormDrafts } from '../../shared/forms/drafts.tsx';
 import { Notice, type NoticeTone } from '../../components/ui/Notice.tsx';
@@ -99,12 +99,13 @@ function OpenedReview({
 }) {
   const { info } = useAppSession();
   const now = useNow();
-  const [reviewWork, setReviewWork] = useState(false);
+  const [reviewWork, setReviewWork] = useState<ReviewWork>('');
   const comparison = useSubmissionComparison(opened.calendar.id, !!opened.submission);
   // Follows the default until the reviewer chooses: open only when there are changes to read.
   const [comparisonChoice, setComparisonChoice] = useState<boolean | null>(null);
   const comparisonOpen = comparisonChoice ?? !!comparison.base;
-  // A new edit makes "Parecer salvo" untrue, and the notice stays over the form while it scrolls.
+  // A confirmation is about what the reviewer did before: a new edit retires it, rather than leave
+  // it over the form while it scrolls.
   useEffect(() => {
     if (reviewWork) onClearConfirmation();
   }, [reviewWork, onClearConfirmation]);
@@ -150,26 +151,27 @@ function OpenedReview({
           // Submitting from here states the base this page shows.
           prepare={() => Promise.resolve({ baseIdentity: opened.baseIdentity })}
           // Concluding or returning always acts on the saved review, never on unsaved edits.
-          guard={() =>
-            reviewWork
-              ? 'Salve ou descarte as alterações do parecer antes de mudar a situação do calendário.'
-              : undefined
-          }
+          guard={() => reviewWorkReason(reviewWork, 'mudar a situação do calendário') || undefined}
           unavailable={{
             conclude:
-              (reviewWork
-                ? 'Salve ou descarte as alterações do parecer antes de concluir a revisão.'
-                : conclusionBlock({
-                    baseCompatible: opened.baseCompatible,
-                    reviewCurrent: !!opened.review && !opened.stale,
-                    criteria: opened.criteria,
-                    entries: opened.review?.entries ?? [],
-                  })) ?? undefined,
+              (reviewWorkReason(reviewWork, 'concluir a revisão') ||
+                conclusionBlock({
+                  baseCompatible: opened.baseCompatible,
+                  reviewCurrent: !!opened.review && !opened.stale,
+                  criteria: opened.criteria,
+                  entries: opened.review?.entries ?? [],
+                })) ??
+              undefined,
           }}
           returnCriteria={criteriaToReturn(opened.criteria, opened.review, {
             submissionId: submission?.id,
             rulesetVersion: opened.rulesetVersion,
           })}
+          returnCriteriaWait={
+            opened.review && opened.reopenedCriteria !== null
+              ? 'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com a reavaliação confirmada.'
+              : undefined
+          }
           menuActions={['withdraw']}
           primaryActions={['submit', 'conclude', 'publish']}
         />
@@ -206,9 +208,7 @@ function OpenedReview({
                   calendarId={opened.calendar.id}
                   assignee={opened.assignee}
                   userId={info.user.id}
-                  busyReason={
-                    reviewWork ? 'Salve ou descarte as alterações antes de liberar o parecer.' : ''
-                  }
+                  busyReason={reviewWorkReason(reviewWork, 'liberar o parecer')}
                   onMessage={onMessage}
                 />
               }

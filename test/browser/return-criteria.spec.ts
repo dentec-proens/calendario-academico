@@ -46,8 +46,9 @@ for (const [name, width, height] of viewports) {
     await assess(page, 'VI', 'NAO_ATENDIDO', 'Falta o prazo de aproveitamento.');
     await assess(page, 'minutes', 'NAO_ATENDIDO');
     await assess(page, 'annual', 'ATENDIDO');
-    await page.locator('button[form="review-form"]').click();
-    await expect(page.locator('#review-message')).toContainText('Parecer salvo');
+    await expect(page.locator('.review-save-status')).toHaveText(
+      'Todas as alterações foram salvas.',
+    );
 
     await page.locator('[data-lifecycle-action="return"]').click();
     const note = page.locator('#lifecycle-return-note');
@@ -78,8 +79,7 @@ test('a note that cannot hold every criterion says which ones stayed out', async
 }) => {
   await openReview(page, new URL(await fixtureServer('review')).origin);
   for (const id of ['VI', 'VII', 'VIII']) await assess(page, id, 'NAO_ATENDIDO', 'x'.repeat(1900));
-  await page.locator('button[form="review-form"]').click();
-  await expect(page.locator('#review-message')).toContainText('Parecer salvo');
+  await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await page.locator('[data-lifecycle-action="return"]').click();
   await page.getByRole('button', { name: 'Preencher com os critérios não atendidos' }).click();
   const value = await page.locator('#lifecycle-return-note').inputValue();
@@ -145,10 +145,14 @@ for (const [name, width, height] of viewports) {
     await assess(page, 'VI', 'ATENDIDO');
     await expect(page.locator('#review-items > li:visible')).toHaveCount(1);
     await expect(index.getByRole('button', { name: 'Não atendido 0' })).toBeVisible();
-    // The bar stays fixed under the shorter list, and saving refreshes what the filter shows.
+    // The bar stays fixed under the shorter list, which holds still through the save; choosing the
+    // filter again refreshes what it shows.
     await expect(page.locator('.review-bar')).toBeInViewport();
-    await page.locator('button[form="review-form"]').click();
-    await expect(page.locator('#review-message')).toContainText('Parecer salvo');
+    await expect(page.locator('.review-save-status')).toHaveText(
+      'Todas as alterações foram salvas.',
+    );
+    await expect(page.locator('#review-items > li:visible')).toHaveCount(1);
+    await index.getByRole('button', { name: 'Não atendido 0' }).click();
     await expect(page.locator('[data-review-empty]')).toContainText('Não atendido');
     await index.getByRole('button', { name: `Todos ${total}` }).click();
     await expect(page.locator('#review-items > li:visible')).toHaveCount(total);

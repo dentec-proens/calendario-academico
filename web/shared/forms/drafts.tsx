@@ -26,7 +26,9 @@ export class FormDrafts {
     this.protection.publish();
   }
   private readonly listeners = new Set<() => void>();
-  private readonly completions = new Set<(key: string, error?: string) => void>();
+  private readonly completions = new Set<(key: string, outcome: DraftCompletion) => unknown>();
+  /** Submissions that ended while no form of their key was mounted to take in their result. */
+  private readonly unclaimed = new Map<string, DraftCompletion>();
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -35,7 +37,8 @@ export class FormDrafts {
     };
   };
 
-  onCompleted(listener: (key: string, error?: string) => void) {
+  /** `listener` returns `true` when it took in the outcome, as a form mounted under the key does. */
+  onCompleted(listener: (key: string, outcome: DraftCompletion) => unknown) {
     this.completions.add(listener);
     return () => {
       this.completions.delete(listener);
@@ -49,12 +52,20 @@ export class FormDrafts {
   begin(key: string) {
     if (this.protection.locked || this.operations.has(key)) return null;
     const operation = Symbol(key);
+    this.unclaimed.delete(key);
     this.operations.set(key, { token: operation, entry: this.entries.get(key) });
     this.publish();
     return operation;
   }
 
-  finish(key: string, operation: symbol, error?: string) {
+  /**
+   * Ends a submission. `result` is what it returned, for a form mounted again under the same key
+   * while it ran, which must adopt it even when edited since. `delivered` when the form that
+   * submitted is still there and took it in. A success edited since that no form took in waits in
+   * `takeCompletion` for the next form mounted under the key, so the draft kept is never left
+   * pointing at what was there before the submission.
+   */
+  finish(key: string, operation: symbol, error?: string, result?: unknown, delivered = false) {
     const pending = this.operations.get(key);
     if (pending?.token !== operation) return;
     const unchanged = equalValues(draftValues(this.entries.get(key)), draftValues(pending.entry));
@@ -63,8 +74,20 @@ export class FormDrafts {
       this.entries.delete(key);
       this.editing.delete(key);
     }
-    if (error || unchanged) this.completions.forEach((listener) => listener(key, error));
+    const outcome = { error, changed: !unchanged, result };
+    let taken = delivered;
+    this.completions.forEach((listener) => {
+      if (listener(key, outcome) === true) taken = true;
+    });
+    if (!taken && !error && !unchanged && this.entries.has(key)) this.unclaimed.set(key, outcome);
     this.publish();
+  }
+
+  /** The outcome of a submission that ended while no form of `key` was mounted, once. */
+  takeCompletion(key: string) {
+    const outcome = this.unclaimed.get(key);
+    this.unclaimed.delete(key);
+    return outcome;
   }
 
   has(key: string) {
@@ -89,6 +112,7 @@ export class FormDrafts {
   }
 
   clear(key: string) {
+    this.unclaimed.delete(key);
     this.entries.delete(key);
     this.editing.delete(key);
     this.publish();
@@ -100,8 +124,16 @@ export class FormDrafts {
         this.entries.delete(key);
         this.editing.delete(key);
       }
+    for (const key of this.unclaimed.keys()) if (key.startsWith(prefix)) this.unclaimed.delete(key);
     this.publish();
   }
+}
+
+/** How a submission ended: `changed` when the draft was edited while it ran. */
+export interface DraftCompletion {
+  error?: string;
+  changed: boolean;
+  result?: unknown;
 }
 
 const DraftContext = createContext<FormDrafts | null>(null);

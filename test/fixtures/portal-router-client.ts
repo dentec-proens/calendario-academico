@@ -68,6 +68,7 @@ export function portalReview(id: string): Awaited<ReturnType<typeof reviews.get>
     submission: null,
     initialConclusion: initialConclusion(support),
     review: null,
+    reopenedCriteria: null,
     stale: false,
   };
 }

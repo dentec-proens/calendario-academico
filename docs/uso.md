@@ -102,7 +102,8 @@ Este guia registra as regras de negócio e as decisões que o código sozinho n�
 
 - O parecer pertence ao envio em que foi salvo; só pode ser salvo com o calendário enviado ou em revisão. Após recolhimento ou reenvio, mesmo sem alteração, precisa ser salvo de novo.
 - Uma revisão que não avaliou o conjunto vigente de regras fica desatualizada mesmo sem mudança nas datas. Alterações no calendário ou na base também a desatualizam.
-- **Responsável**: abrir não muda nada; assumir não inicia a revisão. Quem salva um parecer sem responsável o assume. Só o responsável salva; qualquer parecerista ou ADMIN pode assumir após confirmar. O responsável se mantém em devolução e reenvio. Concluir, devolver e reabrir não dependem de ser o responsável.
+- Quando uma nova versão das regras aperta uma exigência, só os critérios que ela alcança voltam a “A avaliar”, marcados com “Regra alterada” e com a avaliação anterior ao lado como referência; os demais e a conclusão ficam como foram salvos. Se todos forem alcançados (ou o parecer não registrou a versão das regras), todos voltam. Nada é gravado ao abrir: o parecer só é salvo depois de confirmada a reavaliação ao fim dos critérios, e só então a devolução pode trazer os critérios não atendidos. O selo e a avaliação anterior continuam enquanto o parecer estiver aberto, mesmo depois de salvo; ao abri-lo de novo, ele mostra só o que foi salvo.
+- **Responsável**: abrir não muda nada; assumir não inicia a revisão. Quem salva um parecer sem responsável o assume. Só o responsável salva; qualquer parecerista ou ADMIN pode assumir após confirmar. Alterações ainda não salvas quando um colega assume o parecer ficam guardadas, só para leitura; se ele o liberar, elas não são salvas sozinhas: o parecerista as salva assumindo o parecer ou fazendo uma nova alteração. O responsável se mantém em devolução e reenvio. Concluir, devolver e reabrir não dependem de ser o responsável.
 - **Concluir revisão** exige parecer deste envio salvo, atual, com todos os critérios avaliados, nenhum não atendido e base inalterada desde o envio.
 - A busca de candidatos no parecer só localiza; não comprova atendimento nem ausência.
 - A devolução registra os critérios não atendidos com as observações (sem autor nem revisão do parecer); se as observações não couberem, a devolução é recusada.
@@ -121,7 +122,7 @@ Este guia registra as regras de negócio e as decisões que o código sozinho n�
 
 - Só a confirmação do servidor representa gravação concluída; aplicar altera apenas o estado local.
 - Na Semana letiva, alterações válidas são aplicadas sozinhas e salvas após 1,5 s sem novas alterações; valores inválidos não substituem o último estado válido. Nos demais formulários, aplicar inicia o salvamento.
-- Atualizações de outra sessão não substituem campos não aplicados. Conflito de versão e sessão expirada mantêm as alterações na tela.
+- Atualizações de outra sessão não substituem campos não aplicados. Conflito de versão e sessão expirada mantêm as alterações na tela. No parecer, uma mudança de outra sessão sobre alterações ainda não salvas oferece “Descartar e usar a versão atual”, que pede confirmação.
 - Não há armazenamento offline durável: recarregar ou fechar a aba perde o que não foi salvo. Trocar de conta, perfil ou campus limpa os dados locais da identidade anterior.
 - **Sair** aguarda o salvamento das alterações aplicadas.
 - A atualização do portal para nova versão nunca acontece com trabalho pendente (campos, pareceres, operações em andamento, recuperação de acesso); filtros não impedem.

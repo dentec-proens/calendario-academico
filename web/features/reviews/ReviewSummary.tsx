@@ -7,7 +7,7 @@ import {
   comparisonHeadline,
   type SubmissionComparisonState,
 } from '../lifecycle/SubmissionComparison.tsx';
-import { reviewTitle, type ReviewSupport } from './review-values.ts';
+import { reviewTitle, staleReason, type ReviewSupport } from './review-values.ts';
 
 function SummaryItem({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -183,8 +183,7 @@ export default function ReviewSummary({
       ) : null}
       {opened.stale ? (
         <Notice tone="warning" id="review-stale-notice">
-          Revisão desatualizada: o calendário ou a base institucional mudou depois do último
-          registro.{editable ? ' Reavalie os critérios e salve o parecer de novo.' : ''}
+          {staleReason(opened)}
         </Notice>
       ) : null}
       {conflicts ? (

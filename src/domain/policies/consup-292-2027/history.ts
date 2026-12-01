@@ -40,6 +40,8 @@ export const rulesetChanges: readonly RulesetChange[] = [
     version: 'consup-292-2027-v5',
     date: civilDate('2026-11-03'),
     effect: 'tightens',
+    // A transversal change, with no criterion of its own: it reopens every criterion.
+    criteria: 'all',
     source: 'Art. 5º, parágrafo único, da Resolução 292',
     summary:
       'Conselhos, reuniões, formação pedagógica, planejamento coletivo, encontro de egressos, prazos e marcos não constituem dia letivo e não acrescentam dias à contagem; a fase local da OBR pode constituir.',
@@ -151,3 +153,5 @@ export const rulesetChanges: readonly RulesetChange[] = [
   },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;
+/** v16 was the first version whose per-criterion fingerprints were recorded; see `CalendarPolicy`. */
+export const criteriaFingerprintedSince = 'consup-292-2027-v16';

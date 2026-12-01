@@ -8,6 +8,8 @@ import { initialConclusion } from '../../src/domain/reviews/conclusion.ts';
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { calendarOffersFixture } from './calendar-offers.ts';
 import { definedStage } from '../helpers/activity-links.ts';
+import { assessed, carryOver } from '../../src/domain/reviews/carry-over.ts';
+import { reviewEditable } from '../../src/domain/calendar/lifecycle.ts';
 
 type Support = Awaited<ReturnType<typeof reviewOperations.get>>;
 /** The synthetic calendar under review; `publishHolidays` and `publishInternalDates` add dates to its criteria. */
@@ -46,6 +48,7 @@ const initial = {
   initialConclusion: initialConclusion(support),
   assignee: null,
   review: null,
+  reopenedCriteria: null,
   stale: false,
   status: 'enviado',
   statusRevision: 1,
@@ -64,10 +67,31 @@ const calls = {
   failSave: false,
   deferNextSave: false,
   pendingSave: false,
+  /** Reads of the parecer by `reviews.get` that fail before one goes through. */
+  failReads: 0,
+  /** Reads of the parecer by `reviews.get`, failed ones included. */
+  reads: 0,
+  /**
+   * The next save reaches the live queries only after the next read of the parecer settles, as if
+   * the read went out before the update arrived. Otherwise, as Convex does, a save resolves only
+   * after the live queries show it, and here after the page rendered them.
+   */
+  deferLiveAfterSave: false,
+  /** The next save goes through and the calendar changes right after it, before it is read back. */
+  changeAfterSave: false,
   lastSave: null as Parameters<typeof reviewOperations.save>[1] | null,
   lastTransition: null as Record<string, unknown> | null,
 };
 let finishPendingSave: (() => void) | undefined;
+/** A save whose live update waits for the next read of the parecer; see `deferLiveAfterSave`. */
+let liveAfterRead = false;
+/** A turn of the event loop that the page's held timers do not stop, so the page renders. */
+const nextTask = () =>
+  new Promise<void>((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => resolve();
+    channel.port2.postMessage(null);
+  });
 function publish() {
   listeners.forEach((listener) => listener.refresh());
   listeners.forEach((listener) => listener.notify());
@@ -148,6 +172,10 @@ function returnedRound() {
 
 /** The queue rows as the server lists them. */
 function queueRows() {
+  // As the server, criteria the rules reopened no longer count as assessed, while the parecer
+  // can change; afterwards the list counts what was saved.
+  const reopened = reviewEditable(snapshot.status) ? snapshot.reopenedCriteria : null;
+  const carried = carryOver(snapshot.criteria, snapshot.review?.entries ?? [], reopened);
   // As the server, saving the first parecer starts the review and moves the calendar there.
   return calendars.map((calendar) => ({
     ...calendar,
@@ -164,12 +192,15 @@ function queueRows() {
           revision: snapshot.review.revision,
           reviewerName: snapshot.review.reviewer.name,
           updatedAt: snapshot.review.updatedAt,
-          reviewed: snapshot.review.entries.filter(
-            (entry) => entry.reviewed && entry.status !== 'PENDENTE',
-          ).length,
+          reviewed: carried.filter((item) => item.outcome === 'kept' && assessed(item.saved))
+            .length,
           total: snapshot.criteria.length,
           calendarChanged: snapshot.review.calendarVersion !== calendar.version,
           otherSubmission: false,
+          reopened:
+            reopened === null || reopened === 'all'
+              ? reopened
+              : carried.filter((item) => item.outcome === 'reopened').length,
         }
       : null,
   }));
@@ -248,7 +279,22 @@ export const convex = {
     inflightActions: 0,
   }),
   subscribeToConnectionState: () => () => {},
-  query: (reference: FunctionReference<'query'>) => Promise.resolve(query(reference)),
+  query: (reference: FunctionReference<'query'>) => {
+    if (getFunctionName(reference) !== 'reviews:review') return Promise.resolve(query(reference));
+    calls.reads++;
+    const read =
+      calls.failReads > 0
+        ? (calls.failReads--, Promise.reject(new Error('Falha sintética ao ler o parecer.')))
+        : Promise.resolve(query(reference));
+    if (liveAfterRead) {
+      liveAfterRead = false;
+      void read
+        .catch(() => undefined)
+        .then(nextTask)
+        .then(publish);
+    }
+    return read;
+  },
   mutation: async (
     reference: FunctionReference<'mutation'>,
     args: { body: Parameters<typeof reviewOperations.save>[1] },
@@ -308,9 +354,26 @@ export const convex = {
       reviewer: { id: user.id, name: user.name },
       updatedAt: '2026-10-23T15:00:00Z',
     };
-    listeners.forEach((listener) => listener.refresh());
-    listeners.forEach((listener) => listener.notify());
-    return Promise.resolve({ revision: snapshot.review.revision });
+    // As the server, a saved parecer is current again.
+    snapshot.reopenedCriteria = null;
+    snapshot.stale = false;
+    if (calls.changeAfterSave) {
+      calls.changeAfterSave = false;
+      snapshot.calendar.version++;
+      calendars[0].version = snapshot.calendar.version;
+      snapshot.stale = true;
+    }
+    if (calls.deferLiveAfterSave) {
+      calls.deferLiveAfterSave = false;
+      liveAfterRead = true;
+    } else {
+      publish();
+      // The page renders the live update before the save returns, as it may with Convex.
+      await nextTask();
+      await nextTask();
+      await nextTask();
+    }
+    return { revision: snapshot.review.revision };
   },
   watchQuery: (reference: FunctionReference<'query'>, args: { status?: string } = {}) => {
     let result = query(reference, args);
@@ -333,6 +396,10 @@ export const convex = {
 window.reviewUiTest = {
   calls,
   publishAssignee: (name: string) => setAssignee('synthetic-colleague' as Id<'users'>, name),
+  publishRelease() {
+    snapshot.assignee = null;
+    publish();
+  },
   publishResubmission() {
     submissions = returnedRound();
     publish();
@@ -376,9 +443,44 @@ window.reviewUiTest = {
       reviewer: { id: user.id, name: user.name },
       updatedAt: '2026-10-23T15:00:00Z',
     };
+    // Saved without a ruleset version: every criterion goes back to the reviewer.
+    snapshot.reopenedCriteria = 'all';
     snapshot.stale = true;
     listeners.forEach((listener) => listener.refresh());
     listeners.forEach((listener) => listener.notify());
+  },
+  /**
+   * A parecer with every criterion assessed under v16, opened under v17, which tightened only the
+   * transfer notices (VIII): that criterion goes back to the reviewer and the others stay.
+   */
+  publishTightenedReview() {
+    snapshot.rulesetVersion = 'consup-292-2027-v17';
+    snapshot.review = {
+      calendarId: snapshot.calendar.id,
+      submissionId: 'synthetic-submission' as Id<'calendarSubmissions'>,
+      calendarVersion: snapshot.calendar.version,
+      catalogueRevision: snapshot.catalogueRevision,
+      rulesetVersion: 'consup-292-2027-v16',
+      revision: 1,
+      entries: snapshot.criteria.map((criterion) => ({
+        id: criterion.id,
+        status: criterion.id === 'VIII' ? 'NAO_APLICAVEL' : 'ATENDIDO',
+        reviewed: true,
+        notes: criterion.id === 'VIII' ? 'Edital a critério do campus.' : 'Conferência anterior.',
+      })),
+      conclusion: 'Conclusão anterior do parecerista.',
+      processNumber: '23354.000001/2027-01',
+      applicableNorm: 'Norma anterior',
+      source: 'SEI 4422750',
+      documentSnapshot: [],
+      officialApproval: false,
+      reviewer: { id: user.id, name: user.name },
+      updatedAt: '2026-10-23T15:00:00Z',
+    };
+    snapshot.assignee = { id: user.id, name: user.name, at: '2026-10-23T15:00:00Z' };
+    snapshot.reopenedCriteria = ['VIII'];
+    snapshot.stale = true;
+    publish();
   },
   /** Holidays from the base, one moved by the campus (an observance), and one of the campus. */
   publishHolidays() {
@@ -485,6 +587,7 @@ window.reviewUiTest = {
     window.reviewUiTest.publishLegacy2027Review();
     snapshot.rulesetVersion = support.rulesetVersion;
     snapshot.review!.rulesetVersion = support.rulesetVersion;
+    snapshot.reopenedCriteria = null;
     snapshot.review!.entries = snapshot.review!.entries.map((entry) => ({
       ...entry,
       reviewed: false,
@@ -504,10 +607,12 @@ declare global {
     reviewUiTest: {
       calls: typeof calls;
       publishAssignee: (name: string) => void;
+      publishRelease: () => void;
       publishResubmission: () => void;
       publishStatus: (status: Support['status']) => void;
       publishReview: (processNumber: string) => void;
       publishLegacy2027Review: () => void;
+      publishTightenedReview: () => void;
       publishHolidays: () => void;
       publishInternalDates: () => void;
       publishResultsPerOffer: () => void;

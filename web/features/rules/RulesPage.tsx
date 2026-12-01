@@ -226,7 +226,11 @@ export default function RulesPage() {
                 <span>{change.summary}</span>
                 <small>
                   Fonte: {change.source}
-                  {change.criteria?.length ? ` · Critérios ${change.criteria.join(', ')}` : ''}
+                  {change.criteria === 'all'
+                    ? ' · Todos os critérios'
+                    : change.criteria?.length
+                      ? ` · Critérios ${change.criteria.join(', ')}`
+                      : ''}
                 </small>
               </li>
             ))}

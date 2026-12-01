@@ -10,10 +10,10 @@ import {
   type FormEvent,
 } from 'react';
 import { nativeError } from '../convex/errors.ts';
-import { useFormDrafts } from './drafts.tsx';
+import { useFormDrafts, type DraftCompletion } from './drafts.tsx';
 import { equalValues } from '#src/shared/equal.ts';
 
-interface DraftFormOptions<T extends object> {
+interface DraftFormOptions<T extends object, R = void> {
   defaultValues: T;
   /** Only non-sensitive values; credentials and tokens must stay ephemeral. */
   draftKey?: string;
@@ -23,11 +23,18 @@ interface DraftFormOptions<T extends object> {
   nonEditingFields?: ReadonlyArray<keyof T>;
   /** Runs only for field interactions, never when resetting or adopting remote values. */
   onChange?: (value: T) => void;
-  onSubmit: (value: T, operation: { isCurrent: () => boolean }) => Promise<void> | void;
+  /** What it returns reaches `onSavedElsewhere` of a form mounted again while it ran. */
+  onSubmit: (value: T, operation: { isCurrent: () => boolean }) => Promise<R> | R;
+  /**
+   * A submission started by an earlier instance of this draft, which left while it ran, succeeded:
+   * `changed` when the draft was edited since. Without it, an unchanged draft resets to
+   * `defaultValues` and a changed one stays as it is.
+   */
+  onSavedElsewhere?: (result: R, changed: boolean) => void;
   onError?: (message: string) => void;
 }
 
-export function useDraftForm<T extends object>(options: DraftFormOptions<T>) {
+export function useDraftForm<T extends object, R = void>(options: DraftFormOptions<T, R>) {
   const { defaultValues, onError } = options;
   const drafts = useFormDrafts();
   const privateId = useId();
@@ -63,6 +70,7 @@ export function useDraftForm<T extends object>(options: DraftFormOptions<T>) {
   const [error, setError] = useState('');
   const mounted = useRef(true);
   const busy = useRef<string | null>(null);
+  const began = useRef(false);
   const currentIdentity = useRef(identity);
   useEffect(() => {
     currentIdentity.current = identity;
@@ -86,14 +94,17 @@ export function useDraftForm<T extends object>(options: DraftFormOptions<T>) {
     },
     onSubmit: async ({ value }) => {
       const submittedIdentity = identity;
+      // Refused here, after `submit` or `submitNow` let it through: `start` tells its caller.
       if (drafts?.protection.locked) return;
       const operation = drafts?.begin(identity);
       if (operation === null) return;
+      began.current = true;
       busy.current = submittedIdentity;
       let failure: string | undefined;
+      let result: R | undefined;
       setError('');
       try {
-        await options.onSubmit(value, {
+        result = await options.onSubmit(value, {
           isCurrent: () => mounted.current && currentIdentity.current === submittedIdentity,
         });
       } catch (cause) {
@@ -105,7 +116,8 @@ export function useDraftForm<T extends object>(options: DraftFormOptions<T>) {
         }
         throw cause;
       } finally {
-        if (drafts && operation) drafts.finish(identity, operation, failure);
+        const delivered = mounted.current && currentIdentity.current === submittedIdentity;
+        if (drafts && operation) drafts.finish(identity, operation, failure, result, delivered);
         if (busy.current === submittedIdentity) busy.current = null;
       }
     },
@@ -227,36 +239,78 @@ export function useDraftForm<T extends object>(options: DraftFormOptions<T>) {
     };
   }, [draftKey, drafts, form, excluded, nonEditing, initial.baseline]);
 
-  useEffect(() => {
+  const savedElsewhere = useRef(options.onSavedElsewhere);
+  useLayoutEffect(() => {
+    savedElsewhere.current = options.onSavedElsewhere;
+  });
+  // Before paint, so a form mounted again never shows its kept draft against what it no longer is.
+  useLayoutEffect(() => {
     if (!draftKey || !drafts) return;
-    return drafts.onCompleted((key, failure) => {
-      if (key !== draftKey || busy.current === identity) return;
+    const complete = ({ error: failure, changed, result }: DraftCompletion) => {
       if (failure) {
         setError(failure);
         onError?.(failure);
-      } else managedForm.reset(defaultValues);
+      } else if (savedElsewhere.current) savedElsewhere.current(result as R, changed);
+      else if (!changed) managedForm.reset(defaultValues);
+    };
+    const unsubscribe = drafts.onCompleted((key, outcome) => {
+      if (key !== draftKey || busy.current === identity) return false;
+      complete(outcome);
+      return true;
     });
+    // A submission that ended while no form of this draft was mounted, even between this form's
+    // first render and now, is taken in as if it had ended now.
+    const missed = drafts.takeCompletion(draftKey);
+    if (missed) complete(missed);
+    return unsubscribe;
   }, [draftKey, drafts, identity, defaultValues, onError, managedForm]);
 
   function clearDraft() {
     if (draftKey) drafts?.clear(draftKey);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (drafts?.protection.locked || busy.current === identity || drafts?.pending(identity)) return;
-    const element = event.currentTarget;
-    if (!element.checkValidity()) {
-      element.reportValidity();
-      return;
-    }
+  function blocked() {
+    return Boolean(
+      drafts?.protection.locked || busy.current === identity || drafts?.pending(identity),
+    );
+  }
+
+  /** `onRefused` runs when the submission, let through, sent nothing after all. */
+  function start(onRefused?: () => void) {
     busy.current = identity;
+    began.current = false;
     void form
       .handleSubmit()
       .catch(() => undefined)
       .finally(() => {
         if (busy.current === identity) busy.current = null;
+        if (!began.current) onRefused?.();
       });
+  }
+
+  /** Says whether the submission started. */
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (blocked()) return false;
+    const element = event.currentTarget;
+    if (!element.checkValidity()) {
+      element.reportValidity();
+      return false;
+    }
+    start();
+    return true;
+  }
+
+  /**
+   * Submits without a form event, as an autosave does: the caller has already judged the values,
+   * since there is no element whose validity to report. Says whether the submission started;
+   * `onRefused` runs when one that started sent nothing after all, as when an update took the
+   * work meanwhile, so an autosave can try again instead of waiting for an edit.
+   */
+  function submitNow(onRefused?: () => void) {
+    if (blocked()) return false;
+    start(onRefused);
+    return true;
   }
 
   // A refusal is about the values that caused it: it leaves when they change. A form applied on
@@ -266,7 +320,7 @@ export function useDraftForm<T extends object>(options: DraftFormOptions<T>) {
     setJudgedValues(values);
     if (!options.onChange && error) setError('');
   }
-  return { form: managedForm, values, dirty, pending, error, submit, clearDraft };
+  return { form: managedForm, values, dirty, pending, error, submit, submitNow, clearDraft };
 }
 
 function emptySubscribe() {

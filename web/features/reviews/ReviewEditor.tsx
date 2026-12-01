@@ -1,7 +1,16 @@
 import { reviewIsCurrent } from '#src/domain/calendar/base.ts';
 import { reviewEditable } from '#src/domain/calendar/lifecycle.ts';
 import { calendarSchemaVersion } from '#src/domain/calendar/model.ts';
-import { useEffect, useRef, useState, type ReactNode, type SetStateAction } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
+import { equalValues } from '#src/shared/equal.ts';
+import { autosaveDelay } from '../../autosave.ts';
 import { useFormDrafts } from '../../shared/forms/drafts.tsx';
 import { reviews } from '../../shared/convex/reviews.ts';
 import { nativeError } from '../../shared/convex/errors.ts';
@@ -12,6 +21,8 @@ import { scrollIntoView } from '../../scroll.ts';
 import ReviewFormView from './ReviewFormView.tsx';
 import { downloadDocument } from './review-export.tsx';
 import {
+  adoptWithEdits,
+  assumeSaved,
   initialDraft,
   type ReviewSupport,
   type ReviewDraft,
@@ -19,6 +30,44 @@ import {
   type ReviewDocument,
 } from './review-values.ts';
 import { Notice, type NoticeTone } from '../../components/ui/Notice.tsx';
+import { Button } from '../../components/ui/Button.tsx';
+import { confirmAction } from '../../components/confirmation.ts';
+
+/** What the reviewer fills in; `opened` is where it came from, never part of what was typed. */
+const filled = ({
+  entries,
+  conclusion,
+  processNumber,
+  applicableNorm,
+  acknowledgeStale,
+}: ReviewDraft) => ({
+  entries,
+  conclusion,
+  processNumber,
+  applicableNorm,
+  acknowledgeStale,
+});
+
+export type ReviewSaveState = 'saved' | 'saving' | 'scheduled' | 'acknowledge' | 'held' | 'failed';
+
+/**
+ * What the lifecycle actions wait for: a save on its way, a failed one, changes kept while the
+ * parecer was read only or a change elsewhere.
+ */
+export type ReviewWork = '' | 'saving' | 'acknowledge' | 'held' | 'failed' | 'remote';
+
+/** Why `action` must wait for the parecer, or nothing when it need not. */
+export function reviewWorkReason(work: ReviewWork, action: string) {
+  return work === ''
+    ? ''
+    : {
+        saving: `Aguarde o parecer ser salvo antes de ${action}.`,
+        acknowledge: `Confirme a reavaliação, ao fim dos critérios, e aguarde o parecer ser salvo antes de ${action}.`,
+        held: `Altere o parecer ou assuma-o para salvar as alterações guardadas antes de ${action}.`,
+        failed: `Tente salvar o parecer novamente antes de ${action}.`,
+        remote: `O parecer mudou em outra sessão: use “Descartar e usar a versão atual”, acima dos critérios, antes de ${action}.`,
+      }[work];
+}
 
 export default function ReviewEditor({
   opened,
@@ -29,8 +78,8 @@ export default function ReviewEditor({
 }: {
   opened: ReviewSupport;
   userId: string;
-  /** Reports unsaved or saving work, which the lifecycle actions must not skip over. */
-  onWorkChange?: (pending: boolean) => void;
+  /** Reports work not yet saved, which the lifecycle actions must not skip over. */
+  onWorkChange?: (work: ReviewWork) => void;
   /** Reports an outcome; confirmations are the default tone. */
   onMessage: (message: string, tone?: NoticeTone) => void;
   /** What precedes the form, given the criteria assessed in the form so far. */
@@ -47,12 +96,16 @@ export default function ReviewEditor({
   const active = useRef(true);
   const previewRef = useRef<HTMLDivElement>(null);
   const conclusionRef = useRef<HTMLTextAreaElement>(null);
-  const { form, values, submit, pending, error, clearDraft } = useDraftForm({
+  const latestOpened = useRef(opened);
+  useLayoutEffect(() => {
+    latestOpened.current = opened;
+  });
+  const { form, values, submitNow, pending, error, clearDraft } = useDraftForm({
     draftKey: `review:${opened.calendar.id}`,
     defaultValues: { draft: initialDraft(opened) },
     onSubmit: async ({ draft }, { isCurrent }) => {
       const base = draft.opened;
-      await reviews.save(base.calendar.id, {
+      const { revision } = await reviews.save(base.calendar.id, {
         schemaVersion: calendarSchemaVersion,
         entries: draft.entries,
         conclusion: draft.conclusion,
@@ -66,16 +119,66 @@ export default function ReviewEditor({
         acknowledgeStale: draft.acknowledgeStale,
         ...(base.submission ? { submissionId: base.submission.id } : {}),
       });
-      const updated = await reviews.get(base.calendar.id);
-      if (!isCurrent()) return;
-      form.reset({ draft: initialDraft(updated) });
-      setConclusionEditable(false);
-      clearDraft();
-      setPreview(null);
-      onMessage('Parecer salvo.');
+      const updated = await reload(draft, revision);
+      if (isCurrent()) adopt(updated, draft);
+      return { updated, sent: draft };
     },
+    // Left and opened again while saving: this form takes in the parecer the save created, even
+    // with edits since, so it never sees its own save as a change from another session.
+    onSavedElsewhere: ({ updated, sent }) => adopt(updated, sent),
     onError: (message) => onMessage(message, 'danger'),
   });
+  /**
+   * The parecer a save created. The live query usually shows it already, since a save returns only
+   * after the queries reflect it: reading it back is then needless. The save went through, so a
+   * failed read never becomes a failed save: the next save goes against the revision it returned,
+   * from the live query when it shows it by then, or from what was sent.
+   */
+  async function reload(sent: ReviewDraft, revision: number) {
+    const base = sent.opened;
+    const live = () =>
+      latestOpened.current.calendar.id === base.calendar.id &&
+      latestOpened.current.review?.revision === revision
+        ? latestOpened.current
+        : null;
+    const shown = live();
+    if (shown) return shown;
+    try {
+      return await reviews.get(base.calendar.id);
+    } catch (cause) {
+      const shownSince = live();
+      if (shownSince) return shownSince;
+      const assumed = assumeSaved(base, sent, revision);
+      if (assumed) return assumed;
+      // A first save has no parecer to start from: one more read, or the failure is told.
+      try {
+        return await reviews.get(base.calendar.id);
+      } catch {
+        throw new Error(
+          `O parecer foi salvo (rev. ${revision}), mas não pôde ser lido de volta: ${nativeError(cause).message} Recarregue a página antes de continuar.`,
+        );
+      }
+    }
+  }
+  /**
+   * Takes in the parecer a save created. A save keeps the round, so the filtered list holds still,
+   * and keeps the reassessment the saved parecer no longer tells. The fields stay open while
+   * saving: what was typed meanwhile goes in the next save, against the revision this one created.
+   * When the calendar, its base or the rules changed meanwhile, the reassessment is confirmed again
+   * before anything else is saved.
+   */
+  function adopt(updated: ReviewSupport, sent: ReviewDraft) {
+    const latest = form.state.values.draft;
+    if (equalValues(filled(latest), filled(sent))) {
+      form.reset({ draft: initialDraft(updated, latest.round, latest.reassessment) });
+      clearDraft();
+    } else form.setFieldValue('draft', (current) => adoptWithEdits(current, updated));
+    if (updated.stale)
+      onMessage(
+        'O calendário, a base institucional ou as regras mudaram enquanto o parecer era salvo. Confira os critérios e confirme a reavaliação, ao fim deles, para continuar salvando.',
+        'warning',
+      );
+  }
   const draft = values.draft;
   const dirty = draft.dirty;
   // Someone else's parecer is read only; a draft in progress stays, for assuming it back.
@@ -83,10 +186,21 @@ export default function ReviewEditor({
     opened.assignee && opened.assignee.id !== userId ? opened.assignee.name : undefined;
   const locked = !reviewEditable(opened.status);
   const readOnly = locked || !!heldBy;
+  const mine = opened.assignee?.id === userId;
+  // Changes kept while the parecer is read only wait, once it is editable again, for a new edit or
+  // for the reviewer to assume it: a colleague releasing it never saves and assumes them.
   useEffect(() => {
-    onWorkChange?.(dirty || pending);
-  }, [dirty, pending, onWorkChange]);
-  useEffect(() => () => onWorkChange?.(false), [onWorkChange]);
+    if (readOnly && dirty && !draft.held)
+      form.setFieldValue('draft', (current) => ({ ...current, held: true }));
+  }, [readOnly, dirty, draft.held, form]);
+  const wasMine = useRef(mine);
+  useEffect(() => {
+    const assumed = mine && !wasMine.current;
+    wasMine.current = mine;
+    if (assumed && !readOnly && form.state.values.draft.held)
+      form.setFieldValue('draft', (current) => ({ ...current, held: false }));
+  }, [mine, readOnly, form]);
+  const held = draft.held && !readOnly;
   const previewRevision = `${draft.opened.submission?.id ?? ''}:${draft.opened.calendar.version}:${draft.opened.baseIdentity ?? draft.opened.catalogueRevision}:${draft.opened.review?.revision || 0}`;
   const preview = previewData?.revision === previewRevision ? previewData.document : null;
   const setPreview = (document: ReviewDocument | null) =>
@@ -116,11 +230,68 @@ export default function ReviewEditor({
     (opened.review?.revision || 0) !== (draft.opened.review?.revision || 0) ||
     // A round opened before a withdrawal or resubmission never writes to the new one.
     opened.submission?.id !== draft.opened.submission?.id;
+  // While its own save runs or is being taken in, the live query may already show the revision it
+  // created before the draft does: that is never a change from another session.
+  const remote = remoteChanged && !pending;
   useEffect(() => {
     if (!remoteChanged || dirty || pending || exporting) return;
-    form.reset({ draft: initialDraft(opened) });
+    form.reset({ draft: initialDraft(opened, draft.round + 1) });
     onMessage('O parecer foi atualizado com as alterações recebidas de outra sessão.');
-  }, [remoteChanged, dirty, pending, exporting, opened, form, onMessage]);
+  }, [remoteChanged, dirty, pending, exporting, opened, form, onMessage, draft.round]);
+  // A reassessment after new rules or a new version is confirmed before anything is saved.
+  const awaitingAcknowledgement = draft.opened.stale && !draft.acknowledgeStale;
+  // Only what the reviewer did is saved by itself: opening a parecer never marks it changed, so
+  // it never assumes it. A refusal waits for the next edit or "Tentar novamente", and a remote
+  // change for the reviewer to discard the draft for the current version. A draft kept while the parecer is read only, held by
+  // someone else or out of review, waits for it to become editable again.
+  const autosave = dirty && !readOnly && !held && !awaitingAcknowledgement;
+  // A draft kept while the parecer is read only waits without asking for a retry it cannot offer.
+  const saveState: ReviewSaveState = pending
+    ? 'saving'
+    : !dirty || readOnly
+      ? 'saved'
+      : error || remote
+        ? 'failed'
+        : held
+          ? 'held'
+          : awaitingAcknowledgement
+            ? 'acknowledge'
+            : 'scheduled';
+  const work: ReviewWork =
+    saveState === 'saving' || saveState === 'scheduled'
+      ? 'saving'
+      : saveState === 'acknowledge' || saveState === 'held'
+        ? saveState
+        : saveState === 'failed'
+          ? remote
+            ? 'remote'
+            : 'failed'
+          : '';
+  useEffect(() => {
+    onWorkChange?.(work);
+  }, [work, onWorkChange]);
+  useEffect(() => () => onWorkChange?.(''), [onWorkChange]);
+  const submitLater = useRef(submitNow);
+  useLayoutEffect(() => {
+    submitLater.current = submitNow;
+  });
+  // A save refused for now, as while an update holds the work or another instance still saves this
+  // draft, is tried again after the same wait, whether refused at once or after it started.
+  useEffect(() => {
+    if (saveState !== 'scheduled') return;
+    let cancelled = false;
+    const later = () => {
+      if (!cancelled) timer = setTimeout(attempt, autosaveDelay);
+    };
+    function attempt() {
+      if (!submitLater.current(later)) later();
+    }
+    let timer = setTimeout(attempt, autosaveDelay);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [saveState, draft]);
   useEffect(() => {
     active.current = true;
     return () => {
@@ -135,7 +306,7 @@ export default function ReviewEditor({
   }, [conclusionEditable]);
 
   function withConclusion(current: ReviewDraft, changes: Partial<ReviewDraft>) {
-    const next = { ...current, ...changes, dirty: true };
+    const next = { ...current, ...changes, dirty: true, held: false };
     return {
       ...next,
       conclusion: updateConclusion(
@@ -170,8 +341,8 @@ export default function ReviewEditor({
   }
   async function exportReview(action: 'preview' | 'copy' | 'html' | 'txt') {
     if (busy || exportBusy.current || protection?.locked) return;
-    if (dirty || !draft.opened.review || remoteChanged) {
-      onMessage('Salve o parecer antes de visualizar, copiar ou baixar.', 'warning');
+    if (work || !draft.opened.review || remoteChanged) {
+      onMessage(reviewWorkReason(work || 'saving', 'visualizar, copiar ou baixar'), 'warning');
       return;
     }
     const operation = protection?.begin();
@@ -217,19 +388,54 @@ export default function ReviewEditor({
       if (active.current) setExporting(false);
     }
   }
+  function discardForCurrent() {
+    void confirmAction({
+      title: 'Descartar as alterações deste parecer?',
+      description:
+        'O parecer passa a mostrar a versão atual, salva depois das alterações recebidas de outra sessão.',
+      consequence:
+        'O que foi preenchido aqui e não foi salvo será perdido. Copie antes as observações que quiser manter.',
+      intent: 'danger',
+      confirmLabel: 'Descartar e usar a versão atual',
+    }).then((confirmed) => {
+      if (!confirmed || !active.current) return;
+      form.reset({
+        draft: initialDraft(latestOpened.current, form.state.values.draft.round + 1),
+      });
+      clearDraft();
+      setPreview(null);
+      onMessage('O parecer mostra a versão atual.');
+    });
+  }
   return (
     <>
-      {remoteChanged && dirty ? (
-        <Notice tone="warning" announce="polite">
-          O calendário, a base institucional ou a revisão mudou em outra sessão. Suas alterações
-          foram preservadas. Salve uma cópia das observações e reabra o parecer para conferir a
-          versão atual.
+      {remote && dirty ? (
+        <Notice
+          tone="warning"
+          announce="polite"
+          id="review-remote-notice"
+          actions={
+            <Button
+              type="button"
+              id="review-discard-remote"
+              variant="secondary"
+              disabled={busy}
+              onClick={discardForCurrent}
+            >
+              Descartar e usar a versão atual
+            </Button>
+          }
+        >
+          O calendário, a base institucional ou o parecer mudou em outra sessão. Suas alterações
+          foram preservadas, mas não serão salvas sobre a versão atual. Copie as observações que
+          quiser manter e use “Descartar e usar a versão atual”.
         </Notice>
       ) : null}
       <ReviewFormView
         summary={renderSummary(draft.entries.filter((entry) => entry.reviewed).length)}
         draft={draft}
         busy={busy}
+        saveState={saveState}
         locked={locked}
         readOnly={readOnly}
         heldBy={heldBy}
@@ -238,7 +444,12 @@ export default function ReviewEditor({
         preview={preview}
         previewRef={previewRef}
         conclusionRef={conclusionRef}
-        submit={submit}
+        // Enter in a field saves at once what the autosave would save, and otherwise does nothing:
+        // nothing is validated, so a reassessment still to confirm waits without a browser balloon.
+        saveNow={() => {
+          if (autosave && !remoteChanged) submitNow();
+        }}
+        retry={saveState === 'failed' && !!error && !remote ? () => submitNow() : undefined}
         conclusionEditable={conclusionEditable}
         onEditConclusion={() => {
           setPreview(null);

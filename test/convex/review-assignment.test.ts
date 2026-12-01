@@ -294,3 +294,68 @@ test('"Meus pareceres" gathers the holder\'s calendars of every situation, in th
   expect(await groups(f.ids.campuses.b)).toEqual([]);
   await expect(f.campus.query(api.reviews.myReviews, {})).rejects.toThrow();
 });
+
+test('rules adopted after the parecer reopen only the criteria they changed', async () => {
+  const f = await fixture();
+  const id = await f.submitted();
+  await saveReview(f.ana, id);
+  const stamp = (rulesetVersion: string | undefined) =>
+    f.client.run(async (ctx) => {
+      const row = await ctx.db
+        .query('reviews')
+        .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
+        .unique();
+      await ctx.db.patch(row!._id, { rulesetVersion });
+    });
+  const opened = async (status: 'em_revisao' | 'revisado' = 'em_revisao') => {
+    const support = await f.ana.query(api.reviews.review, { id });
+    const { page } = await f.ana.query(api.reviews.reviewQueue, { status, paginationOpts });
+    const { reviewed, total, reopened } = page.find((item) => item.id === id)!.review!;
+    return { criteria: support.reopenedCriteria, reviewed, total, reopened };
+  };
+  const current = await opened();
+  expect(current).toMatchObject({ criteria: null, reopened: null });
+  expect(current.reviewed).toBe(current.total);
+
+  // v17 requires the transfer notice again (VIII) and nothing else.
+  await stamp('consup-292-2027-v16');
+  expect(await opened()).toEqual({
+    criteria: ['VIII'],
+    reviewed: current.total - 1,
+    total: current.total,
+    reopened: 1,
+  });
+
+  // Once the parecer can no longer change, the list counts what was saved, as its page shows it.
+  await f.client.run((ctx) => ctx.db.patch(id, { status: 'revisado' }));
+  expect(await opened('revisado')).toMatchObject({
+    reviewed: current.total,
+    total: current.total,
+    reopened: null,
+  });
+  await f.client.run((ctx) => ctx.db.patch(id, { status: 'em_revisao' }));
+
+  // Saved with the reassessment confirmed and the transfer still to assess, the parecer is current
+  // under the new rules and in progress.
+  const transferPending = (criterion: string) =>
+    criterion === 'VIII' ? { status: 'ATENDIDO' as const, reviewed: false } : undefined;
+  await expect(
+    saveReview(f.ana, id, { acknowledgeStale: false, entry: transferPending }),
+  ).rejects.toThrow(/Confirme a reavaliação/);
+  await saveReview(f.ana, id, { acknowledgeStale: true, entry: transferPending });
+  expect(await opened()).toEqual({
+    criteria: null,
+    reviewed: current.total - 1,
+    total: current.total,
+    reopened: null,
+  });
+
+  // A parecer saved without a ruleset version cannot tell what still holds.
+  await stamp(undefined);
+  expect(await opened()).toEqual({
+    criteria: 'all',
+    reviewed: 0,
+    total: current.total,
+    reopened: 'all',
+  });
+});

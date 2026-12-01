@@ -1,4 +1,9 @@
-import type { AssessmentSettings, ActivityPlanItem, CalendarOffer } from '../calendar/model.ts';
+import type {
+  AssessmentSettings,
+  ActivityPlanItem,
+  CalendarOffer,
+  OfferKind,
+} from '../calendar/model.ts';
 import { offerFor } from '../calendar/offers.ts';
 import { DomainError } from '../errors.ts';
 import type { ActivityRule } from '../calendar/activities/rules.ts';
@@ -70,6 +75,42 @@ export function reviewBoundary(
 export const equivalentRulesets = (before: string | undefined, after: string | undefined) =>
   before === after || (before !== undefined && reviewBoundary(before) === reviewBoundary(after));
 
+/** The criteria a version reopens: none for a relaxation or a wording change. */
+const reopenedBy = (change: RulesetChange): 'all' | readonly string[] =>
+  change.effect === 'establishes' ? 'all' : change.effect === 'tightens' ? change.criteria : [];
+
+/**
+ * Review criteria whose saved assessment no longer holds when work done under `before` is opened
+ * under `after`, in the policy's criteria order. It fails closed: a version missing from the
+ * history, a `before` earlier than the policy's `criteriaFingerprintedSince` or later than `after`,
+ * and a tightening that names no criteria reopen them all.
+ */
+export function reopenedCriteria(
+  before: string | undefined,
+  after: string | undefined,
+): 'all' | readonly string[] {
+  if (before === undefined || after === undefined) return 'all';
+  if (equivalentRulesets(before, after)) return [];
+  const policy = policies.find((item) => after.startsWith(item.rulesetPrefix));
+  if (!policy) return 'all';
+  const changes = policy.rulesetChanges;
+  const start = changes.findIndex((change) => change.version === before);
+  const end = changes.findIndex((change) => change.version === after);
+  const tracked = changes.findIndex(
+    (change) => change.version === policy.criteriaFingerprintedSince,
+  );
+  if (start < 0 || end < 0 || start > end || tracked < 0 || start < tracked) return 'all';
+  const reopened = new Set<string>();
+  for (const change of changes.slice(start + 1, end + 1)) {
+    const criteria = reopenedBy(change);
+    if (criteria === 'all' || (change.effect === 'tightens' && !criteria.length)) return 'all';
+    for (const id of criteria) reopened.add(id);
+  }
+  const order = policy.review.criteria.map((criterion) => criterion.id);
+  const position = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+  return [...reopened].sort((a, b) => position(a) - position(b) || a.localeCompare(b));
+}
+
 /** Versions adopted after `before` up to `after`, shown when new rules are adopted. */
 export function rulesetChangesBetween(
   before: string | undefined,
@@ -99,6 +140,22 @@ export function announcedRuleChanges(
 
 export const rulesetVersion = (state: AssessmentSettings) =>
   policyFor(state.year).rulesetVersion(state);
+
+/**
+ * The ruleset version from the year and the offer kinds a calendar row mirrors, for lists that do
+ * not read the content. A version depends only on which kinds of offer the norm covers;
+ * `ruleset-history.test.ts` checks it against `rulesetVersion` over the reference configurations.
+ */
+export const rulesetVersionOfKinds = (year: number, offerKinds: readonly OfferKind[]) =>
+  rulesetVersion({
+    year,
+    offers: offerKinds.map((kind) => ({
+      id: kind,
+      kind,
+      delivery: 'a-conferir',
+      organization: 'anual',
+    })),
+  });
 
 export const applicabilityFor = (
   state: AssessmentSettings,

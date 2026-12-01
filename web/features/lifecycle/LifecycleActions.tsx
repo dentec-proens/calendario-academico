@@ -112,6 +112,7 @@ export default function LifecycleActions({
   menuActions = [],
   primaryActions,
   returnCriteria,
+  returnCriteriaWait,
 }: {
   calendar: LifecycleCalendar;
   role: LifecycleRole;
@@ -135,6 +136,8 @@ export default function LifecycleActions({
   primaryActions?: readonly LifecycleAction[];
   /** The unmet criteria of the saved parecer, to fill the note; only the parecer's page has them. */
   returnCriteria?: readonly ReturnedCriterion[];
+  /** Why the saved parecer gives no criteria yet, such as rules adopted since it was saved. */
+  returnCriteriaWait?: string;
 }) {
   const [form, setForm] = useState<'return' | 'publish' | null>(null);
   const [pending, setPending] = useState(false);
@@ -272,6 +275,7 @@ export default function LifecycleActions({
       {form === 'return' ? (
         <ReturnForm
           criteria={returnCriteria}
+          criteriaWait={returnCriteriaWait}
           pending={pending}
           onCancel={() => setForm(null)}
           onSubmit={(note) => void run(() => perform('return', { note }))}
@@ -291,11 +295,13 @@ export default function LifecycleActions({
 
 function ReturnForm({
   criteria,
+  criteriaWait,
   pending,
   onSubmit,
   onCancel,
 }: {
   criteria?: readonly ReturnedCriterion[];
+  criteriaWait?: string;
   pending: boolean;
   onSubmit: (note: string) => void;
   onCancel: () => void;
@@ -348,7 +354,11 @@ function ReturnForm({
           >
             <Plus aria-hidden="true" size={18} /> Preencher com os critérios não atendidos
           </Button>
-          {criteria.length ? null : (
+          {criteria.length ? null : criteriaWait ? (
+            <Notice tone="warning" id="lifecycle-fill-unavailable">
+              {criteriaWait}
+            </Notice>
+          ) : (
             <p className="help" id="lifecycle-fill-unavailable">
               Nenhum critério está marcado como Não atendido no parecer salvo.
             </p>
