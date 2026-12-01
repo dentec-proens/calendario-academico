@@ -49,7 +49,7 @@ const baseLabels: Record<ActivityBase, string> = {
 
 let declared: Readonly<Record<ActivityBase, ReadonlySet<string>>> | undefined;
 
-/** IDs declared with each repetition base by the policies and the operational catalogue. */
+/** IDs declared with each repetition base by the policies. */
 export function activityIds(base: ActivityBase): ReadonlySet<string> {
   if (!declared) {
     const rules = declaredActivityRules();

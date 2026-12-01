@@ -1,7 +1,7 @@
 {
   "capture": {
     "sourceCommit": "bd9826b",
-    "description": "Documentos de calendarContents e calendarSubmissions de test/fixtures/v4 (43aff30, com os acréscimos da fase 2) convertidos para o formato 5 pelo conversor da migração (src/domain/calendar/migration/convert-v5.ts), com o contentHash dos envios recalculado como a migração fez. As fixtures v4 e o conversor foram removidos na contração; os caminhos citados existem no commit bd9826b. Os casos com source em test/fixtures/offers-oracle-inputs.json vêm desse arquivo, que se chamava offers-v4-oracle-inputs.json até a contração. Tipados só como JSON. Reescritos depois pelas regras 1 a 7 de src/domain/calendar/normalization/convert-format-6.ts, conservando schemaVersion 5, com o contentHash dos envios recalculado; a cópia anterior é contents-format-5.json. Depois, convertidos para o formato 6 pelo conversor da migração (histórico do Git até a contração do formato 6). Formato 7: convertidos pela migração desse formato, retirada na contração; o caso Vínculos em conflito guarda a data com vínculo próprio como data comum. Depois, sem os dados de edital (`notice`) das datas, como fez a migração que os retirou. Depois, com o edital de transferência vinculado como atividade única, sem o ciclo, como fez a migração da v16."
+    "description": "Documentos de calendarContents e calendarSubmissions de test/fixtures/v4 (43aff30, com os acréscimos da fase 2) convertidos para o formato 5 pelo conversor da migração (src/domain/calendar/migration/convert-v5.ts), com o contentHash dos envios recalculado como a migração fez. As fixtures v4 e o conversor foram removidos na contração; os caminhos citados existem no commit bd9826b. Os casos com source em test/fixtures/offers-oracle-inputs.json vêm desse arquivo, que se chamava offers-v4-oracle-inputs.json até a contração. Tipados só como JSON. Reescritos depois pelas regras 1 a 7 de src/domain/calendar/normalization/convert-format-6.ts, conservando schemaVersion 5, com o contentHash dos envios recalculado; a cópia anterior é contents-format-5.json. Depois, convertidos para o formato 6 pelo conversor da migração (histórico do Git até a contração do formato 6). Formato 7: convertidos pela migração desse formato, retirada na contração; o caso Vínculos em conflito guarda a data com vínculo próprio como data comum. Depois, sem os dados de edital (`notice`) das datas, como fez a migração que os retirou. Depois, com o edital de transferência vinculado como atividade única, sem o ciclo, como fez a migração da v16. Depois, sem as duas datas vinculadas a pares que só a lista operacional dos anos sem norma declarava (forms-teaching-plan-annual e legacy-enrolment), com o contentHash do envio recalculado."
   },
   "cases": [
     {
@@ -5629,19 +5629,6 @@
               "offers": ["integrado", "graduacao"]
             },
             {
-              "id": "forms-teaching-plan-annual",
-              "name": "Data sintética forms-teaching-plan-annual",
-              "start": "2027-02-16",
-              "end": "2027-02-16",
-              "effect": "note",
-              "category": "prazo",
-              "activity": {
-                "activityId": "teaching-plan",
-                "term": "annual"
-              },
-              "offers": ["integrado"]
-            },
-            {
               "id": "forms-pit",
               "name": "Data sintética forms-pit",
               "start": "2027-08-02",
@@ -5715,8 +5702,8 @@
       "submissions": []
     },
     {
-      "name": "Vínculo semestral legado em 2027 só anual, com documentos",
-      "source": "src/domain/policies/consup-292-2027/requirements.ts#requirements (linha legada) e convex/documents/model.ts#documentValue",
+      "name": "2027 só anual, com documentos e envio",
+      "source": "src/domain/policies/consup-292-2027/requirements.ts#requirements e convex/documents/model.ts#documentValue",
       "year": 2027,
       "campus": "Campus sintético",
       "content": {
@@ -5864,18 +5851,6 @@
               "end": "2027-05-03",
               "effect": "note",
               "offers": ["integrado"]
-            },
-            {
-              "id": "legacy-enrolment",
-              "name": "Rematrícula sintética — 1º semestre",
-              "start": "2027-07-12",
-              "end": "2027-07-16",
-              "effect": "note",
-              "activity": {
-                "activityId": "enrolment",
-                "semester": "first"
-              },
-              "offers": ["integrado"]
             }
           ]
         },
@@ -5929,7 +5904,7 @@
           },
           "submittedFrom": "rascunho",
           "contentVersion": 1,
-          "contentHash": "232c9c084c94b146a74d83463bcfd94ffc617404a54c3cd997746704b9d913dd",
+          "contentHash": "01dc8ee16be9e65b106da426fcf9afb933b621f808fd4b70d50ad926bb9f0645",
           "state": {
             "schemaVersion": 7,
             "rulesetVersion": "consup-292-2027-v2",
@@ -6072,18 +6047,6 @@
                 "start": "2027-05-03",
                 "end": "2027-05-03",
                 "effect": "note",
-                "offers": ["integrado"]
-              },
-              {
-                "id": "legacy-enrolment",
-                "name": "Rematrícula sintética — 1º semestre",
-                "start": "2027-07-12",
-                "end": "2027-07-16",
-                "effect": "note",
-                "activity": {
-                  "activityId": "enrolment",
-                  "semester": "first"
-                },
                 "offers": ["integrado"]
               }
             ]

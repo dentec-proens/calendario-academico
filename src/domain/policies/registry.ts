@@ -1,7 +1,6 @@
 import type { AssessmentSettings, ActivityPlanItem, CalendarOffer } from '../calendar/model.ts';
 import { offerFor } from '../calendar/offers.ts';
 import { DomainError } from '../errors.ts';
-import { pendingPurgeRules } from '../calendar/activities/pending-purge.ts';
 import type { ActivityRule } from '../calendar/activities/rules.ts';
 import { consup2922027Policy } from './consup-292-2027/index.ts';
 import type { CalendarPolicy, RulesetChange } from './contract.ts';
@@ -35,10 +34,8 @@ export function policyFor(year: number | string | undefined): CalendarPolicy {
  * Every activity a date can be linked to: the declared catalogues of the policies. A link is valid
  * by these declarations, never by the rows a configuration generates.
  */
-export const declaredActivityRules = (): readonly Pick<ActivityRule, 'id' | 'repeat'>[] => [
-  ...policies.flatMap((policy) => policy.catalogue),
-  ...pendingPurgeRules,
-];
+export const declaredActivityRules = (): readonly ActivityRule[] =>
+  policies.flatMap((policy) => policy.catalogue);
 
 /** Most recent configured year, offered by default when creating a calendar. */
 export const defaultCalendarYear = Math.max(...calendarYears);

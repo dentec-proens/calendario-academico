@@ -18622,14 +18622,13 @@
     },
     {
       "name": "Formas adicionais do inventário",
-      "contentHash": "f2ca461e49b7b7615fc4e57e5a31237967aa933123ed1c3d40eca59a0b5d11a8",
+      "contentHash": "2149e86300cf12b6e5abee66fb2837ad242a2c26d1093c96b4f671f170d54a10",
       "submissions": [],
       "baseIdentity": "base-v2:consup-292-2027-v1:ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
       "linksToReview": {
         "forms-stage": "not-generated",
         "forms-results": "not-generated",
-        "forms-council": "not-generated",
-        "forms-teaching-plan-annual": "not-generated"
+        "forms-council": "not-generated"
       },
       "coverage": [
         {
@@ -19376,25 +19375,23 @@
         }
       },
       "proensLayout": {
-        "length": 28711,
-        "sha256": "ce8fd4a8ba44fcbbd454621d664dc24dad566087b4d39050ea06ed193043525f"
+        "length": 28562,
+        "sha256": "683681ac559d4dc01a96e2c51ae55dff3f06ede40d22cf03f70a95f103f8949b"
       }
     },
     {
-      "name": "Vínculo semestral legado em 2027 só anual, com documentos",
-      "contentHash": "232c9c084c94b146a74d83463bcfd94ffc617404a54c3cd997746704b9d913dd",
+      "name": "2027 só anual, com documentos e envio",
+      "contentHash": "01dc8ee16be9e65b106da426fcf9afb933b621f808fd4b70d50ad926bb9f0645",
       "submissions": [
         {
           "sequence": 1,
-          "contentHash": "232c9c084c94b146a74d83463bcfd94ffc617404a54c3cd997746704b9d913dd",
-          "storedContentHash": "232c9c084c94b146a74d83463bcfd94ffc617404a54c3cd997746704b9d913dd",
+          "contentHash": "01dc8ee16be9e65b106da426fcf9afb933b621f808fd4b70d50ad926bb9f0645",
+          "storedContentHash": "01dc8ee16be9e65b106da426fcf9afb933b621f808fd4b70d50ad926bb9f0645",
           "equalToContent": true
         }
       ],
       "baseIdentity": "base-v2:consup-292-2027-v1:5c64be2f395662a4f6fbeb469c84d50a0f65322cd1ccd7a5a0e7b9c51493862f",
-      "linksToReview": {
-        "legacy-enrolment": "not-generated"
-      },
+      "linksToReview": {},
       "coverage": [
         {
           "activity": "stage-1:integrado",
@@ -19997,8 +19994,8 @@
         }
       },
       "proensLayout": {
-        "length": 30264,
-        "sha256": "61c6e00f515037f476602eb847ebca4d4a67134b27ef88401bf40a323b922c2b"
+        "length": 29994,
+        "sha256": "623d0c54ee2b19f50558dec1af6f8e6dbbb664e7953cd80b4e6a96d64e1f4af3"
       }
     }
   ]

@@ -44,9 +44,9 @@ export const released2027: ReleasedActivities = {
 };
 
 /**
- * The global set, the pairs `activityIds()` must read: what makes a saved link readable. It is
- * written out instead of derived from the catalogues, so retiring a pair takes two deliberate
- * edits, here and in the catalogue's list, and a new catalogue or pair is registered in both.
+ * The global set, the pairs `activityIds()` must read: what makes a saved link readable. Today it
+ * equals the 2027 policy; it is written out instead of derived, so a policy of another year adds
+ * its pairs here deliberately, and retiring a pair takes two edits, here and in its catalogue.
  */
 export const releasedGlobal: ReleasedActivities = {
   once: [
@@ -77,17 +77,8 @@ export const releasedGlobal: ReleasedActivities = {
     'withdrawal',
     'component-cancellation',
     'registration',
-    'teaching-plan',
   ],
-  semester: [
-    'pit',
-    'rit',
-    'teaching-plan',
-    'enrolment',
-    'adjustment',
-    'withdrawal',
-    'component-cancellation',
-  ],
+  semester: ['pit', 'rit', 'teaching-plan'],
   stage: ['stage', 'results', 'council', 'pedagogical-meeting'],
 };
 

@@ -55,5 +55,5 @@ Alguns valores antigos continuam válidos no formato atual:
 - O formato 7 converteu em férias escolares só as datas do campus aprovadas uma a uma; outras datas do campus com a categoria `ferias` continuam válidas e impedem o envio até serem corrigidas.
 - Pareceres anteriores aos envios não têm `submissionId` e precisam ser salvos de novo no primeiro envio.
 - Os envios seguem as migrações futuras de formato de `calendarContents`: salvo revogação declarada, a evidência preserva o significado, não os bytes.
-- Em 2027 valem só as atividades declaradas pela política. Os três rascunhos que ainda guardavam vínculos da lista operacional dos anos sem norma são apagados por `purgeOperationalDrafts` (docs/plans/somente-anos-com-norma.md).
+- Em 2027 valem só as atividades declaradas pela política.
 - As entradas do snapshot institucional listam as ofertas que alcançam em `offers`, resolvidas a partir de `modalities` do catálogo quando são copiadas; o snapshot não tem `modalities`.

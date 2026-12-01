@@ -10,7 +10,7 @@ import {
   applyOfferOrganization,
   offerOrganizationDraft,
 } from '../../src/domain/calendar/organization/offers.ts';
-import { cycleLink, definedStage, onceLink, semesterLink } from '../helpers/activity-links.ts';
+import { cycleLink, definedStage, onceLink } from '../helpers/activity-links.ts';
 
 export type PendingLinksFixture = CalendarContent & { year: number; campus: string };
 
@@ -297,49 +297,6 @@ export function stageLinksToReview(): PendingLinksFixture {
       date('council-beyond', definedStage('council', 'subsequente', 'annual', 3), 'subsequente'),
       date('results-generated', definedStage('results', 'subsequente', 'annual', 1), 'subsequente'),
       date('council-generated', definedStage('council', 'subsequente', 'annual', 1), 'subsequente'),
-    ],
-  };
-}
-
-/**
- * Annual 2027 calendar with links that v4 resolved only through the operational catalogue
- * (“Classificação legada”, retired with format 4): the teaching plan by offer cycle
- * (`teaching-plan-0`) and enrolment by reference semester (`enrolment-1`), which the 2027 policy
- * declares with other bases (reference semester and offer cycle). Both stay under review.
- */
-export function legacyOperationalLinks(): PendingLinksFixture {
-  const date = (id: string, activity: ActivityRef, start: string): CalendarEvent => ({
-    id,
-    name: `Data sintética ${id}`,
-    start: day(start),
-    end: day(start),
-    effect: 'note',
-    category: 'prazo',
-    activity,
-    offers: ['integrado'],
-  });
-  return {
-    schemaVersion: 7,
-    rulesetVersion: 'consup-292-2027-v5',
-    year: 2027,
-    campus: 'Campus sintético de vínculos legados',
-    offers: [
-      { ...offer('integrado'), organization: 'anual', stages: { status: 'defined', perTerm: 4 } },
-    ],
-    weekdays: [1, 2, 3, 4, 5],
-    weekConfirmed: true,
-    periods: [
-      {
-        id: 'year',
-        name: 'Ano letivo',
-        start: day('01/02'),
-        end: day('17/12'),
-        association: { status: 'defined', offers: ['integrado'], term: 'annual' },
-      },
-    ],
-    events: [
-      date('legacy-teaching-plan', cycleLink('teaching-plan', 'annual'), '19/02'),
-      date('legacy-enrolment', semesterLink('enrolment', 'first'), '25/01'),
     ],
   };
 }

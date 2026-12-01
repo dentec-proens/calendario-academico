@@ -137,7 +137,7 @@ describe('preview and command', () => {
       ),
       events: stored.events.map((event) =>
         event.id === 'ivaipora-final-1'
-          ? { ...event, activity: cycleLink('teaching-plan', 'first') }
+          ? { ...event, activity: definedStage('results', 'integrado', 'annual', 9) }
           : event,
       ),
     };

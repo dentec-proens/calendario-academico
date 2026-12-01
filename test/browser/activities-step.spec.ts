@@ -11,7 +11,6 @@ import {
   cascavelDraft,
   conflictingLinks,
   ivaiporaDraft,
-  legacyOperationalLinks,
   type PendingLinksFixture,
 } from '../fixtures/pending-links-2027.ts';
 import type {} from '../fixtures/editor-client.ts';
@@ -34,7 +33,6 @@ for (const width of [1440, 390])
   for (const [campus, fixture] of [
     ['Ivaiporã', ivaiporaDraft],
     ['Cascavel', cascavelDraft],
-    ['legacy operational', legacyOperationalLinks],
   ] as const)
     test(`the ${campus} links stay visible to review in both views at ${width}px`, async ({
       page,
@@ -205,8 +203,7 @@ for (const width of [1440, 390])
     await expect(page.locator('#link-review-reason')).toContainText('final:cycle:first');
     await page.locator('#close-event-panel').click();
 
-    // A complete key that names neither a generated activity nor a date to review warns, also
-    // for an operational row v4 kept in 2027 as “Classificação legada” (step 9d: no fallback).
+    // A complete key that names neither a generated activity nor a date to review warns.
     for (const key of ['council:stage:annual:9:integrado', 'enrolment:cycle:first']) {
       await followLink(page, key);
       await expect(page.locator('#activity-link-missing')).toBeVisible();

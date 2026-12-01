@@ -2,7 +2,7 @@ import { type CivilDate } from '../civil-date.ts';
 import type { ActivityGroup, ActivityVariant } from './activities/metadata.ts';
 import type { ActivityRef } from './activities/activity-ref.ts';
 
-/** Shared contracts for calendar dates, generated activities and the operational catalogue. */
+/** Shared contracts for calendar dates and generated activities. */
 import type { AcademicTerm, Organization } from './config.ts';
 export type { AcademicTerm, Organization } from './config.ts';
 export type OfferKind = 'integrado' | 'subsequente' | 'graduacao' | 'posgraduacao';

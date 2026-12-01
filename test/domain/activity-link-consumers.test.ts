@@ -112,11 +112,8 @@ describe('PIT, RIT and teaching plan per reference semester (art. 11, XII)', () 
         ...configuration,
         events,
       };
-      // The legacy operational rows of 2027 (“Classificação legada”) leave in step 9d.
-      const rows = activityPlan(state).filter(
-        (row) =>
-          ['pit', 'rit', 'teaching-plan'].includes(row.activity.activityId) &&
-          row.basis !== 'Classificação legada',
+      const rows = activityPlan(state).filter((row) =>
+        ['pit', 'rit', 'teaching-plan'].includes(row.activity.activityId),
       );
       // The same semester rows whatever the organization: a semester is not an offer cycle.
       expect(rows.map((row) => [row.id, activityKey(row.activity)])).toEqual(
@@ -140,13 +137,6 @@ describe('PIT, RIT and teaching plan per reference semester (art. 11, XII)', () 
           expect(line.warnings).toEqual([]);
         }
       }
-      // A cycle-shaped link of the same activity is not the semester row: it waits for review.
-      const cycle = {
-        ...events[0],
-        id: 'pit-as-cycle',
-        activity: activityRef({ activityId: 'teaching-plan', term: 'first' }),
-      };
-      expect(linksToReview({ ...state, events: [cycle] }).get(cycle.id)).toBe('not-generated');
     },
   );
 });

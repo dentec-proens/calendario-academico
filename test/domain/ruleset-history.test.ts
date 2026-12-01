@@ -60,10 +60,10 @@ test('every bound ruleset has an ordered history ending at the current version',
 
 /**
  * Saved dates link to a declaration (ID and repetition base), and normalization rejects a link no
- * catalogue declares, so released pairs are never retired. They are protected at two levels: per
- * catalogue, so that dropping a pair from one catalogue fails even when another still declares it
- * (the 2027 policy and the operational catalogue repeat some activities by different bases), and
- * in the global set that `activityIds()` reads, which is what keeps a stored link readable.
+ * catalogue declares, so a released pair leaves only with a migration of the stored links. Pairs
+ * are protected at two levels: per catalogue, so that a policy of another year cannot drop a pair
+ * of its own while another still declares it, and in the global set that `activityIds()` reads,
+ * which is what keeps a stored link readable.
  */
 const declaredBy = (rules: readonly { id: string; repeat: ActivityBase }[]): ReleasedActivities => {
   const of = (base: ActivityBase) => [

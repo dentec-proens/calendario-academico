@@ -7,7 +7,6 @@ import {
   type ActivityBase,
   type ActivityRef,
 } from '../../src/domain/calendar/activities/activity-ref.ts';
-import { pendingPurgeRules } from '../../src/domain/calendar/activities/pending-purge.ts';
 import { rules as rules2027 } from '../../src/domain/policies/consup-292-2027/requirements.ts';
 import { DomainError } from '../../src/domain/errors.ts';
 import { activityPlan } from '../../src/domain/calendar/activities/plan.ts';
@@ -29,11 +28,7 @@ const stage = (
 describe('activity IDs by repetition base', () => {
   test('come from the declared rules of the policies', () => {
     const declared = (base: ActivityBase) =>
-      new Set(
-        [...rules2027, ...pendingPurgeRules]
-          .filter((rule) => rule.repeat === base)
-          .map((rule) => rule.id),
-      );
+      new Set(rules2027.filter((rule) => rule.repeat === base).map((rule) => rule.id));
     for (const base of ['once', 'cycle', 'semester', 'stage'] as const)
       expect([...activityIds(base)].sort()).toEqual([...declared(base)].sort());
     expect([...activityIds('stage')].sort()).toEqual([
@@ -100,10 +95,6 @@ describe('activityRef() validates each base', () => {
     expect(() => activityRef({ activityId: 'pit', semester: 'annual' })).toThrow(
       'semestre de referência “annual” desconhecido',
     );
-    const semester = activityRef({ activityId: 'teaching-plan', semester: 'first' });
-    const cycle = activityRef({ activityId: 'teaching-plan', term: 'first' });
-    expect(semester).not.toEqual(cycle);
-    expect(activityKey(semester)).not.toBe(activityKey(cycle));
   });
 
   test.each<[string, unknown]>([
@@ -112,10 +103,7 @@ describe('activityRef() validates each base', () => {
     ['no ID', { term: 'first' }],
     ['a non-string ID', { activityId: 3 }],
     ['an unknown cycle', { activityId: 'final', term: 'third' }],
-    [
-      'both a cycle and a semester',
-      { activityId: 'teaching-plan', term: 'first', semester: 'first' },
-    ],
+    ['both a cycle and a semester', { activityId: 'final', term: 'first', semester: 'first' }],
     ['an extra field', { activityId: 'family-meeting', note: 'x' }],
     [
       'a stage without offer',
@@ -145,7 +133,6 @@ describe('activityKey()', () => {
     { activityId: 'family-meeting' },
     { activityId: 'final', term: 'annual' },
     { activityId: 'final', term: 'first' },
-    { activityId: 'teaching-plan', term: 'first' },
     { activityId: 'teaching-plan', semester: 'first' },
     { activityId: 'pit', semester: 'second' },
     stage('stage', { status: 'defined', term: 'annual', number: 2 }),
@@ -157,11 +144,10 @@ describe('activityKey()', () => {
   ].map((value) => activityRef(value));
 
   test('names the declaration, base and position, with the offer last', () => {
-    expect(refs.slice(0, 7).map(activityKey)).toEqual([
+    expect(refs.slice(0, 6).map(activityKey)).toEqual([
       'family-meeting',
       'final:cycle:annual',
       'final:cycle:first',
-      'teaching-plan:cycle:first',
       'teaching-plan:semester:first',
       'pit:semester:second',
       'stage:stage:annual:2:integrado',

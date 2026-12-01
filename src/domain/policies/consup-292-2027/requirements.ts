@@ -427,9 +427,9 @@ export const rules: ActivityRule[] = [
   ]),
 ];
 /**
- * Rows of the 2027 policy, only from its own declarations. A link to an ID the policy does not
- * generate (as the operational `teaching-plan-0`) has no row here: it is not rebound to the
- * operational catalogue and stays under “Vínculo a conferir” until corrected.
+ * Rows of the 2027 policy, only from its own declarations. A declared link the configuration does
+ * not generate (as a stage beyond the count of its offer) has no row here: it is never rebound and
+ * stays under “Vínculo a conferir” until corrected.
  */
 export function requirements(state: AssessmentSettings): ActivityPlanItem[] {
   return expandRules(rules, state).map(({ row }) => ({
