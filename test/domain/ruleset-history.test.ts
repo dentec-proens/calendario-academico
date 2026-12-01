@@ -174,6 +174,7 @@ const currentFingerprints: Record<string, string> = {
   'consup-292-2027-v14': '67f31c7b9d9bf7bc8149bb13d931c23b5f7cebe4bac10a244a5b54661c677a3f',
   'consup-292-2027-v15': '66f3c7839bedf0a6cf4616cfed58a372a44e9367c3f754e3d5ccda2a62b2f215',
   'consup-292-2027-v16': '4156b39b6ebda1485d10af480392523b0e62981cb980f538ccff64ce832d33a8',
+  'consup-292-2027-v17': '6958aa171bf001ab4c6df346a966b05edefdb2dfeb7d2eb0f22a35263092a8d5',
 };
 
 test('the expanded catalogue of the current version keeps its fingerprint', () => {
@@ -243,6 +244,7 @@ const observanceFingerprints: Record<string, string> = {
   'consup-292-2027-v14': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
   'consup-292-2027-v15': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
   'consup-292-2027-v16': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
+  'consup-292-2027-v17': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
 };
 test('observance permissions are bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {
@@ -274,6 +276,7 @@ const schoolDayFingerprints: Record<string, string> = {
   'consup-292-2027-v14': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
   'consup-292-2027-v15': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
   'consup-292-2027-v16': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
+  'consup-292-2027-v17': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
 };
 test('school-day classification is bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {
@@ -294,4 +297,7 @@ test('school-day classification is bound to the current ruleset history', () => 
   // Vacations become required activities: v10 binds reviews again.
   expect(reviewBoundary('consup-292-2027-v10')).toBe('consup-292-2027-v10');
   expect(equivalentRulesets('consup-292-2027-v9', 'consup-292-2027-v10')).toBe(false);
+  // Art. 11, VIII, requires the transfer notice in every offer: v17 binds reviews again.
+  expect(reviewBoundary('consup-292-2027-v17')).toBe('consup-292-2027-v17');
+  expect(equivalentRulesets('consup-292-2027-v16', 'consup-292-2027-v17')).toBe(false);
 });

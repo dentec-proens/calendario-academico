@@ -7,8 +7,9 @@ import type { CalendarEvent } from '../../src/domain/calendar/model.ts';
 import { calendarOffersFixture } from '../fixtures/calendar-offers.ts';
 
 /**
- * Art. 11, VIII: the transfer notice is a date like any other, once per calendar, recorded for the
- * offers it reaches. It may be dated in the year before the calendar, as a reference.
+ * Art. 11, VIII: the transfer notice is required in every offer. It is a date like any other, once
+ * per calendar, recorded for the offers it reaches, and may be dated in the year before the calendar,
+ * as a reference. Whether it comes before the academic period is left to the reviewer.
  */
 const notice = (date: string, offers: string[] = ['integrado']): CalendarEvent => ({
   id: 'transfer-notice',
@@ -43,4 +44,16 @@ test('a notice may be dated in the year before the calendar, as a reference', ()
   const state = withNotice(event);
   expect(() => validateActivityRecord(state, event)).not.toThrow();
   expect(row(state, 'integrado')).toMatchObject({ coverage: 'complete', issues: [] });
+});
+
+test('every covered offer requires the notice, and lacks it until a date reaches the offer', () => {
+  const state = withNotice(notice('2027-01-15', ['integrado']));
+  expect(row(state, 'integrado')).toMatchObject({
+    applicability: 'required',
+    coverage: 'complete',
+  });
+  expect(row(state, 'graduacao-2')).toMatchObject({
+    applicability: 'required',
+    coverage: 'pending',
+  });
 });

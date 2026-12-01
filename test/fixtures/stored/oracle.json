@@ -200,7 +200,7 @@
         {
           "activity": "admission-notice",
           "offerId": "integrado",
-          "applicability": "optional",
+          "applicability": "required",
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["ivaipora-admission-notice-1", "ivaipora-admission-notice-2"],
@@ -210,7 +210,7 @@
         {
           "activity": "admission-notice",
           "offerId": "subsequente",
-          "applicability": "optional",
+          "applicability": "required",
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["ivaipora-admission-notice-1", "ivaipora-admission-notice-2"],
@@ -446,7 +446,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "complete",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -1015,7 +1015,7 @@
         {
           "activity": "admission-notice",
           "offerId": "integrado",
-          "applicability": "optional",
+          "applicability": "required",
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["cascavel-admission-notice-1"],
@@ -1025,7 +1025,7 @@
         {
           "activity": "admission-notice",
           "offerId": "graduacao",
-          "applicability": "optional",
+          "applicability": "required",
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["cascavel-admission-notice-1", "cascavel-admission-notice-2"],
@@ -1261,7 +1261,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "complete",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -1733,7 +1733,7 @@
         {
           "activity": "admission-notice",
           "offerId": "integrado",
-          "applicability": "optional",
+          "applicability": "required",
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["transfer-notice"],
@@ -1743,7 +1743,7 @@
         {
           "activity": "admission-notice",
           "offerId": "subsequente",
-          "applicability": "optional",
+          "applicability": "required",
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["transfer-notice"],
@@ -2069,7 +2069,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "complete",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -3324,7 +3324,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -4617,7 +4617,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -5161,7 +5161,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -5707,7 +5707,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -6303,7 +6303,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -6901,7 +6901,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -7552,7 +7552,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -9151,8 +9151,8 @@
           "problems": true
         },
         "admission-notice": {
-          "status": "unconfigured",
-          "toConfirm": 0,
+          "status": "pending",
+          "toConfirm": 1,
           "diverges": true,
           "problems": true
         },
@@ -13212,7 +13212,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -13784,7 +13784,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -14361,7 +14361,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -14755,7 +14755,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -15000,7 +15000,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -15459,7 +15459,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -19939,7 +19939,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -20236,7 +20236,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -20557,7 +20557,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -21399,7 +21399,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -22489,7 +22489,7 @@
         {
           "activity": "admission-notice",
           "offerId": "integrado",
-          "applicability": "optional",
+          "applicability": "required",
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["forms-notice-published"],
@@ -22499,7 +22499,7 @@
         {
           "activity": "admission-notice",
           "offerId": "graduacao",
-          "applicability": "optional",
+          "applicability": "required",
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["forms-notice-published"],
@@ -22735,7 +22735,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "complete",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -25257,7 +25257,7 @@
           "problems": false
         },
         "admission-notice": {
-          "status": "optional",
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false

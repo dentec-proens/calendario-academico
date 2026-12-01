@@ -146,7 +146,6 @@ export function operationalRules(): ActivityRule[] {
       {
         id: 'admission-notice',
         name: 'Publicação dos editais de transferência interna e externa, reingresso e portadores de diploma',
-        reason: 'Edital opcional por decisão institucional; cadastro permitido.',
         group: 'admission',
       },
     ]),

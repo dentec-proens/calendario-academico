@@ -11,7 +11,7 @@ export const criteria = frozenCriteria([
     title: 'Dias letivos anuais',
     requirement:
       'Cada curso precisa de pelo menos 200 dias letivos no ano, suficientes para cumprir a carga horária do PPC. Conselhos, reuniões, formação, planejamento, encontro de egressos, prazos e marcos não contam como dia letivo.',
-    source: 'Arts. 4º e 5º; decisão de 03/11/2026',
+    source: 'Arts. 4º e 5º',
     item: 'Art. 4º',
     pattern: null,
   },
@@ -64,7 +64,7 @@ export const criteria = frozenCriteria([
     title: 'Férias escolares',
     requirement:
       'Registrar as férias escolares de cada oferta, sem número fixo de períodos. O recesso escolar de julho atende a este item.',
-    source: 'Art. 11, III; decisão de 06/11/2026',
+    source: 'Art. 11, III',
     item: 'Art. 11, III',
     pattern: 'ferias',
   },
@@ -73,7 +73,7 @@ export const criteria = frozenCriteria([
     title: 'Férias docentes',
     requirement:
       'Registrar as férias docentes, únicas para todo o campus, com exatamente 45 dias no ano do calendário. A coincidência com as férias escolares é orientação, e a parcial é válida.',
-    source: 'Art. 11, IV; decisão de 06/11/2026',
+    source: 'Art. 11, IV',
     item: 'Art. 11, IV',
     pattern: 'ferias.*docent|docent.*ferias',
   },
@@ -100,7 +100,7 @@ export const criteria = frozenCriteria([
     title: 'Trancamento e cancelamento',
     requirement:
       'Subsequente e graduação: registrar, em cada ciclo e separadamente, os períodos de trancamento de curso e de cancelamento de matrícula em componente. Opcional no integrado.',
-    source: 'Art. 11, VII; decisão de 04/11/2026',
+    source: 'Art. 11, VII',
     item: 'Art. 11, VII',
     pattern: 'trancamento|cancelamento',
   },
@@ -108,8 +108,8 @@ export const criteria = frozenCriteria([
     id: 'VIII',
     title: 'Editais de transferência e reingresso',
     requirement:
-      'Opcional em todas as ofertas. Se houver edital de transferência interna ou externa, reingresso ou portador de diploma, a publicação deve ser anterior ao início do período letivo de destino.',
-    source: 'Art. 11, VIII; decisão de 04/11/2026',
+      'Obrigatório em todas as ofertas. Registrar a data de publicação dos editais de ingresso por transferência interna e externa, reingresso e portador de diploma, que deve ser anterior ao início do ano letivo a que o edital se refere. A data pode ser anterior ao ano do calendário.',
+    source: 'Art. 11, VIII',
     item: 'Art. 11, VIII',
     pattern: 'transferencia|reingresso|diploma',
   },
@@ -181,7 +181,7 @@ export const criteria = frozenCriteria([
     title: 'Reunião com famílias',
     requirement:
       'Obrigatória no técnico integrado: registrar as datas das reuniões com familiares, responsáveis e comunidade. Opcional nas demais ofertas.',
-    source: 'Art. 11, XVI; decisão de 29/10/2026',
+    source: 'Art. 11, XVI',
     item: 'Art. 11, XVI',
     pattern: 'familia|responsave|comunidade',
   },

@@ -95,6 +95,9 @@ export const consup2922027Policy: CalendarPolicy = {
           text: 'Atas no processo SEI. Os 60 dias de antecedência do Art. 15 não são avaliados.',
         },
       ],
+      VIII: [
+        { text: 'Se a publicação vem antes do início do ano letivo a que o edital se refere.' },
+      ],
       XXVI: [{ text: 'Se o evento é aberto à comunidade.' }],
     },
     excludeFromSearch: (criterionId, event) => criterionId === 'III' && isTeacherVacation(event),

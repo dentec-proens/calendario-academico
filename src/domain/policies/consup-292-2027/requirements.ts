@@ -71,10 +71,6 @@ const campusWeek = {
 const retiredRow = Object.fromEntries(
   modalityIds.map((m) => [m, 'Atividade retirada; a data permanece só nos registros antigos.']),
 );
-/** v8: the transfer notice is optional for every offer; the row stays for the dates it holds. */
-const optionalNotice = Object.fromEntries(
-  modalityIds.map((m) => [m, 'Edital opcional por decisão institucional; cadastro permitido.']),
-);
 const perCycle =
   'Frequência por ciclo de organização da oferta; o inciso não fixa dois semestres para cursos anuais.';
 
@@ -334,14 +330,15 @@ export const rules: ActivityRule[] = [
       category: 'ferias',
       variant: 'vacation',
     },
-    // A date like any other, once per calendar: it may be dated in the year before, as a reference.
+    // Art. 11, VIII, asks for the date in every offer (v17). It is a date like any other, once per
+    // calendar, and may be dated in the year before as a reference; whether it comes before the
+    // start of the academic period is left to the reviewer (v16).
     {
       id: 'admission-notice',
       name: 'Publicação dos editais de transferência interna e externa, reingresso e portadores de diploma',
       basis: 'Art. 11, VIII',
-      decision: 'opcional para todas as ofertas (consup-292-2027-v8)',
+      decision: 'obrigatória em todas as ofertas (consup-292-2027-v17)',
       acceptsPriorReference: true,
-      optionalFor: optionalNotice,
       group: 'admission',
       criterion: 'VIII',
     },

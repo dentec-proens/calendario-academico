@@ -40,8 +40,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     version: 'consup-292-2027-v5',
     date: civilDate('2026-11-03'),
     effect: 'tightens',
-    source:
-      'Art. 5º, parágrafo único, da Resolução 292 e decisão da gestão do sistema em 03/11/2026',
+    source: 'Art. 5º, parágrafo único, da Resolução 292',
     summary:
       'Conselhos, reuniões, formação pedagógica, planejamento coletivo, encontro de egressos, prazos e marcos não constituem dia letivo e não acrescentam dias à contagem; a fase local da OBR pode constituir.',
   },
@@ -84,7 +83,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     date: civilDate('2026-11-06'),
     effect: 'tightens',
     criteria: ['III', 'IV'],
-    source: 'Art. 11, III e IV, da Resolução 292 e decisão da gestão do sistema em 06/11/2026',
+    source: 'Art. 11, III e IV, da Resolução 292',
     summary:
       'Férias escolares e docentes passam a ser atividades exigidas, registradas no passo Férias. As docentes têm exatamente 45 dias no ano do calendário; as escolares pedem só a presença em cada oferta.',
   },
@@ -93,7 +92,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     date: civilDate('2026-11-12'),
     effect: 'relaxes',
     criteria: ['XIII'],
-    source: 'Art. 11, XIII, da Resolução 292 e decisão da gestão do sistema em 12/11/2026',
+    source: 'Art. 11, XIII, da Resolução 292',
     summary:
       'Conselho de classe, coletivo pedagógico e reunião pedagógica passam a ser uma só atividade por etapa, porque cada campus ou curso usa um desses termos; datas vinculadas à reunião pedagógica passam a valer para essa atividade. O inciso XIII não pede uma data por etapa: ela é exigida apenas no técnico integrado e é opcional nas demais ofertas.',
   },
@@ -110,7 +109,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     version: 'consup-292-2027-v13',
     date: civilDate('2026-11-17'),
     effect: 'relaxes',
-    source: 'Arts. 2º e 10 da Resolução 292 e decisão da gestão do sistema em 17/11/2026',
+    source: 'Arts. 2º e 10 da Resolução 292',
     summary:
       'Os editais do Processo Seletivo 2028 são publicados pela Reitoria até 15/06/2027 (Art. 10), prazo que já consta da base institucional (Art. 2º). O campus deixa de registrar essa publicação, e a revisão deixa de ter critério próprio para ela. As datas registradas nos calendários em edição foram removidas; os envios e os calendários fora de edição as conservam.',
   },
@@ -119,8 +118,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     date: civilDate('2026-11-25'),
     effect: 'relaxes',
     criteria: ['II'],
-    source:
-      'Resolução 292 (ajuste do Dia do Professor conforme a organização do campus) e decisão da gestão do sistema em 25/11/2026',
+    source: 'Resolução 292 (ajuste do Dia do Professor conforme a organização do campus)',
     summary:
       'O feriado escolar do Dia do Professor deixa de se limitar à semana de 15/10 e pode ser ajustado de acordo com a organização do campus, como prevê a Resolução 292; as escolhas já feitas continuam válidas.',
   },
@@ -129,7 +127,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     date: civilDate('2026-11-30'),
     effect: 'relaxes',
     criteria: ['VIII'],
-    source: 'Art. 11, VIII, da Resolução 292 e decisão da gestão do sistema em 30/11/2026',
+    source: 'Art. 11, VIII, da Resolução 292',
     summary:
       'A publicação dos editais de transferência, reingresso e portadores de diploma passa a ser uma data como as outras: o campus deixa de informar situação da publicação, ano, período e destino de ingresso, que saem também das datas já registradas. Cada data continua antes do início do período letivo do ciclo a que se vincula, em cada oferta, e pode ser anterior ao ano do calendário. Um edital para o ingresso do ano seguinte vai no calendário daquele ano.',
   },
@@ -138,9 +136,18 @@ export const rulesetChanges: readonly RulesetChange[] = [
     date: civilDate('2026-11-30'),
     effect: 'relaxes',
     criteria: ['VIII'],
-    source: 'Art. 11, VIII, da Resolução 292 e decisão da gestão do sistema em 30/11/2026',
+    source: 'Art. 11, VIII, da Resolução 292',
     summary:
       'A publicação dos editais de transferência, reingresso e portadores de diploma passa a ser uma atividade única do calendário, sem vínculo com ano letivo ou semestre: basta registrar a data, que pode ser anterior ao ano do calendário. Deixa de ser conferido se a data vem antes do início do período letivo. As datas já registradas passam para a atividade única.',
+  },
+  {
+    version: 'consup-292-2027-v17',
+    date: civilDate('2026-12-01'),
+    effect: 'tightens',
+    criteria: ['VIII'],
+    source: 'Art. 11, VIII, da Resolução 292',
+    summary:
+      'A publicação dos editais de transferência, reingresso e portadores de diploma volta a ser exigida em todas as ofertas, como determina o inciso VIII, que não a deixa a critério do campus. Continua uma atividade única, cuja data pode ser anterior ao ano do calendário. O critério volta a dizer que a publicação deve ser anterior ao início do ano letivo a que o edital se refere; isso fica com o avaliador, e o sistema não confere.',
   },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;

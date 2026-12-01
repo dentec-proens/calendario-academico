@@ -95,9 +95,9 @@ test('a transfer notice is one activity of the calendar and may be dated in the 
       ),
     )
     .toMatchObject({ start: '2026-12-01', activity: { activityId: 'admission-notice' } });
-  // Optional since consup-292-2027-v8: the row shows the situation and the recorded date.
+  // Required in every offer (Art. 11, VIII): the row shows the situation and the recorded date.
   const noticeRow = page.locator('[data-activity-row="admission-notice"]');
-  await expect(noticeRow).toContainText('Opcional');
+  await expect(noticeRow).toContainText('Completo');
   await expect(noticeRow).toContainText('1 dez 2026');
   await page.locator('#close-event-panel').click();
   await selectEditorSection(page, 'issues');
