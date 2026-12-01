@@ -148,11 +148,6 @@
   min-width: min(100%, 240px);
 }
 
-.lifecycle-fill {
-  display: grid;
-  justify-items: start;
-  gap: var(--ui-space-2);
-}
 .return-criteria summary {
   min-height: 44px;
   align-content: center;

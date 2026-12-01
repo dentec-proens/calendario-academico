@@ -52,15 +52,9 @@ for (const [name, width, height] of viewports) {
 
     await page.locator('[data-lifecycle-action="return"]').click();
     const note = page.locator('#lifecycle-return-note');
-    await note.fill('Reveja o calendário.');
-    const fill = page.getByRole('button', { name: 'Preencher com os critérios não atendidos' });
-    await fill.click();
     const filled =
-      'Reveja o calendário.\n\nCritérios não atendidos:\n- Atas do CGPC e do Codic\n- Aproveitamento e certificação: Falta o prazo de aproveitamento.';
+      'Critérios não atendidos:\n- Atas do CGPC e do Codic\n- Aproveitamento e certificação: Falta o prazo de aproveitamento.';
     await expect(note).toHaveValue(filled);
-    await fill.click();
-    await expect(note).toHaveValue(filled);
-    await expect(page.locator('#lifecycle-fill-outcome')).toContainText('já estão na nota');
     // The text stays editable before it goes.
     await note.fill(`${filled}\nAté sexta-feira.`);
     await assertNoOverflow(page);
@@ -81,7 +75,6 @@ test('a note that cannot hold every criterion says which ones stayed out', async
   for (const id of ['VI', 'VII', 'VIII']) await assess(page, id, 'NAO_ATENDIDO', 'x'.repeat(1900));
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await page.locator('[data-lifecycle-action="return"]').click();
-  await page.getByRole('button', { name: 'Preencher com os critérios não atendidos' }).click();
   const value = await page.locator('#lifecycle-return-note').inputValue();
   expect(value.length).toBeLessThanOrEqual(4000);
   expect(value).toContain('Trancamento e cancelamento');
@@ -90,15 +83,13 @@ test('a note that cannot hold every criterion says which ones stayed out', async
   );
 });
 
-test('with nothing unmet in the saved parecer the fill says why it is unavailable', async ({
+test('with nothing unmet in the saved parecer the note opens empty and says why', async ({
   page,
   fixtureServer,
 }) => {
   await openReview(page, new URL(await fixtureServer('review')).origin);
   await page.locator('[data-lifecycle-action="return"]').click();
-  const fill = page.getByRole('button', { name: 'Preencher com os critérios não atendidos' });
-  await expect(fill).toBeDisabled();
-  await expect(fill).toHaveAttribute('aria-describedby', 'lifecycle-fill-unavailable');
+  await expect(page.locator('#lifecycle-return-note')).toHaveValue('');
   await expect(page.locator('#lifecycle-fill-unavailable')).toContainText('Nenhum critério');
 });
 

@@ -5,7 +5,6 @@ import {
   ArchiveRestore,
   CheckCheck,
   Ellipsis,
-  Plus,
   RotateCcw,
   Send,
   Stamp,
@@ -21,7 +20,7 @@ import {
   type LifecycleRole,
 } from '#src/domain/calendar/lifecycle.ts';
 import { modalityLabels } from '#src/domain/calendar/modalities.ts';
-import { fillReturnNote, type ReturnedCriterion } from '#src/domain/reviews/returned-criteria.ts';
+import { initialReturnNote, type ReturnedCriterion } from '#src/domain/reviews/returned-criteria.ts';
 import type { Id } from '../../../convex/_generated/dataModel.js';
 import { ActionMenu, ActionMenuItem } from '../../components/ui/ActionMenu.tsx';
 import { Button } from '../../components/ui/Button.tsx';
@@ -306,19 +305,10 @@ function ReturnForm({
   onSubmit: (note: string) => void;
   onCancel: () => void;
 }) {
-  const [note, setNote] = useState('');
-  const [fillOutcome, setFillOutcome] = useState('');
-  function fill(available: readonly ReturnedCriterion[]) {
-    const { note: filled, added, left } = fillReturnNote(note, available, maximumNoteLength);
-    setNote(filled);
-    setFillOutcome(
-      left.length
-        ? `A nota tem limite de ${maximumNoteLength.toLocaleString('pt-BR')} caracteres: ${added ? 'entrou parte dos critérios' : 'nenhum critério coube'}. Ficaram de fora ${left.join(', ')}, que o campus vê na lista mesmo assim.`
-        : added
-          ? ''
-          : 'Os critérios não atendidos já estão na nota.',
-    );
-  }
+  // The note opens with the unmet criteria already in it; the reviewer edits or removes them.
+  const [initial] = useState(() => initialReturnNote(criteria ?? [], maximumNoteLength));
+  const [note, setNote] = useState(initial.note);
+  const left = initial.left;
   return (
     <form
       className="lifecycle-form"
@@ -337,37 +327,23 @@ function ReturnForm({
         maxLength={maximumNoteLength}
         value={note}
         disabled={pending}
-        onValueChange={(value) => {
-          setNote(value);
-          setFillOutcome('');
-        }}
+        onValueChange={setNote}
       />
-      {criteria ? (
-        <div className="lifecycle-fill">
-          <Button
-            type="button"
-            variant="secondary"
-            id="lifecycle-fill-note"
-            disabled={pending || !criteria.length}
-            aria-describedby={criteria.length ? undefined : 'lifecycle-fill-unavailable'}
-            onClick={() => fill(criteria)}
-          >
-            <Plus aria-hidden="true" size={18} /> Preencher com os critérios não atendidos
-          </Button>
-          {criteria.length ? null : criteriaWait ? (
-            <Notice tone="warning" id="lifecycle-fill-unavailable">
-              {criteriaWait}
-            </Notice>
-          ) : (
-            <p className="help" id="lifecycle-fill-unavailable">
-              Nenhum critério está marcado como Não atendido no parecer salvo.
-            </p>
-          )}
-          {/* Always mounted: a status inserted along with its text may go unread. */}
-          <div id="lifecycle-fill-outcome" role="status">
-            {fillOutcome ? <Notice tone="warning">{fillOutcome}</Notice> : null}
-          </div>
-        </div>
+      {criteria && !criteria.length ? (
+        criteriaWait ? (
+          <Notice tone="warning" id="lifecycle-fill-unavailable">
+            {criteriaWait}
+          </Notice>
+        ) : (
+          <p className="help" id="lifecycle-fill-unavailable">
+            Nenhum critério está marcado como Não atendido no parecer salvo.
+          </p>
+        )
+      ) : null}
+      {left.length ? (
+        <Notice tone="warning" id="lifecycle-fill-outcome">
+          {`A nota tem limite de ${maximumNoteLength.toLocaleString('pt-BR')} caracteres: ${initial.added ? 'entrou parte dos critérios' : 'nenhum critério coube'}. Ficaram de fora ${left.join(', ')}, que o campus vê na lista mesmo assim.`}
+        </Notice>
       ) : null}
       <FormButtons pending={pending} label="Devolver ao campus" onCancel={onCancel} />
     </form>

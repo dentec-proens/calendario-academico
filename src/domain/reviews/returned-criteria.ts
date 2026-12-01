@@ -42,24 +42,16 @@ const noteLine = ({ title, note }: ReturnedCriterion) =>
 const heading = 'Critérios não atendidos:';
 
 /**
- * Adds the criteria to the note being written, never replacing it: what was typed stays first and a
- * criterion already in the note is not repeated. Only whole criteria go in, so a note at its limit
- * never ends in a cut-off observation; `left` names the ones that did not fit.
+ * The note a return opens with: the unmet criteria with their observations, for the reviewer to
+ * edit before sending. Only whole criteria go in, so a note at its limit never ends in a cut-off
+ * observation; `left` names the ones that did not fit.
  */
-export function fillReturnNote(
-  current: string,
-  criteria: readonly ReturnedCriterion[],
-  maximumLength: number,
-) {
-  const missing = criteria.filter((criterion) => !current.includes(noteLine(criterion)));
-  let note = current;
+export function initialReturnNote(criteria: readonly ReturnedCriterion[], maximumLength: number) {
+  let note = '';
   const left: string[] = [];
   let added = 0;
-  for (const criterion of missing) {
-    const start = !added
-      ? `${current.trimEnd()}${current.trim() ? '\n\n' : ''}${current.includes(heading) ? '' : `${heading}\n`}`
-      : `${note}\n`;
-    const next = `${start}${noteLine(criterion)}`;
+  for (const criterion of criteria) {
+    const next = `${note || heading}\n${noteLine(criterion)}`;
     if (next.length > maximumLength) {
       left.push(criterion.title);
       continue;
