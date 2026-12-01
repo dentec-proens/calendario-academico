@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { environments } from '../config/environments.ts';
+import { calendarYears, defaultCalendarYear } from '../src/domain/policies/registry.ts';
 import { readDevEnvironment, root } from './environment.ts';
 
 type Variables = Record<string, string | undefined>;
@@ -84,8 +85,7 @@ export function validateE2EEnvironment(values: Variables, development?: Variable
       email !== `e2e-${values.DENTEC_NATIVE_TEST_RUN_ID}@ifpr.edu.br` ||
       !values.DENTEC_NATIVE_TEST_CAMPUS_ID ||
       !/^\d{4}$/.test(values.DENTEC_NATIVE_TEST_YEAR ?? '') ||
-      Number(values.DENTEC_NATIVE_TEST_YEAR) < 7000 ||
-      Number(values.DENTEC_NATIVE_TEST_YEAR) > 8999
+      !calendarYears.includes(Number(values.DENTEC_NATIVE_TEST_YEAR))
     )
       throw Error(
         'O E2E de desenvolvimento exige conta, campus e ano próprios preparados por e2e:setup.',
@@ -97,7 +97,7 @@ export function validateE2EEnvironment(values: Variables, development?: Variable
     password,
     mode: selectedDev ? ('development' as const) : ('disposable' as const),
     campusId: values.DENTEC_NATIVE_TEST_CAMPUS_ID,
-    year: Number(values.DENTEC_NATIVE_TEST_YEAR ?? '2097'),
+    year: Number(values.DENTEC_NATIVE_TEST_YEAR ?? defaultCalendarYear),
     runId: values.DENTEC_NATIVE_TEST_RUN_ID,
     backendUrl: values.DENTEC_NATIVE_BACKEND_URL,
   };

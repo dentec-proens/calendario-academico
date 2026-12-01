@@ -3,6 +3,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { ConvexHttpClient } from 'convex/browser';
+import type { Id } from '../../convex/_generated/dataModel.js';
+import { api } from '../../convex/_generated/api.js';
+import { submittableState } from '../helpers/required-vacations.ts';
+import { calendarRecordDates } from '../../web/shared/convex/calendar-dates.ts';
 import { expect, test } from '../browser/test.ts';
 import { editorUrl, parseEditorPath, portalPaths } from '../../src/app/routes.ts';
 import { configuredE2ETarget } from '../../scripts/e2e-environment.ts';
@@ -12,6 +17,34 @@ test.use({ channel: 'chromium' });
 
 function browserEnvironment() {
   return configuredE2ETarget(process.env);
+}
+
+/**
+ * Completes the draft through the backend, as another session of the same account would: the
+ * submission refuses any pendency, and filling the whole calendar is not this suite's subject. The
+ * open editor adopts the newer version at rest.
+ */
+async function completeForSubmission(page: Page, backendUrl: string, id: Id<'calendars'>) {
+  await expect(page.locator('#autosave-status')).toHaveAttribute('data-state', /^(idle|saved)$/);
+  const token = await page.evaluate(
+    () => Object.entries(localStorage).find(([key]) => key.startsWith('__convexAuthJWT'))?.[1],
+  );
+  assert(token, 'the signed-in page keeps its Convex Auth token');
+  const client = new ConvexHttpClient(backendUrl);
+  client.setAuth(token);
+  const record = calendarRecordDates(await client.query(api.calendars.calendar, { id }));
+  await client.mutation(api.calendars.saveCalendar, {
+    id,
+    body: {
+      version: record.version,
+      catalogueRevision: record.currentCatalogueRevision,
+      state: submittableState(record.state, record.year, record.institutionalSnapshot),
+    },
+  });
+  await expect(page.locator('[data-view]:not([data-view="issues"]) .editor-step-note')).toHaveCount(
+    0,
+  );
+  await expect(page.locator('[data-lifecycle-action="submit"]')).toBeEnabled();
 }
 
 async function login(page: Page, base: string, email: string, password: string) {
@@ -142,7 +175,8 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   cleanup,
 }) => {
   test.setTimeout(150_000);
-  const { base, email, password, year, campusId } = browserEnvironment();
+  const { base, email, password, year, campusId, backendUrl } = browserEnvironment();
+  assert(backendUrl, 'the full flow saves through the configured backend');
   const directory = await mkdtemp(join(tmpdir(), 'dentec-native-full-'));
   cleanup(() => rm(directory, { recursive: true, force: true }));
   page.setDefaultTimeout(25_000);
@@ -266,7 +300,8 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   } finally {
     await pdfTask.destroy();
   }
-  // Drafts never reach the review queue: the campus submits first, confirming the open issues.
+  // Drafts never reach the review queue: the campus submits first, with no pendency left.
+  await completeForSubmission(page, backendUrl, calendarId as Id<'calendars'>);
   await page.locator('[data-lifecycle-action="submit"]').click();
   await page.locator('.confirmation-dialog__confirm').click();
   await expect(page.locator('[data-lifecycle-action="withdraw"]')).toBeVisible();

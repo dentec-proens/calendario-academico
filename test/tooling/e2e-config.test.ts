@@ -79,7 +79,7 @@ const scoped = {
   DENTEC_NATIVE_DEPLOYMENT: development.CONVEX_DEPLOYMENT,
   DENTEC_NATIVE_TEST_RUN_ID: 'aabbccddeeff',
   DENTEC_NATIVE_TEST_CAMPUS_ID: 'synthetic-campus',
-  DENTEC_NATIVE_TEST_YEAR: '7097',
+  DENTEC_NATIVE_TEST_YEAR: '2027',
   DENTEC_NATIVE_TEST_EMAIL: 'e2e-aabbccddeeff@ifpr.edu.br',
   DENTEC_NATIVE_TEST_PASSWORD: 'SyntheticDevelopment!',
 };
@@ -95,7 +95,7 @@ test('development E2E requires the verified local frontend, deployment and dedic
     { DENTEC_NATIVE_TEST_EMAIL: 'existing@ifpr.edu.br' },
     { DENTEC_NATIVE_TEST_RUN_ID: '' },
     { DENTEC_NATIVE_TEST_CAMPUS_ID: '' },
-    { DENTEC_NATIVE_TEST_YEAR: '2027' },
+    { DENTEC_NATIVE_TEST_YEAR: '2026' },
     { DENTEC_DISPOSABLE_E2E: '1' },
   ])
     expect(() => validateE2EEnvironment({ ...scoped, ...change }, development)).toThrow();
