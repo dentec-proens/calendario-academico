@@ -10,7 +10,6 @@ import {
   type OfferStages,
 } from '../model.ts';
 import { activityRef } from '../activities/activity-ref.ts';
-import { withoutRuleInName } from '../activities/rule-names.ts';
 import { DomainError } from '../../errors.ts';
 
 export const invalidCalendar = (message: string, status: 400 | 409 = 400): never => {
@@ -100,8 +99,7 @@ const period = (value: unknown): CalendarPeriod => {
 const activity = (value: unknown): CalendarEvent => {
   const row = calendarObject(value);
   if ('modalities' in row) return fail('Formato de atividade incompatível.');
-  // Until the contraction: an editor opened before v18 still sends the old names.
-  return withoutRuleInName({
+  return {
     id: text(row.id),
     name: text(row.name),
     start: date(row.start),
@@ -118,7 +116,7 @@ const activity = (value: unknown): CalendarEvent => {
     deadlineExtensionCause: optional(row.deadlineExtensionCause, (value) =>
       choice(value, ['municipal-holiday', 'municipal-recess'], 'Causa de prorrogação inválida.'),
     ),
-  });
+  };
 };
 /** The boundary never infers offer identity or organization from a legacy summary. */
 export function readCalendarOfferInput(
