@@ -147,7 +147,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     criteria: ['VIII'],
     source: 'Art. 11, VIII, da Resolução 292',
     summary:
-      'A publicação dos editais de transferência, reingresso e portadores de diploma volta a ser exigida em todas as ofertas, como determina o inciso VIII, que não a deixa a critério do campus. Continua uma atividade única, cuja data pode ser anterior ao ano do calendário. O critério volta a dizer que a publicação deve ser anterior ao início do ano letivo a que o edital se refere; isso fica com o avaliador, e o sistema não confere.',
+      'A publicação dos editais de transferência, reingresso e portadores de diploma volta a ser exigida em todas as ofertas, como determina o inciso VIII, que não a deixa a critério do campus. Continua uma atividade única, cuja data pode ser anterior ao ano do calendário. O critério volta a dizer que a publicação deve ser anterior ao início do ano letivo a que o edital se refere e que a periodicidade mínima é anual nos cursos anuais e semestral nos semestrais; as duas coisas ficam com o avaliador, e o sistema não as confere.',
   },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;

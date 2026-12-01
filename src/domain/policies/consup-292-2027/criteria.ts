@@ -108,7 +108,7 @@ export const criteria = frozenCriteria([
     id: 'VIII',
     title: 'Editais de transferência e reingresso',
     requirement:
-      'Obrigatório em todas as ofertas. Registrar a data de publicação dos editais de ingresso por transferência interna e externa, reingresso e portador de diploma, que deve ser anterior ao início do ano letivo a que o edital se refere. A data pode ser anterior ao ano do calendário.',
+      'Obrigatório em todas as ofertas. Registrar a data de publicação dos editais de ingresso por transferência interna e externa, reingresso e portador de diploma, com periodicidade mínima anual nos cursos anuais e semestral nos semestrais. A publicação deve ser anterior ao início do ano letivo a que o edital se refere, e a data pode ser anterior ao ano do calendário.',
     source: 'Art. 11, VIII',
     item: 'Art. 11, VIII',
     pattern: 'transferencia|reingresso|diploma',

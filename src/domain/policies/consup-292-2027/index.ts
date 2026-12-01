@@ -95,6 +95,9 @@ export const consup2922027Policy: CalendarPolicy = {
       ],
       VIII: [
         { text: 'Se a publicação vem antes do início do ano letivo a que o edital se refere.' },
+        {
+          text: 'Se a periodicidade é ao menos anual nos cursos anuais e semestral nos semestrais.',
+        },
       ],
       XXVI: [{ text: 'Se o evento é aberto à comunidade.' }],
     },
