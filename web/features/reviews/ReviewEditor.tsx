@@ -62,7 +62,7 @@ export function reviewWorkReason(work: ReviewWork, action: string) {
     ? ''
     : {
         saving: `Aguarde o parecer ser salvo antes de ${action}.`,
-        acknowledge: `Confirme a reavaliação, ao fim dos critérios, e aguarde o parecer ser salvo antes de ${action}.`,
+        acknowledge: `Marque a caixa de reavaliação, abaixo da conclusão, e aguarde o parecer ser salvo antes de ${action}.`,
         held: `Altere o parecer ou assuma-o para salvar as alterações guardadas antes de ${action}.`,
         failed: `Tente salvar o parecer novamente antes de ${action}.`,
         remote: `O parecer mudou em outra sessão: use “Descartar e usar a versão atual”, acima dos critérios, antes de ${action}.`,
@@ -175,7 +175,7 @@ export default function ReviewEditor({
     } else form.setFieldValue('draft', (current) => adoptWithEdits(current, updated));
     if (updated.stale)
       onMessage(
-        'O calendário, a base institucional ou as regras mudaram enquanto o parecer era salvo. Confira os critérios e confirme a reavaliação, ao fim deles, para continuar salvando.',
+        'O calendário, a base institucional ou as regras mudaram enquanto o parecer era salvo. Confira os critérios e marque a caixa de reavaliação, abaixo da conclusão, para continuar salvando.',
         'warning',
       );
   }

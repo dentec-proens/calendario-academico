@@ -333,7 +333,7 @@ export default function ReviewFormView({
                     saving: 'Salvando…',
                     scheduled: 'Alterações ainda não salvas.',
                     acknowledge:
-                      'Confirme a reavaliação, ao fim dos critérios, para salvar as alterações.',
+                      'Alterações ainda não salvas: para salvar, marque a caixa de reavaliação, abaixo da conclusão.',
                     held: opened.assignee
                       ? 'Alterações guardadas e ainda não salvas: altere o parecer para salvá-las.'
                       : 'Alterações guardadas e ainda não salvas: assuma o parecer ou altere-o para salvá-las.',

@@ -175,7 +175,7 @@ export function staleReason(opened: ReviewSupport) {
   return [
     `Revisão desatualizada: ${rules}`,
     calendarChanged(opened) ? `Além disso, ${calendar}` : '',
-    editable ? 'Reavalie e confirme a reavaliação ao fim dos critérios.' : '',
+    editable ? 'Reavalie e marque a caixa de reavaliação, abaixo da conclusão.' : '',
   ]
     .filter(Boolean)
     .join(' ');

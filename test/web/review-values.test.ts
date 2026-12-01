@@ -79,7 +79,7 @@ test('tightened rules reopen only their criteria, keeping the others and the con
   expect(draft.conclusion).not.toBe('Inicial');
   expect(draft.dirty).toBe(false);
   expect(staleReason(support)).toBe(
-    'Revisão desatualizada: as regras mudaram depois do último registro (v17): o critério “Critério c” voltou a “A avaliar”, e os demais foram mantidos. A avaliação anterior aparece no critério como referência. Reavalie e confirme a reavaliação ao fim dos critérios.',
+    'Revisão desatualizada: as regras mudaram depois do último registro (v17): o critério “Critério c” voltou a “A avaliar”, e os demais foram mantidos. A avaliação anterior aparece no critério como referência. Reavalie e marque a caixa de reavaliação, abaixo da conclusão.',
   );
   expect(acknowledgementLabel(support)).toBe(
     'Reavaliei pelas novas regras o critério “Critério c” e confirmo os demais.',

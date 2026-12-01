@@ -85,7 +85,7 @@ test('tightened rules reopen only their criteria, keep the others and save after
   const total = await page.locator('#review-items > li').count();
   await expect(page.locator('#review-progress')).toHaveText(`${total - 1} de ${total}`);
   await expect(page.locator('#review-stale-notice')).toHaveText(
-    'Revisão desatualizada: as regras mudaram depois do último registro (v17): o critério “Editais de transferência e reingresso” voltou a “A avaliar”, e os demais foram mantidos. A avaliação anterior aparece no critério como referência. Reavalie e confirme a reavaliação ao fim dos critérios.',
+    'Revisão desatualizada: as regras mudaram depois do último registro (v17): o critério “Editais de transferência e reingresso” voltou a “A avaliar”, e os demais foram mantidos. A avaliação anterior aparece no critério como referência. Reavalie e marque a caixa de reavaliação, abaixo da conclusão.',
   );
   await expect(page.locator('#review-stale-label')).toHaveText(
     'Reavaliei pelas novas regras o critério “Editais de transferência e reingresso” e confirmo os demais.',
@@ -103,7 +103,7 @@ test('tightened rules reopen only their criteria, keep the others and save after
   await holdTimers(page);
   await transfer.locator('[data-choice="NAO_ATENDIDO"]').click();
   await expect(page.locator('.review-save-status')).toHaveText(
-    'Confirme a reavaliação, ao fim dos critérios, para salvar as alterações.',
+    'Alterações ainda não salvas: para salvar, marque a caixa de reavaliação, abaixo da conclusão.',
   );
   // Several autosave waits go by without a save.
   await page.clock.runFor(2000);
@@ -625,7 +625,7 @@ test('a calendar changed while saving asks for the confirmation again before the
   );
   await expect(page.locator('#review-stale')).not.toBeChecked();
   await expect(page.locator('.review-save-status')).toHaveText(
-    'Confirme a reavaliação, ao fim dos critérios, para salvar as alterações.',
+    'Alterações ainda não salvas: para salvar, marque a caixa de reavaliação, abaixo da conclusão.',
   );
   await page.clock.runFor(3000);
   expect(await saves(page)).toBe(1);
@@ -670,7 +670,7 @@ test('after new rules, nothing saves by itself until the reassessment is confirm
   await holdTimers(page);
   await page.locator('#review-items > li').first().locator('[data-choice="ATENDIDO"]').click();
   await expect(page.locator('.review-save-status')).toHaveText(
-    'Confirme a reavaliação, ao fim dos critérios, para salvar as alterações.',
+    'Alterações ainda não salvas: para salvar, marque a caixa de reavaliação, abaixo da conclusão.',
   );
   // Several autosave waits go by without a save.
   await page.clock.runFor(2000);
