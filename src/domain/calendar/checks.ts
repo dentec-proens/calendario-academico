@@ -61,8 +61,8 @@ export const checks = {
   'periods-missing': { label: 'Períodos letivos', resolver: 'campus' },
   'period-count': { label: 'Períodos letivos da oferta', resolver: 'campus' },
   'teaching-days': { label: 'Mínimo de dias letivos', resolver: 'campus' },
-  // No minimum to verify: a year without a configured norm, or an offer outside the norm.
-  'teaching-days-unverifiable': { label: 'Mínimo de dias sem norma', resolver: 'none' },
+  // No minimum to verify: an offer outside the norm.
+  'teaching-days-unverifiable': { label: 'Mínimo de dias fora da norma', resolver: 'none' },
   conflicts: { label: 'Conflitos na contagem', resolver: 'campus' },
   'inclusion-outside-periods': { label: 'Dias letivos fora dos períodos', resolver: 'campus' },
   'system-error': { label: 'Erro do sistema na conferência', resolver: 'base' },

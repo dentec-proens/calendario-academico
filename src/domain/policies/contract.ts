@@ -1,15 +1,13 @@
 import { type CivilDate } from '../civil-date.ts';
 import type { ActivityPlanItem, AssessmentSettings, CalendarOffer } from '../calendar/model.ts';
 import type { ActivityRule } from '../calendar/activities/rules.ts';
-import type { ReviewCriterion, ReviewSource } from '../reviews/parecer-items.ts';
+import type { ReviewCriterion, ReviewSource } from '../reviews/criterion.ts';
 
 export type Applicability = 'required' | 'optional' | 'unconfigured';
 
 /** What the system does not check about a criterion, shown to the reviewer. */
 export interface ReviewNote {
   text: string;
-  /** Shown only when every offer of the calendar is of these kinds. */
-  whenAllOffers?: readonly CalendarOffer['kind'][];
 }
 
 /**
@@ -65,27 +63,25 @@ export interface ObservanceRule {
 
 export interface CalendarPolicy {
   observances: readonly ObservanceRule[];
-  /** Civil year governed by the policy; absent only in the unconfigured fallback. */
-  year?: number;
-  /** False for the fallback, which keeps links but never asserts compliance. */
-  configured: boolean;
+  /** Civil year governed by the policy: a calendar exists only for a year with a policy. */
+  year: number;
   /**
-   * Prefix of persisted ruleset versions bound to this policy. When present, the base identity
-   * and human reviews are tied to the exact ruleset version, so a rules change needs a new review.
+   * Prefix of persisted ruleset versions bound to this policy. The base identity and human reviews
+   * are tied to the exact ruleset version, so a rules change needs a new review.
    */
-  rulesetPrefix?: string;
+  rulesetPrefix: string;
   /**
-   * Ordered history of the bound ruleset, required with `rulesetPrefix`. The last entry is the
-   * current version; versions after the latest `establishes`/`tightens` one are equivalent.
+   * Ordered history of the ruleset. The last entry is the current version; versions after the
+   * latest `establishes`/`tightens` one are equivalent.
    */
-  rulesetChanges?: readonly RulesetChange[];
+  rulesetChanges: readonly RulesetChange[];
   rulesetVersion(state: AssessmentSettings): string;
   /**
-   * Declared activity rules, required with `rulesetPrefix`. `requirements` expands them, and
-   * the portal's rules page (`/regras`) shows them for review against the norm.
+   * Declared activity rules. `requirements` expands them, and the portal's rules page (`/regras`)
+   * shows them for review against the norm.
    */
-  catalogue?: readonly ActivityRule[];
-  /** Requirements linked to coverage; `activityPlan` adds the fallback's applicability. */
+  catalogue: readonly ActivityRule[];
+  /** Requirements linked to coverage. */
   requirements(state: AssessmentSettings): ActivityPlanItem[];
   /** The precedence among a requirement's fields belongs to each policy. */
   applicability(
@@ -127,11 +123,6 @@ export interface CalendarPolicy {
     citation?: string;
     /** Official publication of that norm. */
     citationUrl?: string;
-    /**
-     * `coverage`: requirements are linked to criteria and coverage informs the review.
-     * `pattern`: only the criteria's name search signals possibly related events.
-     */
-    evidence: 'coverage' | 'pattern';
     /** Thresholds compared in the review findings. */
     dayMinimums: { annual: number; semester: number };
     /** What the reviewer must check by hand, by criterion. */

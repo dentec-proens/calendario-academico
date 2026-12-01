@@ -10,7 +10,7 @@ export const keptForOldLinks = (item: Pick<ActivityPlanItem, 'mergedInto' | 'ret
 
 /** Activities the policy retired; their dates leave every calendar that is edited again. */
 export const retiredActivities = (policy: Pick<CalendarPolicy, 'catalogue'>): Set<string> =>
-  new Set((policy.catalogue ?? []).filter((rule) => rule.retired).map((rule) => rule.id));
+  new Set(policy.catalogue.filter((rule) => rule.retired).map((rule) => rule.id));
 
 /**
  * The dates without those linked to a retired activity. Returns `undefined` when none is linked, so

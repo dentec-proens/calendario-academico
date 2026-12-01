@@ -9,7 +9,12 @@ import { calendarSchemaVersion, type CalendarOffer } from '../src/domain/calenda
 import { equalValues } from '../src/shared/equal';
 import { inspectBase } from './calendars/base';
 import { assertWritesOpen } from './lib/maintenance';
-import { equivalentRulesets, policyFor, rulesetVersion } from '../src/domain/policies/registry';
+import {
+  assertCalendarYear,
+  equivalentRulesets,
+  policyFor,
+  rulesetVersion,
+} from '../src/domain/policies/registry';
 import { withPedagogicalMeetingsMerged } from '../src/domain/calendar/normalization/pedagogical-meetings';
 import { withRetiredActivitiesDropped } from '../src/domain/calendar/normalization/retired-activities';
 import { inheritedEvents } from '../src/domain/institution/catalogue';
@@ -147,6 +152,8 @@ export const createCalendar = mutation({
     const campus = await ctx.db.get(body.campusId);
     if (!campus || campus.archived) fail('Campus inválido.');
     assertCampus(user, campus._id);
+    // Before normalization, which reads the year's norm: the refusal names the years that have one.
+    domainRule(() => assertCalendarYear(body.year));
     const offers: CalendarOffer[] = [];
     for (const offer of body.offers)
       offers.push({

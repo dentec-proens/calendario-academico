@@ -1,5 +1,3 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
   activityKey,
@@ -13,7 +11,6 @@ import {
   generatedActivity,
   linksToReview,
 } from '../../src/domain/calendar/activities/links.ts';
-import { operationalChecklist } from '../../src/domain/calendar/activities/operational-checklist.ts';
 import { activityPlan } from '../../src/domain/calendar/activities/plan.ts';
 import type { ActivityState } from '../../src/domain/calendar/model.ts';
 import { rules as policyRules } from '../../src/domain/policies/consup-292-2027/requirements.ts';
@@ -25,20 +22,12 @@ import {
   stageLinksToReview,
 } from '../fixtures/pending-links-2027.ts';
 import { civilDate } from '../../src/domain/civil-date.ts';
-import {
-  activityBases,
-  pairsOf,
-  released2027,
-  releasedGlobal,
-  releasedOperational,
-} from '../helpers/released-activities.ts';
+import { activityBases, released2027, releasedGlobal } from '../helpers/released-activities.ts';
 import { storedCases, type StoredCase } from '../helpers/stored-fixtures.ts';
 
 /**
- * The 2027 policy generates only its own declarations. Format 4 kept every operational ID
- * resolvable in 2027 as an optional row of “Classificação legada”; those links are now dates under
- * “Vínculo a conferir”, never rebound. Years without a policy keep the operational catalogue as
- * their explicit behaviour.
+ * The 2027 policy generates only its own declarations. Links of the removed operational checklist
+ * are dates under “Vínculo a conferir”, never rebound, until the drafts that hold them are deleted.
  */
 const stored = (item: StoredCase) =>
   ({
@@ -74,14 +63,6 @@ describe('2027 generates only the declarations of its policy', () => {
         ),
         activityKey(row.activity),
       ).toBe(true);
-  });
-
-  test('the 2027 policy does not read the operational catalogue', async () => {
-    const folder = resolve(import.meta.dirname, '../../src/domain/policies/consup-292-2027');
-    for (const file of await readdir(folder))
-      expect(await readFile(resolve(folder, file), 'utf8'), file).not.toMatch(
-        /operational-checklist|operationalRules|operationalChecklist/,
-      );
   });
 });
 
@@ -139,53 +120,33 @@ const linkOf = (id: string, base: ActivityBase): ActivityRef =>
  * is a classification. A readable link the policy does not generate falls under “Vínculo a
  * conferir” (`not-generated`), and neither reading nor evaluating the plan throws.
  */
-describe.each([
-  [2027, 'a pair only the operational catalogue declares'],
-  [2028, 'a pair only the 2027 policy declares'],
-])('in %i, %s', (year, _what) => {
-  const state = (): ActivityState => {
-    const base = legacyOperationalLinks() as ActivityState;
-    const pairs = activityBases.flatMap((kind) => releasedGlobal[kind].map((id) => ({ id, kind })));
-    return {
-      ...base,
-      year,
-      events: pairs.map(({ id, kind }) => ({
-        id: `${id}/${kind}`,
-        name: `Data sintética ${id}/${kind}`,
-        start: civilDate(`${year}-02-19`),
-        end: civilDate(`${year}-02-19`),
-        effect: 'note',
-        category: 'prazo',
-        activity: linkOf(id, kind),
-        offers: ['integrado'],
-      })),
-    } as ActivityState;
-  };
-  const declaredByTheOther = year === 2027 ? releasedOperational : released2027;
-  const own = year === 2027 ? released2027 : releasedOperational;
+test('in 2027 every released pair is readable, and what the policy lacks is reviewed, not an error', () => {
+  const base = legacyOperationalLinks() as ActivityState;
+  const pairs = activityBases.flatMap((kind) => releasedGlobal[kind].map((id) => ({ id, kind })));
+  const current = {
+    ...base,
+    events: pairs.map(({ id, kind }) => ({
+      id: `${id}/${kind}`,
+      name: `Data sintética ${id}/${kind}`,
+      start: civilDate('2027-02-19'),
+      end: civilDate('2027-02-19'),
+      effect: 'note',
+      category: 'prazo',
+      activity: linkOf(id, kind),
+      offers: ['integrado'],
+    })),
+  } as ActivityState;
   const missing = activityBases.flatMap((kind) =>
-    declaredByTheOther[kind].filter((id) => !own[kind].includes(id)).map((id) => `${id}/${kind}`),
+    releasedGlobal[kind]
+      .filter((id) => !released2027[kind].includes(id))
+      .map((id) => `${id}/${kind}`),
   );
-
-  test('every released pair is readable, and what the catalogue lacks is reviewed, not an error', () => {
-    const current = state();
-    expect(current.events.length).toBe(pairsOf(releasedGlobal).length);
-    const review = linksToReview(current);
-    expect(missing.length).toBeGreaterThan(0);
-    for (const pair of missing) expect(review.get(pair), pair).toBe('not-generated');
-    const generated = generatedActivities(current);
-    for (const event of current.events)
-      if (!generatedActivity(generated, event.activity))
-        expect(review.get(event.id), event.id).toBe('not-generated');
-    expect(() => evaluatePlan(current)).not.toThrow();
-  });
-});
-
-test('a year without a policy keeps the operational catalogue, where those links are generated', () => {
-  const state = { ...legacyOperationalLinks(), year: 2028 } as ActivityState;
-  expect(activityPlan(state).map((row) => activityKey(row.activity))).toEqual(
-    operationalChecklist(state).map((row) => activityKey(row.activity)),
-  );
-  expect(activityPlan(state).every((row) => row.applicability === 'unconfigured')).toBe(true);
-  expect(linksToReview(state).size).toBe(0);
+  const review = linksToReview(current);
+  expect(missing.length).toBeGreaterThan(0);
+  for (const pair of missing) expect(review.get(pair), pair).toBe('not-generated');
+  const generated = generatedActivities(current);
+  for (const event of current.events)
+    if (!generatedActivity(generated, event.activity))
+      expect(review.get(event.id), event.id).toBe('not-generated');
+  expect(() => evaluatePlan(current)).not.toThrow();
 });

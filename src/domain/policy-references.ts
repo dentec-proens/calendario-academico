@@ -10,13 +10,12 @@ export const windowLabel = (window: CalendarWindow, year: number) =>
 
 /**
  * The norm's reference for the periods of one offer, asked of that offer alone: the first offer of
- * a calendar is being drafted before it is in the state. A year without a norm says nothing, and
- * neither does an offer the norm does not reach, because the dates would not apply to it.
+ * a calendar is being drafted before it is in the state. An offer the norm does not reach says
+ * nothing, because the dates would not apply to it.
  */
 export function periodReference(year: number, offer: CalendarOffer) {
   const policy = policyFor(year);
-  if (!policy.configured || policy.excludes(offer) || scopeStatus(offer) === 'own-regulation')
-    return undefined;
+  if (policy.excludes(offer) || scopeStatus(offer) === 'own-regulation') return undefined;
   const window = policy.window({ year, offers: [offer] });
   return window ? `Referência ${year}: ${windowLabel(window, year)} (${window.basis}).` : undefined;
 }

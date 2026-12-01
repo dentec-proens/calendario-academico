@@ -1,7 +1,13 @@
 import { expect, test } from 'vitest';
 import type { ActivityRef } from '../../src/domain/calendar/activities/activity-ref.ts';
 import { calendarOffersFixture } from '../fixtures/calendar-offers.ts';
-import { policyFor, equivalentRulesets } from '../../src/domain/policies/registry.ts';
+import {
+  assertCalendarYear,
+  calendarYears,
+  equivalentRulesets,
+  policyFor,
+} from '../../src/domain/policies/registry.ts';
+import { DomainError } from '../../src/domain/errors.ts';
 
 test('policy receives an opaque identity and applies kind, scope and source independently', () => {
   const state = calendarOffersFixture();
@@ -46,14 +52,13 @@ test('the offer editorial version preserves the review boundary and historical m
   expect(policy.countingMinimums(state, state.offers[1]).annual?.days).toBe(200);
   expect(policy.countingMinimums(state, state.offers[2]).annual?.days).toBe(200);
   expect(policy.countingMinimums(state, state.offers[2]).semester?.days).toBe(100);
-  expect(policyFor(2028).countingMinimums(state, state.offers[2])).toEqual({
-    annual: null,
-    semester: null,
-  });
 });
 
-test('retired years resolve to the unconfigured policy', () => {
-  const policy = policyFor(2026);
-  expect(policy.configured).toBe(false);
-  expect(policy.rulesetVersion({ year: 2026, offers: [] })).toBe('unconfigured:2026');
+test('a calendar exists only for a year with a norm', () => {
+  expect(calendarYears).toEqual([2027]);
+  expect(() => assertCalendarYear(2027)).not.toThrow();
+  for (const year of [2026, 2028]) {
+    expect(() => assertCalendarYear(year)).toThrow(DomainError);
+    expect(() => policyFor(year)).toThrow(DomainError);
+  }
 });

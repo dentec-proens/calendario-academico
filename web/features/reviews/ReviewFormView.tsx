@@ -105,7 +105,9 @@ export default function ReviewFormView({
           <div className="review-criteria-heading__title">
             <h3>Critérios</h3>
             <p className="help" data-ruleset>
-              {rules ? `${opened.source.norm} · regras ${rules}` : 'Ano sem norma configurada'}
+              {rules
+                ? `${opened.source.norm} · regras ${rules}`
+                : `${opened.source.norm} · nenhuma oferta abrangida`}
             </p>
           </div>
           <ReviewIndex
@@ -127,12 +129,6 @@ export default function ReviewFormView({
           <Notice tone="warning" id="review-scope-warning" announce="polite">
             Escopo da norma a confirmar: EaD, qualificação e pós-graduação dependem de calendário
             próprio. Confirme o escopo antes de avaliar pelas regras abaixo.
-          </Notice>
-        ) : null}
-        {!opened.sameYear ? (
-          <Notice tone="warning" id="review-year-warning" announce="polite">
-            Referência: Parecer SEI 3959640 ({opened.source.year}), páginas 1 e 2. Confira a norma
-            aplicável a {opened.calendar.year}.
           </Notice>
         ) : null}
         <ul id="review-items" className="records">

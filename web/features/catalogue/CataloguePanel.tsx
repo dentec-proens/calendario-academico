@@ -18,11 +18,18 @@ import { Notice } from '../../components/ui/Notice.tsx';
 import { compactRange } from '#src/domain/date-labels.ts';
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup.tsx';
 import { countEffects } from '../../shared/count-effects.ts';
+import { calendarYears } from '#src/domain/policies/registry.ts';
 import { ResultStatus, SearchField } from '../../shared/forms/SearchField.tsx';
 import { useUrlSearchText } from '../../shared/forms/useUrlSearchText.ts';
 import { matchesSearch } from '#src/shared/search-text.ts';
 import { textLinkParts } from '#src/shared/text-links.ts';
 import './catalogue.css';
+
+/** The base serves only the calendars of years with a norm. */
+const dateBounds = {
+  min: `${Math.min(...calendarYears)}-01-01`,
+  max: `${Math.max(...calendarYears)}-12-31`,
+};
 
 type CatalogueEvent = Bootstrap['catalogue']['events'][number];
 const emptyEvent = (
@@ -240,6 +247,7 @@ export default function CataloguePanel({
                   id="catalogue-start"
                   type="date"
                   required
+                  {...dateBounds}
                   value={event.start}
                   onChange={(e) => form.setFieldValue('start', e.target.value)}
                 />
@@ -250,6 +258,7 @@ export default function CataloguePanel({
                   id="catalogue-end"
                   type="date"
                   required
+                  {...dateBounds}
                   value={event.end}
                   onChange={(e) => form.setFieldValue('end', e.target.value)}
                 />

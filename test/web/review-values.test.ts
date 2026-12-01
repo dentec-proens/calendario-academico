@@ -5,7 +5,6 @@ const opened = (status: string, entries: object[], rulesetVersion = 'consup-292-
   ({
     status,
     rulesetVersion,
-    sameYear: true,
     source: { norm: 'Norma' },
     calendar: { year: 2027 },
     initialConclusion: 'Inicial',

@@ -20,10 +20,7 @@ import {
   offerCalendarContent,
 } from '../../src/domain/calendar/normalization/normalize.ts';
 import { prepareOfferCalendarSave } from '../../src/domain/calendar/prepare-save.ts';
-import { releaseReadiness } from '../../src/domain/calendar/readiness.ts';
 import { reviewSupport } from '../../src/domain/reviews/technical-support.ts';
-import { reviewCriteriaFor } from '../../src/domain/reviews/criteria.ts';
-import { rulesetVersion } from '../../src/domain/policies/registry.ts';
 import { rowLink } from '../helpers/activity-links.ts';
 import { ivaiporaDraft, type PendingLinksFixture } from '../fixtures/pending-links-2027.ts';
 
@@ -287,45 +284,5 @@ describe('review evidence', () => {
     expect(both.candidates.map((item) => item.id)).toEqual(['week']);
     expect(both.internalDates.map((item) => item.id)).toEqual(['rehearsal']);
     expect(both.initial.finding).toBe('REGISTROS_LOCALIZADOS');
-  });
-
-  test('an internal date never releases the publication by textual evidence', () => {
-    // Years without configured policy check textual evidence of each criterion attended.
-    const year = 2028;
-    const criterion = reviewCriteriaFor(year).find((item) => item.id === 'minutes')!;
-    expect(criterion.pattern).toMatch(/codic/);
-    const matching = 'Reunião do CODIC';
-    const readiness = (extra: { internal?: true }) => {
-      const state = {
-        ...record(year).state,
-        events: [{ ...date('match', matching, extra), start: civilDate(`${year}-03-02`) }],
-      };
-      const issues = releaseReadiness(
-        { id: 'c', version: 1, catalogueRevision: 1, institutionalSnapshot: [], state },
-        {
-          catalogue: { revision: 1 },
-          reviews: [
-            {
-              calendarId: 'c',
-              calendarVersion: 1,
-              catalogueRevision: 1,
-              rulesetVersion: rulesetVersion(state),
-              applicableNorm: 'Norma',
-              entries: reviewCriteriaFor(year).map((item) => ({
-                id: item.id,
-                reviewed: true,
-                status: 'ATENDIDO',
-                notes: '',
-              })),
-            },
-          ],
-        },
-      ).issues;
-      return issues.filter((issue) =>
-        issue.startsWith(`${criterion.item}: ${criterion.title} — nenhum evento com data`),
-      );
-    };
-    expect(readiness({})).toEqual([]);
-    expect(readiness({ internal: true })).toHaveLength(1);
   });
 });

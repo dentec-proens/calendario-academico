@@ -17,7 +17,6 @@ const applicabilityLabels: Record<CoverageRow['applicability'], string> = {
   unconfigured: 'Aplicação a confirmar',
 };
 const datesStateLabels = {
-  'not-applied': 'Datas da norma de referência não aplicadas. Consulte a resolução do ano.',
   scope: 'Aplicabilidade a conferir: identifique o escopo e a norma própria, quando houver.',
   empty: 'Nenhum período cadastrado.',
 } as const;

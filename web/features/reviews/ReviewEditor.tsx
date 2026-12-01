@@ -142,7 +142,7 @@ export default function ReviewEditor({
         next.conclusion,
         next.opened.criteria,
         next.entries,
-        reviewNorm(next.opened.calendar.year, next.opened.sameYear ? next.opened.source.norm : ''),
+        reviewNorm(next.opened.calendar.year, next.opened.source.norm),
       ),
     };
   }

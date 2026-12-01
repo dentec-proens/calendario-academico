@@ -15,7 +15,7 @@ import { coincidentDays, vacationDates, vacationDays } from '../calendar/activit
 import { organizationForOffer, periodsForOffer } from '../calendar/organization/periods.ts';
 import type { CalendarPolicy } from '../policies/contract.ts';
 import type { evaluateCalendar } from '../calendar/counting/evaluation.ts';
-import type { ReviewCriterion } from './parecer-items.ts';
+import type { ReviewCriterion } from './criterion.ts';
 
 type Applicability = ActivityEvaluation['applicability'];
 export type ReviewSuggestion = 'ATENDIDO' | 'NAO_ATENDIDO' | 'NAO_APLICAVEL';
@@ -38,7 +38,7 @@ export type ReviewEvidence =
   | {
       kind: 'dates';
       /** Why the dates were or were not compared with the norm. */
-      state: 'compared' | 'not-applied' | 'scope' | 'empty' | 'listed';
+      state: 'compared' | 'scope' | 'empty' | 'listed';
       withinWindow?: boolean;
       rows: { label: string; start: string; end: string }[];
     }
@@ -128,7 +128,6 @@ export interface EvidenceContext {
   result: ReturnType<typeof evaluateCalendar> | null;
   provisional: boolean;
   unavailableReason: string;
-  sameYear: boolean;
   scopeConfirmed: boolean;
   /** Offers the norm governs, and the regime they share. */
   normativeOfferIds: readonly string[];
@@ -149,7 +148,7 @@ const countEntries = ({ result }: EvidenceContext) =>
   result ? Object.entries(result.byOffer) : [];
 
 function annual(context: EvidenceContext): Measured {
-  const { result, provisional, sameYear, state, policy } = context;
+  const { result, provisional, state, policy } = context;
   if (!result) return { evidence: { kind: 'unavailable', reason: context.unavailableReason } };
   const entries = countEntries(context);
   const normative = entries.filter(([id]) => context.normativeOfferIds.includes(id));
@@ -173,7 +172,7 @@ function annual(context: EvidenceContext): Measured {
   return {
     ...measured,
     finding: short ? 'CONTAGEM_INSUFICIENTE' : 'CONTAGEM_ALCANCADA',
-    ...(short && sameYear ? { suggestion: 'NAO_ATENDIDO' as const } : {}),
+    ...(short ? { suggestion: 'NAO_ATENDIDO' as const } : {}),
   };
 }
 
@@ -183,7 +182,7 @@ const periodLabel = (period: CalendarPeriod) =>
     : period.name || period.id;
 
 function semester(context: EvidenceContext): Measured {
-  const { result, provisional, sameYear, state, policy, normativeRegime } = context;
+  const { result, provisional, state, policy, normativeRegime } = context;
   const annualRegime = normativeRegime === 'anual';
   const toCheck = annualRegime
     ? ['Regime anual: confira a aplicabilidade do mínimo semestral.']
@@ -231,7 +230,7 @@ function semester(context: EvidenceContext): Measured {
       evidence,
       toCheck,
       finding: 'APLICABILIDADE',
-      ...(sameYear ? { suggestion: 'NAO_APLICAVEL' as const } : {}),
+      suggestion: 'NAO_APLICAVEL' as const,
     };
   if (!result || provisional) return { evidence, toCheck };
   const normative = entries.filter(([id]) => context.normativeOfferIds.includes(id));
@@ -249,12 +248,12 @@ function semester(context: EvidenceContext): Measured {
     evidence,
     toCheck,
     finding: valid ? 'CONTAGEM_ALCANCADA' : 'CONTAGEM_INSUFICIENTE',
-    ...(sameYear ? { suggestion: valid ? ('ATENDIDO' as const) : ('NAO_ATENDIDO' as const) } : {}),
+    suggestion: valid ? ('ATENDIDO' as const) : ('NAO_ATENDIDO' as const),
   };
 }
 
 function schoolYear(context: EvidenceContext): Measured {
-  const { policy, state, sameYear, scopeConfirmed, windowPeriods } = context;
+  const { policy, state, scopeConfirmed, windowPeriods } = context;
   const window = policy.window(state);
   const starts = windowPeriods.map((period) => period.start).sort();
   const ends = windowPeriods.map((period) => period.end).sort();
@@ -266,12 +265,10 @@ function schoolYear(context: EvidenceContext): Measured {
     first >= (window?.start ?? '') &&
     first <= (window?.latestStart ?? '') &&
     last <= (window?.end ?? '');
-  // Without a window of its own, a year has nothing to compare and asserts nothing.
-  const compared =
-    sameYear && scopeConfirmed && !!window && first !== undefined && last !== undefined;
-  const evidence: ReviewEvidence = !sameYear
-    ? { kind: 'dates', state: 'not-applied', rows: [] }
-    : !scopeConfirmed || !window
+  // Without a window, as with every offer outside the norm, there is nothing to compare.
+  const compared = scopeConfirmed && !!window && first !== undefined && last !== undefined;
+  const evidence: ReviewEvidence =
+    !scopeConfirmed || !window
       ? { kind: 'dates', state: 'scope', rows: [] }
       : first === undefined || last === undefined
         ? { kind: 'dates', state: 'empty', rows: [] }
@@ -476,13 +473,7 @@ export function criterionSupport(
       found.filter((record) => !linkedById.has(record.id)),
     ),
   );
-  const notes = (policy.review.notes?.[criterion.id] ?? [])
-    .filter(
-      (note) =>
-        !note.whenAllOffers ||
-        calendarOffers(state).every((offer) => note.whenAllOffers!.includes(offer.kind)),
-    )
-    .map((note) => note.text);
+  const notes = (policy.review.notes?.[criterion.id] ?? []).map((note) => note.text);
   const finding =
     measured?.finding ??
     (linkedRecords.length || candidates.length
@@ -504,12 +495,6 @@ export function criterionSupport(
   };
 }
 
-/** The dated rows of the plan the coverage evidence reads, when the policy links them. */
-export const coverageRows = (
-  state: TeachingState,
-  policy: CalendarPolicy,
-  projected: Parameters<typeof evaluatePlan>[1],
-) =>
-  policy.review.evidence === 'coverage'
-    ? evaluatePlan({ ...state, events: projected!.filter(isLocalDate) }, projected).rows
-    : [];
+/** The dated rows of the plan the coverage evidence reads. */
+export const coverageRows = (state: TeachingState, projected: Parameters<typeof evaluatePlan>[1]) =>
+  evaluatePlan({ ...state, events: projected!.filter(isLocalDate) }, projected).rows;

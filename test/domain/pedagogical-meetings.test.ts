@@ -47,8 +47,7 @@ test('without a meeting nothing is written, so running it again changes nothing'
   expect(mergePedagogicalMeetings(mergePedagogicalMeetings([meeting])!)).toBeUndefined();
 });
 
-test('only a policy that merged the meeting converts it; the operational checklist keeps it', () => {
+test('only a policy that merged the meeting converts it', () => {
   expect(mergesPedagogicalMeetings(policyFor(2027))).toBe(true);
-  expect(mergesPedagogicalMeetings(policyFor(2026))).toBe(false);
-  expect(mergesPedagogicalMeetings(policyFor(2031))).toBe(false);
+  expect(mergesPedagogicalMeetings({ catalogue: [] })).toBe(false);
 });

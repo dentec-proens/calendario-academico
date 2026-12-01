@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { operationalRules } from '../../src/domain/calendar/activities/operational-checklist.ts';
 import {
   declareRules,
   expandRules,
@@ -47,7 +46,7 @@ describe('ActivityRule', () => {
     ).toBe('Art. 10');
   });
 
-  test('every declared rule of the 2027 policy and of the operational catalogue carries its base', () => {
+  test('every declared rule of the 2027 policy carries its base', () => {
     const bases = (rules: readonly ActivityRule[]) =>
       Object.fromEntries(rules.map((rule) => [rule.id, rule.repeat]));
     // Art. 11, XII: PIT, RIT and Plano de Ensino in each reference semester; cycles follow offers.
@@ -60,11 +59,7 @@ describe('ActivityRule', () => {
       pit: 'semester',
       'family-meeting': 'once',
     });
-    expect(bases(operationalRules())).toMatchObject({
-      'teaching-plan': 'cycle',
-      enrolment: 'semester',
-    });
-    for (const rule of [...rules2027, ...operationalRules()])
+    for (const rule of rules2027)
       if (rule.repeat === 'cycle') expect(typeof rule.cycles).toBe('function');
   });
 

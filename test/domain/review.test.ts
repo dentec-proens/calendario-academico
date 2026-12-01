@@ -3,11 +3,7 @@ import { test } from 'vitest';
 import { onceLink } from '../helpers/activity-links.ts';
 import assert from 'node:assert/strict';
 import { reviewSupport } from '../../src/domain/reviews/technical-support.ts';
-import {
-  reviewCriteria,
-  reviewCriteriaFor,
-  reviewSourceFor,
-} from '../../src/domain/reviews/criteria.ts';
+import { reviewCriteriaFor, reviewSourceFor } from '../../src/domain/reviews/criteria.ts';
 import { reviewDocument } from '../../src/printing/review-export.ts';
 import { policyFor } from '../../src/domain/policies/registry.ts';
 
@@ -53,53 +49,6 @@ test('school vacation suggestions exclude teacher vacations and leave notes blan
   );
   assert(support.criteria.find((c) => c.id === 'IV')!.candidates.some((e) => e.id === 'teachers'));
   assert(support.criteria.every((c) => c.initial.notes === ''));
-});
-test('review extracts 29 active criteria, flags other years and treats name matches only as clues', () => {
-  const record = {
-    id: 'test',
-    name: 'Teste',
-    version: 1,
-    state: {
-      schemaVersion: 7 as const,
-      year: 2028,
-      campus: 'Foz',
-      weekdays: [],
-      weekConfirmed: false,
-      periods: [],
-      events: [],
-      offers: [
-        {
-          id: 'graduacao',
-          kind: 'graduacao' as const,
-          delivery: 'a-conferir' as const,
-          organization: 'anual' as const,
-        },
-      ],
-    },
-  };
-  const result = reviewSupport(record, [
-    {
-      id: 'f',
-      name: 'Formação pedagógica',
-      category: 'formacao',
-      start: civilDate('2027-02-01'),
-      end: civilDate('2027-02-01'),
-      evidence: 'Ata',
-      offers: ['graduacao'],
-    },
-  ]);
-  assert.equal(reviewCriteria.length, 29);
-  assert.equal(result.sameYear, false);
-  assert.equal(result.officialApproval, false);
-  assert.deepEqual(result.criteria.find((c) => c.id === 'window')!.evidence, {
-    kind: 'dates',
-    state: 'not-applied',
-    rows: [],
-  });
-  assert.equal(result.criteria.find((c) => c.id === 'XXII')!.candidates.length, 1);
-  assert(result.criteria.find((c) => c.id === 'XXII')!.toCheck[0].includes('não está comprovada'));
-  assert(result.criteria.find((c) => c.id === 'XXV')!.toCheck[0].includes('facultativo'));
-  assert(!result.criteria.some((c) => 'status' in c));
 });
 test('initial analysis identifies a measurable deficit without assuming documentary compliance', () => {
   const record = {
@@ -176,7 +125,7 @@ test('review displays separate registered totals and provisional counts without 
     version: 1,
     state: {
       schemaVersion: 7 as const,
-      year: 2026,
+      year: 2027,
       campus: 'Foz',
       weekdays: [1, 2, 3, 4, 5],
       weekConfirmed: true,
@@ -185,8 +134,8 @@ test('review displays separate registered totals and provisional counts without 
         {
           id: 'a',
           name: '1º semestre',
-          start: civilDate('2026-03-02'),
-          end: civilDate('2026-03-06'),
+          start: civilDate('2027-03-01'),
+          end: civilDate('2027-03-05'),
           association: {
             status: 'defined' as const,
             offers: ['integrado', 'graduacao'],
@@ -215,8 +164,8 @@ test('review displays separate registered totals and provisional counts without 
       id: 'h',
       name: 'Feriado',
       effect: 'exclude' as const,
-      start: civilDate('2026-03-03'),
-      end: civilDate('2026-03-03'),
+      start: civilDate('2027-03-02'),
+      end: civilDate('2027-03-02'),
       evidence: 'Lei',
       offers: ['graduacao'],
     },

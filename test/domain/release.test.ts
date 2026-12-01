@@ -276,6 +276,7 @@ test('combined calendars scope exclusions by modality and do not presume a postg
 
 test('a single linked deadline cannot satisfy every assessment stage or semester', () => {
   const state = {
+    year: 2027,
     offers: [
       {
         id: 'integrado',

@@ -1,12 +1,11 @@
-import { defaultCalendarYear, policyFor } from '#src/domain/policies/registry.ts';
+import { calendarYears, defaultCalendarYear } from '#src/domain/policies/registry.ts';
 import { useNavigate } from '@tanstack/react-router';
-import { MapPin } from 'lucide-react';
+import { CalendarDays, MapPin } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup.tsx';
 import type { Bootstrap } from '../../shared/convex/types.ts';
 import { calendars as calendarClient } from '../../shared/convex/calendars.ts';
 import { calendarName, missingLabelIssue } from '#src/domain/calendar/label.ts';
-import { calendarLimits } from '#src/domain/calendar/config.ts';
 import { useDraftForm } from '../../shared/forms/useDraftForm.ts';
 import { FormFeedback } from '../../shared/forms/FormFeedback.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
@@ -14,14 +13,8 @@ import CreationLabelField from './CreationLabelField.tsx';
 import OfferChoices, { offersSummary, type CreationOffer } from './OfferChoices.tsx';
 import { chosenCampus, creationCampuses } from './chosen-campus.ts';
 
-const otherYear = 'outro';
-const yearOptions = [
-  ...[defaultCalendarYear - 1, defaultCalendarYear, defaultCalendarYear + 1].map((year) => ({
-    value: String(year),
-    label: String(year),
-  })),
-  { value: otherYear, label: 'Outro' },
-];
+/** Only a year with a configured norm has calendars. */
+const yearOptions = calendarYears.map((year) => ({ value: String(year), label: String(year) }));
 
 /**
  * Creation asks what opens the editor and names the calendar: campus, year, label and one offer per
@@ -40,13 +33,11 @@ export default function CreateCalendarForm({
   const defaults: {
     campusId: string;
     year: string;
-    otherYear: boolean;
     label: string;
     offers: CreationOffer[];
   } = {
     campusId: '',
     year: String(defaultCalendarYear),
-    otherYear: false,
     label: '',
     offers: [],
   };
@@ -78,7 +69,6 @@ export default function CreateCalendarForm({
   });
   const campus = chosenCampus(campuses, values.campusId, canSelectCampus);
   const available = campuses.length > 0;
-  const configured = policyFor(values.year).configured;
   const summary = offersSummary(values.offers);
 
   return (
@@ -115,36 +105,18 @@ export default function CreateCalendarForm({
             <MapPin aria-hidden="true" size={16} /> Campus {campus.name}
           </p>
         ) : null}
-        <ChoiceGroup
-          id="calendar-year"
-          label="Ano letivo"
-          className="calendar-create-year"
-          value={values.otherYear ? otherYear : values.year}
-          options={yearOptions}
-          aria-describedby={configured ? undefined : 'calendar-year-help'}
-          onValueChange={(choice) => {
-            form.setFieldValue('otherYear', choice === otherYear);
-            if (choice !== otherYear) form.setFieldValue('year', choice);
-          }}
-        />
-        {values.otherYear ? (
-          <label className="calendar-create-other-year">
-            Ano
-            <input
-              id="calendar-year-other"
-              type="number"
-              required
-              min={calendarLimits.minimumYear}
-              max={calendarLimits.maximumYear}
-              value={values.year}
-              onChange={(event) => form.setFieldValue('year', event.target.value)}
-            />
-          </label>
-        ) : null}
-        {configured || !values.year ? null : (
-          <p id="calendar-year-help" className="help calendar-create-year-help">
-            Ainda não há norma configurada para {values.year}. O editor registra as datas, mas não
-            confere o atendimento às regras.
+        {yearOptions.length > 1 ? (
+          <ChoiceGroup
+            id="calendar-year"
+            label="Ano letivo"
+            className="calendar-create-year"
+            value={values.year}
+            options={yearOptions}
+            onValueChange={(choice) => form.setFieldValue('year', choice)}
+          />
+        ) : (
+          <p id="calendar-year" className="calendar-create-year-name">
+            <CalendarDays aria-hidden="true" size={16} /> Ano letivo {values.year}
           </p>
         )}
         <CreationLabelField

@@ -70,10 +70,19 @@ test('the pending migrations finish on an empty database without writing anythin
   vi.useFakeTimers({ toFake: ['setTimeout'] });
   try {
     const { client } = await createNativeFixture();
+    // The tables the pending migrations go through; the fixture holds only its base revision.
+    const written = () =>
+      client.run(async (ctx) => ({
+        calendars: await ctx.db.query('calendars').collect(),
+        contents: await ctx.db.query('calendarContents').collect(),
+        revisions: await ctx.db.query('catalogueRevisions').collect(),
+      }));
+    const before = await written();
     expect(await client.mutation(internal.migrations.start, {})).toBeNull();
     await client.finishAllScheduledFunctions(vi.runAllTimers);
     for (const status of await client.query(internal.migrations.status, {}))
-      expect(status).toMatchObject({ state: 'success', processed: 0, error: null });
+      expect(status).toMatchObject({ state: 'success', error: null });
+    expect(await written()).toEqual(before);
     expect(await client.run((ctx) => ctx.db.query('audit').take(10))).toEqual([]);
   } finally {
     vi.useRealTimers();

@@ -24,8 +24,7 @@ test('the period reference states the window read from the policy', () => {
   expect(periodReference(2027, offer({ delivery: 'a-conferir' }))).toContain('início até 15 fev');
 });
 
-test('no reference for a year without a norm or an offer out of its scope', () => {
-  expect(periodReference(2026, offer())).toBeUndefined();
+test('no reference for an offer out of the scope of the norm', () => {
   expect(periodReference(2027, offer({ kind: 'posgraduacao' }))).toBeUndefined();
   expect(periodReference(2027, offer({ delivery: 'ead' }))).toBeUndefined();
   expect(
@@ -45,6 +44,4 @@ test('an activity with no text of the norm says nothing', () => {
   const state = { ...readyContent(), year: 2027 };
   const registration = activityPlan(state).find((item) => !item.reviewCriterionId)!;
   expect(activityRuleText(2027, registration)).toBeUndefined();
-  // The parecer of a year without a norm names its items but states no requirement.
-  expect(activityRuleText(2026, { reviewCriterionId: 'VI' })).toBeUndefined();
 });

@@ -1,48 +1,55 @@
 import type { AssessmentSettings, ActivityPlanItem, CalendarOffer } from '../calendar/model.ts';
 import { offerFor } from '../calendar/offers.ts';
 import { DomainError } from '../errors.ts';
-import { operationalRules } from '../calendar/activities/operational-checklist.ts';
+import { pendingPurgeRules } from '../calendar/activities/pending-purge.ts';
 import type { ActivityRule } from '../calendar/activities/rules.ts';
 import { consup2922027Policy } from './consup-292-2027/index.ts';
 import type { CalendarPolicy, RulesetChange } from './contract.ts';
-import { unconfiguredPolicy } from './unconfigured.ts';
 
 const policies: readonly CalendarPolicy[] = [consup2922027Policy];
 
+/** Years a calendar may have: those with a configured norm, oldest first. */
+export const calendarYears: readonly number[] = policies.map((policy) => policy.year);
+
+const withoutNorm = (year: number | string | undefined) =>
+  new DomainError(
+    year === undefined || year === ''
+      ? 'Informe o ano do calendário.'
+      : `Não há norma configurada para ${year}. Os calendários são de ${calendarYears.join(', ')}.`,
+  );
+
+/** Refuses a year without a configured norm; a calendar is created only for a year that has one. */
+export function assertCalendarYear(year: number) {
+  if (!Number.isInteger(year)) throw new DomainError('Ano inválido.');
+  if (!calendarYears.includes(year)) throw withoutNorm(year);
+}
+
 /** The single place that maps a calendar year to its norm. */
 export function policyFor(year: number | string | undefined): CalendarPolicy {
-  return policies.find((policy) => policy.year === Number(year)) ?? unconfiguredPolicy;
+  const policy = policies.find((item) => item.year === Number(year));
+  if (!policy) throw withoutNorm(year);
+  return policy;
 }
 
 /**
- * Every activity a date can be linked to: the declared catalogues of the policies and the
- * operational catalogue of years without one. A link is valid by these declarations, never by
- * the rows a configuration generates.
+ * Every activity a date can be linked to: the declared catalogues of the policies. A link is valid
+ * by these declarations, never by the rows a configuration generates.
  */
-export const declaredActivityRules = (): readonly ActivityRule[] => [
-  ...policies.flatMap((policy) => policy.catalogue ?? []),
-  ...operationalRules(),
+export const declaredActivityRules = (): readonly Pick<ActivityRule, 'id' | 'repeat'>[] => [
+  ...policies.flatMap((policy) => policy.catalogue),
+  ...pendingPurgeRules,
 ];
 
-/** Years whose declared catalogue the portal's rules page shows. */
-export const documentedYears = policies.flatMap((policy) =>
-  policy.catalogue && policy.year ? [policy.year] : [],
-);
-
 /** Most recent configured year, offered by default when creating a calendar. */
-export const defaultCalendarYear = Math.max(...policies.map((policy) => policy.year ?? 0));
+export const defaultCalendarYear = Math.max(...calendarYears);
 
 /** Whether a persisted ruleset version binds base identity and reviews to its exact version. */
 export function bindsRuleset(version: string | undefined): boolean {
-  return policies.some(
-    (policy) => policy.rulesetPrefix !== undefined && version?.startsWith(policy.rulesetPrefix),
-  );
+  return policies.some((policy) => version?.startsWith(policy.rulesetPrefix));
 }
 
 const historyOf = (version: string | undefined): readonly RulesetChange[] =>
-  policies.find(
-    (policy) => policy.rulesetPrefix !== undefined && version?.startsWith(policy.rulesetPrefix),
-  )?.rulesetChanges ?? [];
+  policies.find((policy) => version?.startsWith(policy.rulesetPrefix))?.rulesetChanges ?? [];
 
 /**
  * The version a review or base made under `version` is bound to: the latest one up to it that

@@ -67,21 +67,8 @@ test('calendar creation asks for year and offers and previews the draft name', a
   const name = page.getByLabel('Nome do calendário', { exact: true });
   await expect(name).toHaveJSProperty('tagName', 'OUTPUT');
   await expect(name).toHaveText('Calendário 2027 - Campus Campus de teste');
-  await expect(page.locator('#calendar-year-help')).toHaveCount(0);
-  await page.locator('#calendar-year [data-choice="2028"]').click();
-  await expect(name).toHaveText('Calendário 2028 - Campus Campus de teste');
-  await expect(page.locator('#calendar-year-help')).toContainText(
-    'Ainda não há norma configurada para 2028',
-  );
-  await expect(page.locator('#calendar-year-other')).toHaveCount(0);
-  await page.locator('#calendar-year [data-choice="outro"]').click();
-  await expect(page.locator('#calendar-year-other')).toHaveValue('2028');
-  await page.locator('#calendar-year-other').fill('2031');
-  await expect(name).toHaveText('Calendário 2031 - Campus Campus de teste');
-  await page.locator('#calendar-year [data-choice="2027"]').click();
-  await expect(page.locator('#calendar-year-other')).toHaveCount(0);
-  await expect(name).toHaveText('Calendário 2027 - Campus Campus de teste');
-  await expect(page.locator('#calendar-year-help')).toHaveCount(0);
+  // Only the year with a norm has calendars, so the year is stated, not chosen.
+  await expect(page.locator('#calendar-year')).toHaveText('Ano letivo 2027');
   await page.getByLabel('Complemento do nome').fill('Cursos integrados');
   const summary = page.locator('#calendar-offer-summary');
   await expect(summary).toHaveText('Nenhuma oferta marcada · começa como rascunho');

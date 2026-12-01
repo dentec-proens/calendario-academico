@@ -7,6 +7,7 @@ import { evaluateCalendar } from '../../src/domain/calendar/counting/evaluation.
 
 test('mixed calendar includes annual and semester obligations plus extraordinary council', () => {
   const rows = activityPlan({
+    year: 2027,
     offers: [
       {
         id: 'integrado',

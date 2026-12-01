@@ -1,4 +1,4 @@
-import { frozenCriteria } from '../../reviews/parecer-items.ts';
+import { frozenCriteria } from '../../reviews/criterion.ts';
 
 /**
  * Items of the review under Resolução 292, declared whole: the 2026 parecer's list is not their

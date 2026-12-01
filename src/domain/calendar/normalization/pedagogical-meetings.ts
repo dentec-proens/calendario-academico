@@ -26,13 +26,12 @@ export function mergePedagogicalMeetings<E extends { activity?: { activityId: st
 
 /**
  * Whether the policy of a calendar declares the meeting merged into the council. Its catalogue still
- * declares the meeting, so links of submissions keep reading; a year without a declared catalogue
- * keeps the operational checklist, where the meeting is its own activity.
+ * declares the meeting, so links of submissions keep reading.
  */
 export const mergesPedagogicalMeetings = (policy: Pick<CalendarPolicy, 'catalogue'>) =>
-  policy.catalogue?.some(
+  policy.catalogue.some(
     (rule) => rule.id === pedagogicalMeetingActivity && rule.mergedInto === 'council',
-  ) === true;
+  );
 
 /** The state with its meeting dates in the council when its policy merged them; else unchanged. */
 export function withPedagogicalMeetingsMerged<

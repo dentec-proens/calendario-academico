@@ -104,7 +104,6 @@ const prepared: { campusId: string; userId: string; year: number } = JSON.parse(
         expectedCloudUrl: selected.VITE_CONVEX_URL,
         runId,
         secret,
-        preferredYear: 7000 + (Number.parseInt(randomBytes(2).toString('hex'), 16) % 2000),
       }),
       ...target,
       '--codegen',

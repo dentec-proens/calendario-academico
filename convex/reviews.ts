@@ -357,7 +357,7 @@ export const saveReview = mutation({
       body.conclusion,
       criteria,
       entries,
-      reviewNorm(record.state.year, support.sameYear ? support.source.norm : ''),
+      reviewNorm(record.state.year, support.source.norm),
     );
     if (
       conclusion.length > 8000 ||

@@ -4,7 +4,7 @@ import type { CalendarPolicy } from '../contract.ts';
 import { citation, rulesetChanges, rulesetVersion } from './history.ts';
 import { rules, requirements, applicability, excluded } from './requirements.ts';
 import { criteria } from './criteria.ts';
-import { isTeacherVacation } from '../../reviews/parecer-items.ts';
+import { isTeacherVacation } from '../../reviews/criterion.ts';
 import { observances } from './observances.ts';
 
 const dayMinimums = { annual: 200, semester: 100 } as const;
@@ -12,7 +12,6 @@ const dayMinimums = { annual: 200, semester: 100 } as const;
 /** Resolução CONSUP/IFPR nº 292/2026: structured requirements for technical and undergraduate offers. */
 export const consup2922027Policy: CalendarPolicy = {
   year: 2027,
-  configured: true,
   rulesetPrefix: 'consup-292-2027-',
   rulesetChanges,
   catalogue: rules,
@@ -82,7 +81,6 @@ export const consup2922027Policy: CalendarPolicy = {
     citation,
     citationUrl:
       'https://sei.ifpr.edu.br/sei/publicacoes/controlador_publicacoes.php?acao=publicacao_visualizar&id_documento=4606058&id_orgao_publicacao=0',
-    evidence: 'coverage',
     dayMinimums,
     notes: {
       annual: [

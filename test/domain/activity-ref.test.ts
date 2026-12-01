@@ -7,7 +7,7 @@ import {
   type ActivityBase,
   type ActivityRef,
 } from '../../src/domain/calendar/activities/activity-ref.ts';
-import { operationalRules } from '../../src/domain/calendar/activities/operational-checklist.ts';
+import { pendingPurgeRules } from '../../src/domain/calendar/activities/pending-purge.ts';
 import { rules as rules2027 } from '../../src/domain/policies/consup-292-2027/requirements.ts';
 import { DomainError } from '../../src/domain/errors.ts';
 import { activityPlan } from '../../src/domain/calendar/activities/plan.ts';
@@ -27,10 +27,10 @@ const stage = (
 });
 
 describe('activity IDs by repetition base', () => {
-  test('come from the declared rules of the policies and the operational catalogue', () => {
+  test('come from the declared rules of the policies', () => {
     const declared = (base: ActivityBase) =>
       new Set(
-        [...rules2027, ...operationalRules()]
+        [...rules2027, ...pendingPurgeRules]
           .filter((rule) => rule.repeat === base)
           .map((rule) => rule.id),
       );
@@ -42,13 +42,6 @@ describe('activity IDs by repetition base', () => {
       'results',
       'stage',
     ]);
-    // The same declaration may repeat by different bases in different catalogues: the PIT plan of
-    // 2027 is per reference semester, per cycle in the operational catalogue; rematrícula the
-    // other way round. Each base keeps its own shape.
-    for (const id of ['teaching-plan', 'enrolment']) {
-      expect(activityIds('cycle').has(id), id).toBe(true);
-      expect(activityIds('semester').has(id), id).toBe(true);
-    }
   });
 
   test('never contain the key separator', () => {
@@ -197,7 +190,7 @@ describe('activityFromKey() validates a complete key read from a URL', () => {
   test('returns the link of every key activityKey() produces, for every generated row', () => {
     const offers = ['anual', 'semestral'] as const;
     const keys = new Set<string>();
-    for (const year of [2026, 2027])
+    for (const year of [2027])
       for (const organization of offers) {
         const state: AssessmentSettings = {
           year,

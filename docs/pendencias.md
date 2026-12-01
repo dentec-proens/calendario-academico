@@ -3,7 +3,6 @@
 Extensões combinadas e ainda não implementadas, à espera de um caso real. Cada uma ganha um plano próprio em `docs/plans/` quando for implementada; os planos concluídos estão no histórico do Git.
 
 - **Dividir uma data entre ofertas.** Hoje **Corrigir atividade vinculada** troca a atividade da data inteira, e a nova atividade precisa alcançar todas as ofertas dela. Para atender atividades ou ciclos diferentes por oferta, o campus ajusta as ofertas da data e cria outra data.
-- **Versionamento das regras operacionais.** Anos sem norma configurada usam o catálogo operacional, sem histórico de versões de regras como as políticas normativas. Estender esse histórico permitiria detectar pareceres desatualizados também nesses escopos.
 - **Destaque dos dias alterados na grade do calendário.** A comparação entre versões e envios lista as mudanças, mas a grade não as marca.
 - **Período como parte da oferta.** Avaliar a lista plana de períodos com `offerId` e `term` no lugar de `association` contra o aninhamento na oferta. Qualquer das duas exige IDs determinísticos para conteúdo e envio, separar os períodos compartilhados e conservar `targetDays`, com novo formato de dados.
 - **Fábrica de políticas.** Nada a extrair enquanto houver uma só norma; a política de 2028 nasce com a resolução, e a extração se faz com esse segundo caso à vista.
@@ -17,6 +16,5 @@ Extensões combinadas e ainda não implementadas, à espera de um caso real. Cad
 - **Filtros de `/calendarios` ao voltar do editor.** **Voltar** no editor abre a lista sem os filtros; o botão Voltar do navegador os recupera. Conservá-los exige levar `situacao` e `busca` pelos passos do editor ou guardá-los fora da URL.
 - **E-mail na URL de Usuários online.** A busca dessa tela grava nome ou e-mail em `busca`, o que **Contas e acessos** evita de propósito. Passar para estado local, com `SearchField`, e ignorar acentos com `matchesSearch`.
 - **Comprimento das listas sem filtro.** Busca e filtros não encurtam a primeira carga: `/calendarios` continua com 50 linhas e **Contas e acessos** com todas as contas, longas em 390 px. Avaliar páginas menores e o redesenho da linha de conta.
-- **Prontidão sem norma e férias docentes.** Em anos sem norma, `readiness.ts` não aplica `excludeFromSearch` e férias docentes satisfazem o critério III. Corrigir bloquearia publicações sem uma versão de regras, e isso não afeta 2027.
 - **Férias docentes entre calendários do campus.** Calendários vigentes de ofertas distintas podem coexistir (`replacedCalendars`), e nada confere se têm as mesmas férias docentes. Exige consulta entre calendários.
 - **Férias entre anos.** Cada calendário confere só os dias do seu ano, e nada compara o restante de um período que continua no calendário seguinte.

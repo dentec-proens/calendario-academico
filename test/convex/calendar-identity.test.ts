@@ -193,7 +193,7 @@ test('creation requires a label distinct in the campus and year, and a refusal c
   );
   expect(await stored()).toEqual({ calendars: 1, contents: 1 });
 
-  // Another campus or year keeps its own names.
+  // Another campus keeps its own names.
   const elsewhere = async (client: typeof f.campus, campusId: Id<'campuses'>, year: number) =>
     (
       await client.mutation(api.calendars.createCalendar, {
@@ -206,12 +206,10 @@ test('creation requires a label distinct in the campus and year, and a refusal c
       })
     ).id;
   const foreign = await elsewhere(f.asClient('campus-b'), f.ids.campuses.b, 2027);
-  const nextYear = await elsewhere(f.campus, f.ids.campuses.a, 2028);
-  for (const other of [foreign, nextYear])
-    expect((await calendarStatus(f.asClient('admin'), other)).record.label).toBe(
-      'Cursos bimestrais',
-    );
-  expect(await stored()).toEqual({ calendars: 3, contents: 3 });
+  expect((await calendarStatus(f.asClient('admin'), foreign)).record.label).toBe(
+    'Cursos bimestrais',
+  );
+  expect(await stored()).toEqual({ calendars: 2, contents: 2 });
 });
 
 test('a label repeated in the campus and year is refused, except between a version and its origin', async () => {
@@ -223,7 +221,7 @@ test('a label repeated in the campus and year is refused, except between a versi
   await expect(f.rename(f.campus, other, ' CURSOS BIMESTRÁIS ')).rejects.toThrow(
     'Já há Calendário 2027 - Campus A — Cursos bimestrais neste campus e ano. Escolha outro complemento do nome.',
   );
-  // Another campus or year keeps its own names.
+  // Another campus keeps its own names.
   const foreign = (
     await f.asClient('campus-b').mutation(api.calendars.createCalendar, {
       body: {
@@ -235,17 +233,6 @@ test('a label repeated in the campus and year is refused, except between a versi
     })
   ).id;
   await f.rename(f.asClient('campus-b'), foreign, 'Cursos bimestrais');
-  const nextYear = (
-    await f.campus.mutation(api.calendars.createCalendar, {
-      body: {
-        campusId: f.ids.campuses.a,
-        year: 2028,
-        label: 'Cursos integrados',
-        offers: [{ kind: 'integrado', organization: 'anual' }],
-      },
-    })
-  ).id;
-  await f.rename(f.campus, nextYear, 'Cursos bimestrais');
 
   // A version keeps the label of the origin it replaces; sibling versions must differ.
   await f.client.run((ctx) => ctx.db.patch(origin, { status: 'vigente', statusRevision: 1 }));

@@ -9,7 +9,7 @@ import { createNativeFixture } from '../helpers/native-database.ts';
 import { act, preserveSubmission, seedCourses } from '../helpers/lifecycle.ts';
 import { submittableState } from '../helpers/required-vacations.ts';
 import { calendarOffersFixture } from '../fixtures/calendar-offers.ts';
-import { reviewCriteria } from '../../src/domain/reviews/criteria.ts';
+import { reviewCriteriaFor } from '../../src/domain/reviews/criteria.ts';
 import { activityPlan } from '../../src/domain/calendar/activities/plan.ts';
 import { initialCatalogue } from '../../src/domain/institution/catalogue.ts';
 import { teacherDayId } from '../fixtures/observances.ts';
@@ -274,14 +274,17 @@ test('a legacy review without submission cannot certify current rules or export 
     calendarVersion: record.version,
     catalogueRevision: record.catalogueRevision,
     revision: 1,
-    source: 'SEI 3959640',
+    source: 'SEI 4422750',
     documentSnapshot: [],
-    entries: reviewCriteria.map((criterion) => ({
-      id: criterion.id,
-      status: 'ATENDIDO' as const,
-      reviewed: true,
-      notes: 'Conferência antiga preservada',
-    })),
+    // Assessed under earlier rules: a criterion of the current ones is missing.
+    entries: reviewCriteriaFor(2027)
+      .slice(1)
+      .map((criterion) => ({
+        id: criterion.id,
+        status: 'ATENDIDO' as const,
+        reviewed: true,
+        notes: 'Conferência antiga preservada',
+      })),
     conclusion: 'Conclusão antiga preservada',
     processNumber: '',
     applicableNorm: 'Norma anterior',

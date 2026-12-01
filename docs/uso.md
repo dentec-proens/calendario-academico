@@ -27,7 +27,7 @@ Este guia registra as regras de negócio e as decisões que o código sozinho n�
 
 - **Envio bloqueado** enquanto houver qualquer pendência de conteúdo (decisão de 12/11/2026), inclusive no reenvio de um devolvido, e quando há campos não aplicados ou a base mudou desde o que a pessoa conferiu. O servidor confere sobre a base vigente, a mesma que o envio grava.
 - Cada verificação declara quem a resolve (`src/domain/calendar/checks.ts`): o **campus** corrige ou declara; a **base** (base institucional ou erro do sistema) pede a administração; a **DENTEC/PROENS** julga no critério do parecer, sem impedir o envio (instrução de revisão, ano letivo fora da referência); o resto só informa. Só o que o campus ou a base resolvem impede o envio; a publicação espera, além disso, todos os critérios avaliados.
-- Sem mínimo de dias a verificar (ano sem norma configurada ou oferta fora da norma), a falta de mínimo é aviso, não pendência.
+- Sem mínimo de dias a verificar (oferta fora da norma), a falta de mínimo é aviso, não pendência.
 - Calendários do mesmo campus e ano são independentes, quaisquer que sejam as ofertas: o campus os organiza como quiser (por regime de etapas, nível, turno ou num só), e vários podem estar em análise e vigentes ao mesmo tempo.
 - Publicar substitui (arquiva, com **Substituído por …**) a origem de uma nova versão, se ela ainda estiver vigente. Cada outro vigente do campus e ano é decidido pela ADMIN no diálogo de publicar, sem resposta pré-marcada: **Substituído por este** ou **Continua vigente**. Uma escolha que deixou de ser vigente recusa a publicação.
 - **Restabelecer** um arquivado é recusado se o calendário que o substituiu (ou o seguinte na cadeia) ou uma nova versão dele estiver vigente.

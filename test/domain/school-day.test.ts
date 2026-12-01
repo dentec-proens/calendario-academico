@@ -69,7 +69,7 @@ const legacyMeeting = (state: State, id = 'family'): CalendarEvent => ({
 });
 
 describe('schoolDayNature', () => {
-  test('classifies the activities of the 2027 policy and leaves other years alone', () => {
+  test('classifies the activities of the 2027 policy', () => {
     const nature = (activityId: string) =>
       schoolDayNature(2027, { activity: onceLink(activityId), effect: 'note' });
     for (const id of ['campus-events', 'robotics', 'cultural-week'])
@@ -87,9 +87,6 @@ describe('schoolDayNature', () => {
     );
     expect(schoolDayNature(2027, { category: 'conselho', effect: 'include' })).toBe('meeting');
     expect(schoolDayNature(2027, { category: 'evento', effect: 'include' })).toBeUndefined();
-    expect(
-      schoolDayNature(2028, { activity: onceLink('family-meeting'), effect: 'include' }),
-    ).toBeUndefined();
   });
 });
 

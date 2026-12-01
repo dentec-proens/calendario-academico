@@ -25,7 +25,6 @@ import { periodsForOffer } from './organization/periods.ts';
 import { datesBetween } from './counting/core.ts';
 import { policyFor } from '../policies/registry.ts';
 import { observanceIssues } from './observances.ts';
-import { isInternalDate } from './internal-dates.ts';
 import { blocks, findingKey, type CheckId, type FindingSubject } from './checks.ts';
 
 const observanceChecks = {
@@ -33,12 +32,6 @@ const observanceChecks = {
   base: 'observance-base',
   choice: 'observance-choice',
 } as const satisfies Record<string, CheckId>;
-
-const plain = (value: string) =>
-  String(value)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
 
 /** Where an issue is resolved; the editor turns it into a link. */
 export type ContentIssueTarget =
@@ -264,7 +257,7 @@ export function contentAssessment(record: ContentRecord) {
       });
   }
   const window = policy.window(record.state);
-  if (window && policy.configured)
+  if (window)
     for (const offer of offers.filter(
       (offer) => !policy.excludes(offer) && scopeStatus(offer) !== 'own-regulation',
     )) {
@@ -475,14 +468,14 @@ export function releaseReadiness(
     submissionId?: string | null;
   },
 ) {
-  const { issues, warnings, events } = baseAwareAssessment(record, db);
+  const { issues, warnings } = baseAwareAssessment(record, db);
   const policy = policyFor(record.state.year);
   const review = (db.reviews || []).find((r) => r.calendarId === record.id);
   const current =
     reviewIsCurrent(review, record.version, {
       revision: db.catalogue.revision,
       identity: db.base?.identity,
-      rulesetVersion: policy.rulesetPrefix ? policy.rulesetVersion(record.state) : undefined,
+      rulesetVersion: policy.rulesetVersion(record.state),
     }) &&
     (db.submissionId === undefined ||
       (db.submissionId !== null && review?.submissionId === db.submissionId));
@@ -495,20 +488,6 @@ export function releaseReadiness(
     if (!entry?.reviewed || !['ATENDIDO', 'NAO_APLICAVEL'].includes(entry.status))
       issues.push(
         `${c.item}: ${c.title} — atendimento ou não aplicabilidade aguardando avaliação.`,
-      );
-    if (
-      policy.review.evidence === 'pattern' &&
-      c.pattern &&
-      entry?.status === 'ATENDIDO' &&
-      // An internal date (art. 18) never evidences a criterion.
-      !events.some(
-        (e) =>
-          !isInternalDate(e) &&
-          new RegExp(c.pattern!).test(plain(e.name + ' ' + (e.category || ''))),
-      )
-    )
-      issues.push(
-        `${c.item}: ${c.title} — nenhum evento com data localizado no calendário; confira o cadastro.`,
       );
   }
   return {

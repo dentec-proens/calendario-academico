@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { civilDate } from '../../src/domain/civil-date.ts';
 import {
   announcedRuleChanges,
+  calendarYears,
   equivalentRulesets,
   policyFor,
   rulesetChangesBetween,
@@ -22,7 +23,7 @@ const criterionOf = (result: ReturnType<typeof support>, id: string) =>
   result.criteria.find((criterion) => criterion.id === id)!;
 
 test('every review policy declares the criteria the system measures', () => {
-  for (const year of [2027, 2028]) {
+  for (const year of calendarYears) {
     const ids = policyFor(year).review.criteria.map((criterion) => criterion.id);
     expect(ids).toEqual(expect.arrayContaining(Object.keys(measuredCriteria)));
   }
@@ -270,20 +271,13 @@ test('observances from the real base: only a moved date shows its base date', ()
   expect(starts).toEqual(starts.toSorted());
 });
 
-test('a search reports what it found, and a year without a norm asserts nothing about its window', () => {
-  const state = { ...calendarOffersFixture(), year: 2028 };
-  const result = support(state);
-  const holidays = criterionOf(result, 'XIX');
-  expect(holidays.evidence).toEqual({ kind: 'search' });
-  expect(holidays.linkedRecords).toEqual([]);
-  expect(holidays.requirement).toBeNull();
-  expect(holidays.source).toBe(holidays.item);
-  expect(criterionOf(result, 'window').suggestion).toBeNull();
-  expect(criterionOf(result, 'window').evidence).toMatchObject({ state: 'not-applied' });
-});
-
-test('periods read by offer, so rows of several offers do not collide', () => {
-  const state = { ...calendarOffersFixture(), year: 2028 };
+test('without stages to cover, periods read by offer, so rows of several offers do not collide', () => {
+  const fixture = calendarOffersFixture();
+  // Defined stages bring their coverage under criterion I; without them, the periods are listed.
+  const state = {
+    ...fixture,
+    offers: fixture.offers.map((offer) => ({ ...offer, stages: undefined })),
+  };
   const evidence = criterionOf(support(state), 'I').evidence;
   expect(evidence.kind).toBe('dates');
   if (evidence.kind !== 'dates') return;
@@ -292,17 +286,6 @@ test('periods read by offer, so rows of several offers do not collide', () => {
   expect(new Set(labels).size).toBe(labels.length);
   const empty = criterionOf(support({ ...state, periods: [] }), 'I').evidence;
   expect(empty).toEqual({ kind: 'dates', state: 'empty', rows: [] });
-});
-
-test('a note applies by the offers of the calendar', () => {
-  const state = { ...calendarOffersFixture(), year: 2028 };
-  const note = /subsequentes e graduação/;
-  expect(criterionOf(support(state), 'V').toCheck.join()).not.toMatch(note);
-  const integrated = {
-    ...state,
-    offers: state.offers.filter((offer) => offer.kind === 'integrado'),
-  };
-  expect(criterionOf(support(integrated), 'V').toCheck.join()).toMatch(note);
 });
 
 test('an offer outside the norm is not accused of missing semesters', () => {

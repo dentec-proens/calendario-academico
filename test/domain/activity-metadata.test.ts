@@ -41,7 +41,7 @@ const categoryOf = (year: number, id: string) =>
     ? 'ferias'
     : (year === 2027 && declaredCategory(id)) || previous.category(id);
 
-const settings: (AssessmentSettings & { year: number })[] = [2027, 2028].flatMap((year) =>
+const settings: (AssessmentSettings & { year: number })[] = [2027].flatMap((year) =>
   (['anual', 'semestral', 'misto'] as const).flatMap((regime) =>
     [['integrado'], ['graduacao'], ['integrado', 'subsequente', 'graduacao', 'posgraduacao']].map(
       (kinds) => ({
@@ -116,13 +116,8 @@ function previousDraft(state: (typeof settings)[number], row: ActivityPlanItem) 
   };
 }
 
-test('every year keeps a catalogue and prepares the same draft as before', () => {
-  for (const year of [2027, 2028])
-    expect(
-      settings
-        .filter((state) => state.year === year)
-        .every((state) => activityPlan(state).length > 0),
-    ).toBe(true);
+test('the catalogue prepares the same draft as before', () => {
+  expect(settings.every((state) => activityPlan(state).length > 0)).toBe(true);
   for (const state of settings) {
     const draftState = { ...state, offers: calendarOffers(state) };
     for (const row of activityPlan(state)) {

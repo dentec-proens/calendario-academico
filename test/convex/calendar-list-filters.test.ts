@@ -97,7 +97,7 @@ test('search ignores case and accents across name, label, campus, courses, class
   const course = await insertCalendar(f, 'b', { courses: 'Técnico em Informática', updatedAt: 4 });
   const classes = await insertCalendar(f, 'b', { classes: 'Turma ÁGIL', updatedAt: 3 });
   const shift = await insertCalendar(f, 'b', { shifts: 'Manhã', updatedAt: 2 });
-  await insertCalendar(f, 'b', { year: 2028, updatedAt: 1 });
+  await insertCalendar(f, 'b', { updatedAt: 1 });
   const admin = f.asClient('admin');
   const found = async (search: string) =>
     (await readAll(admin, { search })).items.map((item) => item.id);
@@ -108,7 +108,7 @@ test('search ignores case and accents across name, label, campus, courses, class
   expect(await found('manha')).toEqual([shift]);
   // Words may come from different fields, in any order.
   expect(await found('informatica 2027')).toEqual([course]);
-  expect(await found('2028 informatica')).toEqual([]);
+  expect(await found('2026 informatica')).toEqual([]);
   // A blank search is no search.
   expect((await found('   ')).length).toBe(6);
 });

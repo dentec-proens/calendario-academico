@@ -251,7 +251,7 @@ test('the administration sees the reach of a catalogue change before saving', as
   });
 });
 
-test('moving an event to another year counts the calendars that lose it', async () => {
+test('moving an event to a year without a norm is refused before the impact is counted', async () => {
   const { account, client } = await withNewEvent();
   const stored = await client.run((ctx) =>
     ctx.db
@@ -271,10 +271,9 @@ test('moving an event to another year counts the calendars that lose it', async 
     modalities: stored!.modalities,
     active: true,
   };
-  await expect(account.query(api.catalogue.catalogueImpact, { body })).resolves.toMatchObject({
-    reached: 1,
-    partial: false,
-  });
+  await expect(account.query(api.catalogue.catalogueImpact, { body })).rejects.toThrow(
+    'Não há norma configurada para 2028.',
+  );
 });
 
 test('the audit says what changed in the catalogue', async () => {

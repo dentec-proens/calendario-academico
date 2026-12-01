@@ -109,11 +109,7 @@ test('invalid and orphaned choices stay readable, cannot be confirmed, and can a
   ).toBeUndefined();
 });
 
-test('unconfigured years and calendars without applicable events cannot choose observances', () => {
-  expect(calendarObservances([], { year: 2028 })).toEqual([]);
-  expect(() =>
-    chooseObservance({ year: 2028 }, 'teacher-day', civilDate('2028-10-13'), []),
-  ).toThrow();
+test('calendars without applicable events cannot choose observances', () => {
   const postgraduate = inheritedEvents(initialCatalogue(), 2027, [
     { ...offers[0], kind: 'posgraduacao' },
   ]);

@@ -21,7 +21,6 @@ test('E2E preparation refuses production and mismatched deployments before writi
         expectedCloudUrl,
         runId,
         secret,
-        preferredYear: 7000,
       }),
       /nunca produção/,
     );
@@ -32,7 +31,7 @@ test('E2E preparation refuses production and mismatched deployments before writi
   });
 });
 
-test('E2E reserves its own year/campus/account and publishing its fixture preserves preexisting catalogue and documents', async () => {
+test('E2E reserves its own campus and account and publishing its fixture preserves preexisting catalogue and documents', async () => {
   vi.stubEnv('CONVEX_CLOUD_URL', expectedCloudUrl);
   const client = convexTest(schema, convexModules);
   const prior = await client.run(async (ctx) => {
@@ -49,7 +48,7 @@ test('E2E reserves its own year/campus/account and publishing its fixture preser
     });
     const calendarId = await ctx.db.insert('calendars', {
       campusId,
-      year: 7001,
+      year: 2027,
       offerKinds: ['integrado'],
       status: 'rascunho' as const,
       statusRevision: 0,
@@ -62,10 +61,10 @@ test('E2E reserves its own year/campus/account and publishing its fixture preser
     });
     const eventId = await ctx.db.insert('institutionalEvents', {
       code: 'existing',
-      year: 7002,
+      year: 2027,
       name: 'Evento existente',
-      start: '7002-01-01',
-      end: '7002-01-01',
+      start: '2027-01-01',
+      end: '2027-01-01',
       effect: 'note',
       category: 'outro',
       evidence: 'Fonte existente',
@@ -84,9 +83,9 @@ test('E2E reserves its own year/campus/account and publishing its fixture preser
     expectedCloudUrl,
     runId,
     secret,
-    preferredYear: 7001,
   });
-  assert.equal(prepared.year, 7003);
+  // The run's own campus keeps its calendars apart from those of the year with a norm.
+  assert.equal(prepared.year, 2027);
   assert.notEqual(prepared.campusId, prior.campus!._id);
   assert.notEqual(prepared.userId, prior.user!._id);
   await client.run(async (ctx) => {

@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { documentedYears } from '#src/domain/policies/registry.ts';
+import { calendarYears, defaultCalendarYear } from '#src/domain/policies/registry.ts';
 import { windowLabel } from '#src/domain/policy-references.ts';
 import { allowedObservanceDates } from '#src/domain/calendar/observances.ts';
 import { useFeatureRoute } from '../../app/navigation.ts';
@@ -68,14 +68,7 @@ function Activities({
 export default function RulesPage() {
   const navigate = useNavigate();
   const route = useFeatureRoute();
-  const latest = documentedYears.at(-1);
-  const year = documentedYears.includes(Number(route.ano)) ? Number(route.ano) : latest;
-  if (year === undefined)
-    return (
-      <section className="page panel rules-page">
-        <p role="status">Nenhum ano tem regras publicadas.</p>
-      </section>
-    );
+  const year = calendarYears.includes(Number(route.ano)) ? Number(route.ano) : defaultCalendarYear;
   const view = rulesView(year);
   return (
     <section className="page panel rules-page" aria-labelledby="rules-title">
@@ -86,7 +79,7 @@ export default function RulesPage() {
             As mesmas regras que o editor usa para indicar pendências e que a revisão confere.
           </p>
         </div>
-        {documentedYears.length > 1 ? (
+        {calendarYears.length > 1 ? (
           <label>
             Ano
             <select
@@ -95,7 +88,7 @@ export default function RulesPage() {
                 void navigate({ to: '/regras', search: { ano: event.target.value }, replace: true })
               }
             >
-              {documentedYears.map((item) => (
+              {calendarYears.map((item) => (
                 <option key={item} value={item}>
                   {item}
                 </option>

@@ -20,6 +20,7 @@ import { admin } from './lib/authorization';
 import { fail, text } from './lib/shared';
 import { v } from 'convex/values';
 import { validateObservanceCatalogueEvent } from '../src/domain/calendar/observances';
+import { assertCalendarYear } from '../src/domain/policies/registry';
 import { domainRule } from './lib/shared';
 
 const ok = v.object({ ok: v.boolean() });
@@ -55,6 +56,8 @@ export const catalogueImpact = query({
     const { user } = await requireNativeUser(ctx);
     admin(user);
     const year = Number(body.start.slice(0, 4));
+    // Refused here too, before the administration is asked to confirm a save that would fail.
+    domainRule(() => assertCalendarYear(year));
     const code = body.id ?? 'novo-evento';
     const prior = body.id
       ? await ctx.db
@@ -145,6 +148,8 @@ export const saveCatalogue = mutation({
       modalities: body.modalities,
       active: body.active,
     };
+    // The base serves the calendars of its year, and only a year with a norm has calendars.
+    domainRule(() => assertCalendarYear(year));
     domainRule(() => validateObservanceCatalogueEvent(readDateRange(fields), prior));
     const id = prior ? prior._id : await ctx.db.insert('institutionalEvents', fields);
     if (prior) await ctx.db.replace(prior._id, fields);

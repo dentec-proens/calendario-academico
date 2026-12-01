@@ -111,12 +111,12 @@ export function rulesView(year: number) {
         ]),
       ),
     ],
-    changes: (policy.rulesetChanges ?? []).map((change) => ({
+    changes: policy.rulesetChanges.map((change) => ({
       ...change,
       date: compactDate(change.date, year),
       effect: effectLabels[change.effect],
     })),
-    sections: byRepeat(policy.catalogue ?? []).map(([repeat, rules]) => {
+    sections: byRepeat(policy.catalogue).map(([repeat, rules]) => {
       const expanded = expandRules(rules, state);
       return {
         ...repeatLabels[repeat],
@@ -133,9 +133,7 @@ export function rulesView(year: number) {
             if (!row) return { offer: offer.id, status: 'absent' as OfferStatus };
             const applicability = policy.applicability(state, row, offer);
             const status: OfferStatus =
-              row.intake && policy.configured && applicability !== 'unconfigured'
-                ? 'intake'
-                : applicability;
+              row.intake && applicability !== 'unconfigured' ? 'intake' : applicability;
             return { offer: offer.id, status, note: policy.applicabilityNote?.(row, offer) };
           });
           return {

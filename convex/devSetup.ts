@@ -3,6 +3,7 @@ import { v } from 'convex/values';
 import type { Infer } from 'convex/values';
 import { environments } from '../config/environments';
 import { campusNames, initialCatalogue } from '../src/domain/institution/catalogue.ts';
+import { defaultCalendarYear } from '../src/domain/policies/registry.ts';
 import { internalMutation } from './_generated/server';
 import { isSupportedPasswordSecret } from './authCrypto';
 import { setPassword } from './access/store';
@@ -36,10 +37,9 @@ export const prepareE2E = internalMutation({
     expectedCloudUrl: v.string(),
     runId: v.string(),
     secret: v.string(),
-    preferredYear: v.number(),
   },
   returns: v.object({ campusId: v.id('campuses'), userId: v.id('users'), year: v.number() }),
-  handler: async (ctx, { expectedCloudUrl, runId, secret, preferredYear }) => {
+  handler: async (ctx, { expectedCloudUrl, runId, secret }) => {
     assertE2EDevelopment(expectedCloudUrl);
     if (!isSupportedPasswordSecret(secret)) fail('Credencial de teste inválida.');
     const campusId = await e2eCampus(ctx, runId);
@@ -58,25 +58,8 @@ export const prepareE2E = internalMutation({
         existing.removedAt !== undefined)
     )
       fail('A conta encontrada não pertence à preparação E2E.');
-    let year = Math.max(7000, Math.min(8999, Math.trunc(preferredYear)));
-    let available = false;
-    for (let attempt = 0; attempt < 100; attempt++, year = year >= 8999 ? 7000 : year + 1) {
-      const [calendar, event] = await Promise.all([
-        ctx.db
-          .query('calendars')
-          .withIndex('by_year', (q) => q.eq('year', year))
-          .first(),
-        ctx.db
-          .query('institutionalEvents')
-          .withIndex('by_year', (q) => q.eq('year', year))
-          .first(),
-      ]);
-      if (!calendar && !event) {
-        available = true;
-        break;
-      }
-    }
-    if (!available) fail('Não foi possível reservar um ano livre para os registros E2E.');
+    // The run's own campus keeps its calendars apart; they are of the year with a norm.
+    const year = defaultCalendarYear;
     const userId =
       existing?._id ??
       (await ctx.db.insert('users', {

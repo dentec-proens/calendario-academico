@@ -158,17 +158,11 @@ test('a relaxing ruleset version keeps base identity and reviews made under the 
   ).toBe(false);
 });
 
-test('legacy base identities remain stable for years without changed rules', () => {
-  for (const year of [2028]) {
-    const before = inspect(snapshot, snapshot, { ...scope, year });
-    const after = inspect(
-      snapshot,
-      { ...snapshot, rulesetVersion: 'unconfigured:2028' },
-      { ...scope, year },
-    );
-    expect(after.identity).toBe(before.identity);
-    expect(after.compatible).toBe(true);
-  }
+test('a version that binds no ruleset, as with every offer outside the norm, keeps the base identity', () => {
+  const before = inspect(snapshot, snapshot, scope);
+  const after = inspect(snapshot, { ...snapshot, rulesetVersion: 'unconfigured:2027' }, scope);
+  expect(after.identity).toBe(before.identity);
+  expect(after.compatible).toBe(true);
 });
 
 test('a calendar being edited follows the rules, and only events ask for something', () => {

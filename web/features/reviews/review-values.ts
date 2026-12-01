@@ -44,7 +44,7 @@ export function initialDraft(opened: ReviewSupport) {
           previousConclusion,
           opened.criteria,
           entries,
-          reviewNorm(opened.calendar.year, opened.sameYear ? opened.source.norm : ''),
+          reviewNorm(opened.calendar.year, opened.source.norm),
         );
   return {
     opened,
@@ -53,7 +53,7 @@ export function initialDraft(opened: ReviewSupport) {
     processNumber: opened.review?.processNumber || '',
     applicableNorm:
       opened.review?.applicableNorm ||
-      reviewNorm(opened.calendar.year, opened.sameYear ? opened.source.norm : ''),
+      reviewNorm(opened.calendar.year, opened.source.norm),
     acknowledgeStale: false,
     changed: {} as Record<string, boolean>,
     dirty: conclusion !== previousConclusion,

@@ -1,7 +1,5 @@
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { expect, test } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import type { CalendarPolicy, RulesetChange } from '../../src/domain/policies/contract.ts';
@@ -9,16 +7,15 @@ import {
   activityIds,
   type ActivityBase,
 } from '../../src/domain/calendar/activities/activity-ref.ts';
-import { operationalRules } from '../../src/domain/calendar/activities/operational-checklist.ts';
 import {
   activityBases,
   pairsOf,
   released2027,
   releasedGlobal,
-  releasedOperational,
   type ReleasedActivities,
 } from '../helpers/released-activities.ts';
 import {
+  calendarYears,
   declaredActivityRules,
   equivalentRulesets,
   policyFor,
@@ -27,34 +24,7 @@ import {
 } from '../../src/domain/policies/registry.ts';
 import { catalogue, fingerprint } from '../helpers/catalogue-reference.ts';
 
-/**
- * Catalogue fingerprint of each policy version. When this test fails on a bound policy, append a
- * version to its `rulesetChanges`, classify its effect and record the new version's fingerprint
- * here; never edit the fingerprint of a released version. Retired policies retain their published
- * fingerprints only in the archive checks. Changing `referenceSettings` or the fields left out of
- * the hash (`test/helpers/catalogue-reference.ts`) recomputes every runtime fingerprint and the
- * expected catalogue, so do it alone, with the rules unchanged.
- */
-const catalogueFingerprints: Record<string, string> = {
-  'legacy-2026-v1': 'b0e948ba297029f2f001473bd645baab6ed4f4a44c793835c9b3d0d6286a32df',
-  'consup-292-2027-v2': 'bc56d935878de0a5af2150b3c0fbdb4575d74db77afc0e8f143e4318f31e1e8d',
-  'consup-292-2027-v3': 'bc56d935878de0a5af2150b3c0fbdb4575d74db77afc0e8f143e4318f31e1e8d',
-  'unconfigured:2028': '85a305ec506d13408190b3ec133c33b76ae7518951b8325ed3edc82f8a666d32',
-};
-
-/**
- * Capture of release A, kept for consultation: the catalogues it published (2026 to 2028) and the
- * settings and catalogues of its v4 comparison. Nothing reads it but the published fingerprints
- * below, and the whole file is checked by hash, since its value is that it never changes. The
- * expectation of the current code lives in `test/fixtures/catalogue-expected.json`.
- */
-const archiveFile = new URL('../fixtures/ruleset-release-a-catalogues.json', import.meta.url);
-const archive = JSON.parse(readFileSync(archiveFile, 'utf8')) as {
-  historicalCatalogues: Record<string, unknown>;
-};
-
-const years = [2027, 2028];
-const boundPolicies = years.map(policyFor).filter((policy) => policy.rulesetPrefix);
+const boundPolicies = calendarYears.map(policyFor);
 const versionOf = (policy: CalendarPolicy, year: number) =>
   policy.rulesetVersion({
     year,
@@ -71,20 +41,20 @@ const versionOf = (policy: CalendarPolicy, year: number) =>
 test('every bound ruleset has an ordered history ending at the current version', () => {
   expect(boundPolicies.length).toBeGreaterThan(0);
   for (const policy of boundPolicies) {
-    expect(policy.catalogue?.length).toBeGreaterThan(0);
-    const changes = policy.rulesetChanges ?? [];
+    expect(policy.catalogue.length).toBeGreaterThan(0);
+    const changes = policy.rulesetChanges;
     expect(changes.length).toBeGreaterThan(0);
     expect(changes[0].effect).toBe('establishes');
     expect(new Set(changes.map((change) => change.version)).size).toBe(changes.length);
     const criteria = new Set(policy.review.criteria.map((criterion) => criterion.id));
     for (const [index, change] of changes.entries()) {
-      expect(change.version.startsWith(policy.rulesetPrefix!)).toBe(true);
+      expect(change.version.startsWith(policy.rulesetPrefix)).toBe(true);
       expect(change.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       if (index) expect(change.date >= changes[index - 1].date).toBe(true);
       expect(change.source.trim() && change.summary.trim()).toBeTruthy();
       for (const id of change.criteria ?? []) expect(criteria.has(id)).toBe(true);
     }
-    expect(versionOf(policy, policy.year!)).toBe(changes.at(-1)!.version);
+    expect(versionOf(policy, policy.year)).toBe(changes.at(-1)!.version);
   }
 });
 
@@ -120,11 +90,7 @@ const protectedCatalogue = (
 test('released activities stay declared by the 2027 policy, pair by pair', () => {
   const policy = policyFor(2027);
   expect(policy.rulesetPrefix).toBeDefined();
-  protectedCatalogue('consup-292-2027', declaredBy(policy.catalogue!), released2027);
-});
-
-test('released activities stay declared by the operational catalogue, pair by pair', () => {
-  protectedCatalogue('catálogo operacional', declaredBy(operationalRules()), releasedOperational);
+  protectedCatalogue('consup-292-2027', declaredBy(policy.catalogue), released2027);
 });
 
 test('the global set of declarations keeps every released pair readable and holds nothing else', () => {
@@ -132,22 +98,10 @@ test('the global set of declarations keeps every released pair readable and hold
   for (const base of activityBases)
     expect([...activityIds(base)].sort(), base).toEqual([...global[base]].sort());
   protectedCatalogue('conjunto global', global, releasedGlobal);
-  // Every catalogue's pairs belong to the global set, so no catalogue publishes outside it.
-  for (const catalogue of [released2027, releasedOperational])
-    expect(pairsOf(catalogue).filter((pair) => !pairsOf(releasedGlobal).includes(pair))).toEqual(
-      [],
-    );
-});
-
-test('the release A capture is intact and its published versions keep their fingerprints', () => {
-  expect(createHash('sha256').update(readFileSync(archiveFile)).digest('hex')).toBe(
-    '62bffefecc56d6c82d05dd52b0e1963e80bbb52520b3777a56b5df1a6d57614f',
+  // The policy's pairs belong to the global set, so no catalogue publishes outside it.
+  expect(pairsOf(released2027).filter((pair) => !pairsOf(releasedGlobal).includes(pair))).toEqual(
+    [],
   );
-  for (const [version, expected] of Object.entries(catalogueFingerprints)) {
-    const year =
-      version === 'legacy-2026-v1' ? 2026 : version.startsWith('consup-292-2027') ? 2027 : 2028;
-    expect(fingerprint(archive.historicalCatalogues[year]), version).toBe(expected);
-  }
 });
 
 /**
@@ -180,13 +134,11 @@ const currentFingerprints: Record<string, string> = {
 test('the expanded catalogue of the current version keeps its fingerprint', () => {
   expect(boundPolicies.length).toBeGreaterThan(0);
   for (const policy of boundPolicies) {
-    const version = versionOf(policy, policy.year!);
+    const version = versionOf(policy, policy.year);
     expect(Object.keys(currentFingerprints), 'Registre a impressão da versão corrente.').toContain(
       version,
     );
-    expect(fingerprint(catalogue(policy, policy.year!)), version).toBe(
-      currentFingerprints[version],
-    );
+    expect(fingerprint(catalogue(policy, policy.year)), version).toBe(currentFingerprints[version]);
   }
 });
 
@@ -248,7 +200,7 @@ const observanceFingerprints: Record<string, string> = {
 };
 test('observance permissions are bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {
-    const version = versionOf(policy, policy.year!);
+    const version = versionOf(policy, policy.year);
     expect(bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(policy.observances))))).toBe(
       observanceFingerprints[version],
     );
@@ -280,7 +232,7 @@ const schoolDayFingerprints: Record<string, string> = {
 };
 test('school-day classification is bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {
-    const version = versionOf(policy, policy.year!);
+    const version = versionOf(policy, policy.year);
     expect(bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(policy.schoolDay))))).toBe(
       schoolDayFingerprints[version],
     );

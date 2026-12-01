@@ -381,14 +381,6 @@ describe('what the norm of 2027 asks for', () => {
     ).toEqual([]);
     expect(rows(state, 'teacher')[0]).toMatchObject({ applicability: 'unconfigured', issues: [] });
   });
-
-  test('a year without a norm generates the activities, optional and with no total', () => {
-    const state = period(calendar(['integrado'], 2028), 'teacher', '2028-01-01', '2028-01-10');
-    expect(evaluatePlan(state).links.issues.size).toBe(0);
-    expect(
-      contentIssues(state, []).filter((issue) => issue.detail.includes('Registre exatamente')),
-    ).toEqual([]);
-  });
 });
 
 describe('counting', () => {

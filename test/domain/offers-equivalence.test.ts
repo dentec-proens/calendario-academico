@@ -212,7 +212,8 @@ const oracle = JSON.parse(
 };
 
 // Converted once by the validated release A converter before its deletion. All
-// 18 cases passed against this oracle before and after the release B cleanup.
+// 18 cases passed against this oracle before and after the release B cleanup; the three of 2026
+// and 2028 left it when calendars came to exist only for a year with a norm.
 // The input fixture records the converter hashes; expected values stay frozen.
 // The inputs and the catalogue were converted again to format 5 by the format 5
 // migration converter before its removal in the contraction. The cases of an offer without
@@ -237,9 +238,9 @@ test('retains the immutable pre-v4 oracle and all independently captured v4 inpu
     createHash('sha256')
       .update(readFileSync(new URL('../fixtures/offers-v3-oracle.json', import.meta.url)))
       .digest('hex'),
-  ).toBe('eff78c9cb6b7e88f6061bb4a2b40c99a2cce22c2e054cc2490b569dd9e77e75c');
+  ).toBe('cf44938f5ad3f14362d40d3105bbd1ab69050b0aa5354fa27d22488215b0ce6b');
   expect(inputs.oracleSha256).toBe(
-    'eff78c9cb6b7e88f6061bb4a2b40c99a2cce22c2e054cc2490b569dd9e77e75c',
+    'cf44938f5ad3f14362d40d3105bbd1ab69050b0aa5354fa27d22488215b0ce6b',
   );
   expect(inputs.cases.map(({ name }) => name)).toEqual(
     oracle.cases.map(({ name }) => name).filter((name) => !withoutOrganization.includes(name)),

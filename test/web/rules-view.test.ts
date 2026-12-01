@@ -2,14 +2,14 @@ import { expect, test } from 'vitest';
 import { activityPlan } from '#src/domain/calendar/activities/plan.ts';
 import { termsFor } from '#src/domain/calendar/organization/periods.ts';
 import { expandRules } from '#src/domain/calendar/activities/rules.ts';
-import { applicabilityFor, documentedYears, policyFor } from '#src/domain/policies/registry.ts';
+import { applicabilityFor, calendarYears, policyFor } from '#src/domain/policies/registry.ts';
 import { rulesView } from '../../web/features/rules/rules-view.ts';
 import { selectableModalities } from '#src/domain/calendar/modalities.ts';
 import type { AssessmentSettings } from '#src/domain/calendar/model.ts';
 
 test('the rules page shows the applicability the editor computes for each offer', () => {
-  expect(documentedYears.length).toBeGreaterThan(0);
-  for (const year of documentedYears) {
+  expect(calendarYears.length).toBeGreaterThan(0);
+  for (const year of calendarYears) {
     const view = rulesView(year);
     const state: AssessmentSettings = {
       year,
@@ -69,7 +69,7 @@ test('the rules view explains stages per cycle and exposes the unchanged minima 
 
 test('applicability per offer does not depend on organisation or stage count', () => {
   // The page shows one table per year; a norm that varies with them needs the page to show it.
-  for (const year of documentedYears) {
+  for (const year of calendarYears) {
     const policy = policyFor(year);
     const view = rulesView(year);
     const shown = new Map(
@@ -141,7 +141,7 @@ const months = [
   'dezembro',
 ];
 test('activity names carry the month and hours the page does not repeat', () => {
-  for (const year of documentedYears) {
+  for (const year of calendarYears) {
     const state: AssessmentSettings = {
       year,
       offers: [

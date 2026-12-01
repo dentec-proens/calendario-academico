@@ -13,7 +13,8 @@
   container: calendar-form / inline-size;
   max-width: 44rem;
 }
-.calendar-create-campus-name {
+.calendar-create-campus-name,
+.calendar-create-year-name {
   display: flex;
   align-items: center;
   gap: var(--ui-space-2);
@@ -34,13 +35,6 @@
 .calendar-create-label {
   max-width: 32rem;
   margin-bottom: var(--ui-space-5);
-}
-.calendar-create-other-year {
-  max-width: 10rem;
-  margin-top: calc(-1 * var(--ui-space-3));
-}
-#create-calendar .calendar-create-year-help {
-  margin-top: calc(-1 * var(--ui-space-3));
 }
 .calendar-create-offers {
   display: block;

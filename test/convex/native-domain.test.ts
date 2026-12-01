@@ -354,7 +354,7 @@ test('native calendar retains the campus teacher-day choice in immutable PDF inp
   assert.equal((await submitted()).state.observanceDates?.['teacher-day'], '2027-10-13');
 });
 
-test('institutional revisions affect only calendars and reviews for the changed year', async () => {
+test('the base refuses an event of a year without a norm, leaving calendars and reviews as they were', async () => {
   const { as } = await fixture();
   const admin = as('admin');
   const campus = as('campus-a');
@@ -381,23 +381,23 @@ test('institutional revisions affect only calendars and reviews for the changed 
     },
     'PUT',
   );
-  await admin.write('/api/catalogue', {
-    revision: 1,
-    name: 'Evento do outro ano',
-    start: civilDate('2028-04-21'),
-    end: civilDate('2028-04-21'),
-    effect: 'exclude',
-    category: 'feriado',
-    evidence: 'Norma sintética',
-    modalities: ['integrado'],
-    active: true,
-  });
+  await assert.rejects(
+    admin.write('/api/catalogue', {
+      revision: 1,
+      name: 'Evento do outro ano',
+      start: civilDate('2028-04-21'),
+      end: civilDate('2028-04-21'),
+      effect: 'exclude',
+      category: 'feriado',
+      evidence: 'Norma sintética',
+      modalities: ['integrado'],
+      active: true,
+    }),
+    /Não há norma configurada para 2028/,
+  );
   const unaffected = await campus.read(path);
   assert.equal(unaffected.currentCatalogueRevision, record.currentCatalogueRevision);
   assert.equal((await admin.read(reviewPath)).stale, false);
-  await admin.write(path + '/transition', { action: 'return', note: 'Ajuste.' });
-  const saved = await campus.write(path, saveBody(await campus.read(path)), 'PUT');
-  assert.equal(saved.version, 2, 'saving the original year still uses its existing base revision');
 });
 
 test('calendar pagination applies campus and trash scope before advancing its cursor', async () => {
@@ -473,8 +473,18 @@ test('domain rule violations reach the client as ConvexError with their status a
       error.data?.status === 400 &&
       error.data.error === 'Ano inválido.',
   );
+  // Only a year with a norm has calendars.
+  await assert.rejects(
+    admin.mutation(api.calendars.createCalendar, {
+      body: { ...createBody(), campusId: ids.campuses.a, year: 2028, label: 'Proposta B' },
+    }),
+    (error: unknown) =>
+      error instanceof ConvexError &&
+      error.data?.status === 400 &&
+      error.data.error === 'Não há norma configurada para 2028. Os calendários são de 2027.',
+  );
   const page = await admin.query(api.calendars.calendarPage, {
     paginationOpts: { numItems: 10, cursor: null },
   });
-  assert.equal(page.page.length, 0, 'the rejected calendar is not created');
+  assert.equal(page.page.length, 0, 'the rejected calendars are not created');
 });

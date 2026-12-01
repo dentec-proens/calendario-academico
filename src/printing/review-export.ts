@@ -1,7 +1,7 @@
 import type { AssessmentSettings, ReviewEntry } from '../domain/calendar/model.ts';
 import { calendarOffers, offerLabel } from '../domain/calendar/offers.ts';
 import { reviewNorm } from '../domain/reviews/citation.ts';
-import { reviewCriteriaFor, reviewSourceFor } from '../domain/reviews/criteria.ts';
+import { reviewCriteriaFor } from '../domain/reviews/criteria.ts';
 import { rulesetVersion } from '../domain/policies/registry.ts';
 
 const esc = (s: string | number | undefined | null) =>
@@ -42,8 +42,7 @@ export function reviewDocument(
     conclusion?: string;
   },
 ) {
-  const reviewCriteria = reviewCriteriaFor(record.state.year),
-    reviewSource = reviewSourceFor(record.state.year);
+  const reviewCriteria = reviewCriteriaFor(record.state.year);
   const title = 'PARECER TÉCNICO-PEDAGÓGICO DE CALENDÁRIO ACADÊMICO E ADMINISTRATIVO';
   const metadata = [
     ['Conjunto de regras', review.rulesetVersion ?? rulesetVersion(record.state)],
@@ -88,7 +87,7 @@ export function reviewDocument(
   });
   const conclusion = review.conclusion || 'Conclusão pendente de elaboração pelo parecerista.';
   const section = '1. ANÁLISE TÉCNICO-PEDAGÓGICA';
-  let body = `<article><h1>PARECER</h1><h2>${title}</h2><p class="center">Pró-Reitoria de Ensino — PROENS</p>${record.state.year !== reviewSource.year ? `<p><strong>Atenção:</strong> o modelo é de ${reviewSource.year}; seus prazos e artigos não substituem a norma de ${record.state.year}.</p>` : ''}${metadata.map(([key, value]) => `<p><strong>${esc(key)}:</strong> ${esc(value)}</p>`).join('')}<h2>${section}</h2><table><thead><tr><th>Itens do calendário — roteiro do parecer</th><th>Situação e observações</th></tr></thead><tbody>${bodyRows.map((r) => `<tr><td>${r.criterionHtml}</td><td>${r.assessmentHtml}</td></tr>`).join('')}</tbody></table><h2>2. PARECER</h2><p>${esc(conclusion).replace(/\n/g, '<br>')}</p><p>Responsável pelo registro da análise: ${esc(review.reviewer.name)}.</p><p>A formalização, assinatura e tramitação são realizadas pelas instâncias competentes no SEI.</p></article>`;
+  let body = `<article><h1>PARECER</h1><h2>${title}</h2><p class="center">Pró-Reitoria de Ensino — PROENS</p>${metadata.map(([key, value]) => `<p><strong>${esc(key)}:</strong> ${esc(value)}</p>`).join('')}<h2>${section}</h2><table><thead><tr><th>Itens do calendário — roteiro do parecer</th><th>Situação e observações</th></tr></thead><tbody>${bodyRows.map((r) => `<tr><td>${r.criterionHtml}</td><td>${r.assessmentHtml}</td></tr>`).join('')}</tbody></table><h2>2. PARECER</h2><p>${esc(conclusion).replace(/\n/g, '<br>')}</p><p>Responsável pelo registro da análise: ${esc(review.reviewer.name)}.</p><p>A formalização, assinatura e tramitação são realizadas pelas instâncias competentes no SEI.</p></article>`;
   // Inline table formatting also travels with HTML clipboard content.
   body = body
     .replace('<table>', '<table style="border-collapse:collapse;width:100%;table-layout:fixed">')

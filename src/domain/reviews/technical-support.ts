@@ -72,7 +72,6 @@ export function reviewSupport<
   const counts = result ? Object.entries(result.byOffer) : [];
   const policy = policyFor(record.state.year);
   const source = policy.review.source;
-  const sameYear = record.state.year === source.year;
   const normativeScopeConfirmed =
     !policy.scope ||
     (calendarOffers(record.state).filter(
@@ -98,17 +97,15 @@ export function reviewSupport<
     result,
     provisional,
     unavailableReason,
-    sameYear,
     scopeConfirmed: normativeScopeConfirmed,
     normativeOfferIds: normativeOffers.map((offer) => offer.id),
     normativeRegime,
     windowPeriods,
   };
-  const coverage = coverageRows(record.state, policy, projected);
+  const coverage = coverageRows(record.state, projected);
   return {
     source,
     rulesetVersion: policy.rulesetVersion(record.state),
-    sameYear,
     scopeConfirmed: normativeScopeConfirmed,
     notEvaluated: [...(policy.review.notEvaluated ?? [])],
     officialApproval: false,

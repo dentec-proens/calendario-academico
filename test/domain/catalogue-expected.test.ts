@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { policyFor } from '../../src/domain/policies/registry.ts';
+import { calendarYears, policyFor } from '../../src/domain/policies/registry.ts';
 import {
   expectedCatalogue,
   formatExpected,
@@ -9,7 +9,7 @@ import {
 } from '../helpers/catalogue-reference.ts';
 
 /**
- * Expected catalogue of 2027 and of 2028 (without a norm), over every reference configuration
+ * Expected catalogue of each year with a norm, over every reference configuration
  * (`test/fixtures/catalogue-expected.json`): the criteria, the excluded offers and, per
  * configuration, the window and each expanded row with its applicability, note and minimums by
  * offer. It is the readable counterpart of the version fingerprint in `ruleset-history.test.ts`:
@@ -22,7 +22,7 @@ import {
  * declaration before committing, since the regeneration accepts whatever the code produces.
  */
 const file = new URL('../fixtures/catalogue-expected.json', import.meta.url);
-const years = [2027, 2028];
+const years = calendarYears;
 
 const current: ExpectedCatalogues = Object.fromEntries(
   years.map((year) => [String(year), expectedCatalogue(policyFor(year), year)]),

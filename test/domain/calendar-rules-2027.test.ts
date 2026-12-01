@@ -221,7 +221,7 @@ test('prior/cross-year references are informative even if the received discrimin
   ])
     expect(() => applyDate(state, notice(changes))).toThrow();
 });
-test('postgraduate and other years are not implicitly certified by 2027', () => {
+test('postgraduate is not implicitly certified by 2027', () => {
   expect(
     rulesetVersion({
       year: 2027,
@@ -235,19 +235,6 @@ test('postgraduate and other years are not implicitly certified by 2027', () => 
       ],
     }),
   ).toBe('unconfigured:2027');
-  expect(
-    rulesetVersion({
-      year: 2028,
-      offers: [
-        {
-          id: 'integrado',
-          kind: 'integrado' as const,
-          delivery: 'a-conferir' as const,
-          organization: 'anual' as const,
-        },
-      ],
-    }),
-  ).toBe('unconfigured:2028');
   const state = {
     ...calendar(),
     offers: [

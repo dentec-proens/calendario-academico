@@ -5,8 +5,8 @@ import { eventCategory } from './categories.ts';
 
 /**
  * School and teacher vacations (art. 11, III and IV) are dates linked to two activities, and
- * `state.events` is their only source. The rules here hold in every year, with or without a norm:
- * vacation days never count as school days. What differs by kind stays visible: teacher vacations
+ * `state.events` is their only source. The rules here hold for every offer, inside the
+ * norm or not: vacation days never count as school days. What differs by kind stays visible: teacher vacations
  * belong to the whole campus, so they reach every offer and carry a generated name; school
  * vacations choose their offers and may be named, for example, “Recesso escolar”.
  */

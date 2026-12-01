@@ -96,7 +96,7 @@ atividade é interpretação versionada como as demais.
    é por `activityId` do vínculo, sem passar pela linha expandida. Assim, `ActivityPlanItem`,
    `expandRule` e o catálogo não mudam, o teste congelado de `ruleset-history.test.ts` continua
    valendo, e um vínculo a uma oferta removida não cai em “prazo” por não achar a linha. **Policy
-   sem o campo não restringe nada** (`unconfigured.ts` e anos sem regras aceitam qualquer efeito).
+   sem o campo não restringe nada** (atividades sem o campo aceitam qualquer efeito).
 
 2. **Predicado único** (novo `src/domain/calendar/activities/school-day.ts`):
    `schoolDayNature(policy, event)` devolve `'school-day' | 'meeting' | 'deadline' | undefined` e

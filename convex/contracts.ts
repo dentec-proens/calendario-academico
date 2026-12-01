@@ -275,7 +275,6 @@ const reviewEvidence = v.union(
     kind: v.literal('dates'),
     state: v.union(
       v.literal('compared'),
-      v.literal('not-applied'),
       v.literal('scope'),
       v.literal('empty'),
       v.literal('listed'),
@@ -341,7 +340,6 @@ export const reviewSupportDto = v.object({
     title: v.string(),
     norm: v.string(),
   }),
-  sameYear: v.boolean(),
   scopeConfirmed: v.boolean(),
   notEvaluated: v.array(v.string()),
   officialApproval: v.boolean(),
