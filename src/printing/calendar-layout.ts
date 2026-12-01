@@ -26,6 +26,36 @@ export type PrintVersion = 'official' | 'complete';
 export const completeVersionNote =
   'Versão completa: inclui datas de organização interna (art. 18); não substitui o calendário oficial';
 
+/** Issue of a printed copy: when it was made, from which calendar version and which portal build. */
+export interface PrintIssue {
+  at: Date;
+  calendarVersion?: number;
+  portal?: string;
+}
+
+const issueDate = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+const issueTime = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** The campus reads the time of Brasília, whatever the clock of the machine that printed. */
+export const issueNote = ({ at, calendarVersion, portal }: PrintIssue) =>
+  [
+    `Emitido em ${issueDate.format(at)} às ${issueTime.format(at)}`,
+    calendarVersion === undefined ? '' : `Calendário v${calendarVersion}`,
+    portal ? `Portal ${portal}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
 /**
  * A date the campus marked internal and that may be internal under the single eligibility rule.
  * A mark on an ineligible date, which saving refuses, keeps the date in the official version.
@@ -206,6 +236,7 @@ export function proensLayout(
   record?: PrintRecord | null,
   logo = '',
   version: PrintVersion = 'official',
+  issue?: PrintIssue,
 ) {
   // Internal dates never change the count (effect `note`), so the count and the distribution read
   // every date and both versions print the same school days; only the grid and lists differ.
@@ -422,5 +453,5 @@ export function proensLayout(
     .map(([key, label]) => `<div><span class="swatch cat-${key}"></span>${esc(label)}</div>`)
     .join(
       '',
-    )}${showsInternal ? '<div><span class="swatch internal-swatch"></span>Data interna</div>' : ''}</div></section>${externalReferences(state, listed)}<section class="proens-summary"><h3>Contagem de dias letivos</h3><table class="period-count"><thead><tr><th>Período</th>${countHeads}</tr></thead><tbody>${countRows}<tr><th>Total anual</th>${annualCells.map((c) => `<th>${c}</th>`).join('')}</tr></tbody></table>${dayDistribution}</section></div>`;
+    )}${showsInternal ? '<div><span class="swatch internal-swatch"></span>Data interna</div>' : ''}</div></section>${externalReferences(state, listed)}<section class="proens-summary"><h3>Contagem de dias letivos</h3><table class="period-count"><thead><tr><th>Período</th>${countHeads}</tr></thead><tbody>${countRows}<tr><th>Total anual</th>${annualCells.map((c) => `<th>${c}</th>`).join('')}</tr></tbody></table>${dayDistribution}</section>${issue ? `<p class="proens-issue">${esc(issueNote(issue))}</p>` : ''}</div>`;
 }

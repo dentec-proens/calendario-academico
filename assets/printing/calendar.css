@@ -324,6 +324,11 @@
   }
 }
 
+/* The issue line belongs to the printed copy only. */
+.proens-issue {
+  display: none;
+}
+
 /* Print: an A4 page in 7 pt, the size that keeps the densest calendar within its pages. */
 @media print {
   @page {
@@ -372,6 +377,13 @@
   }
   .proens-heading small {
     font-size: 8pt;
+  }
+  .proens-document .proens-issue {
+    display: block;
+    margin: 3mm 0 0;
+    font-size: 6.5pt;
+    color: #555;
+    text-align: right;
   }
 
   .proens-month {

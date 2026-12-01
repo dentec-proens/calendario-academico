@@ -245,3 +245,21 @@ test('without internal dates the preview offers no choice and ignores `impressao
     /^rascunho-calendario-2027-[a-z0-9-]+-v\d+$/,
   );
 });
+
+test('the printed copy, and only it, carries the issue line with the calendar and portal versions', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('editor')).origin;
+  await page.goto(origin + '/calendarios/synthetic-calendar/visualizar');
+  const preview = page.locator('#months .proens-document');
+  await expect(preview).toContainText('Evento local salvo');
+  await expect(preview.locator('.proens-issue')).toHaveCount(0);
+  // Chromium dispatches `beforeprint` before laying out the pages of the PDF.
+  const text = await pdfText(await page.pdf({ printBackground: true, preferCSSPageSize: true }));
+  expect(text).toMatch(
+    /Emitido em \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2} · Calendário v1 · Portal 0\.0\.0-fixture \(f1x7ure\)/,
+  );
+  await page.emulateMedia({ media: 'screen' });
+  await expect(preview.locator('.proens-issue')).toBeHidden();
+});

@@ -1,4 +1,6 @@
 import { Printer } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   hasInternalDates,
   proensLayout,
@@ -11,6 +13,8 @@ import '../../../../assets/printing/calendar.css';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { ChoiceGroup } from '../../../components/ui/ChoiceGroup.tsx';
 import { applicationSearch } from '../../../app/search.ts';
+
+const portal = typeof __PORTAL_VERSION__ === 'string' ? __PORTAL_VERSION__ : '';
 
 const printVersions = [
   { value: 'official', label: 'Versão oficial (sem datas internas)' },
@@ -27,6 +31,14 @@ export default function CalendarPreviewSection() {
   const internal = hasInternalDates(events);
   const version: PrintVersion =
     internal && search.impressao === 'completa' ? 'complete' : 'official';
+  // The copy is dated when the browser prints it, through the button or its own shortcut: the
+  // preview is drawn long before. The render must finish before the browser lays out the pages.
+  const [issuedAt, setIssuedAt] = useState<Date | null>(null);
+  useEffect(() => {
+    const stamp = () => flushSync(() => setIssuedAt(new Date()));
+    window.addEventListener('beforeprint', stamp);
+    return () => window.removeEventListener('beforeprint', stamp);
+  }, []);
   return (
     <section id="calendar" className="view">
       <div className="panel">
@@ -82,7 +94,15 @@ export default function CalendarPreviewSection() {
         <div
           id="months"
           dangerouslySetInnerHTML={{
-            __html: proensLayout(state, events, evaluation, record, logoUrl, version),
+            __html: proensLayout(
+              state,
+              events,
+              evaluation,
+              record,
+              logoUrl,
+              version,
+              issuedAt ? { at: issuedAt, calendarVersion: record.version, portal } : undefined,
+            ),
           }}
         />
       </div>

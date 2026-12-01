@@ -3,13 +3,16 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'vite';
-import { frontendVersion } from '../../scripts/frontend-version.ts';
+import { frontendVersion, portalVersion } from '../../scripts/frontend-version.ts';
 
 it('direct Vite builds share exactly one identity with their own manifest, with unique rebuilds', async () => {
   const root = await mkdtemp(join(tmpdir(), 'frontend-version-'));
   try {
     await writeFile(join(root, 'index.html'), '<script type="module" src="/entry.js"></script>');
-    await writeFile(join(root, 'entry.js'), 'window.build = __PORTAL_BUILD_ID__;');
+    await writeFile(
+      join(root, 'entry.js'),
+      'window.build = __PORTAL_BUILD_ID__; window.portal = __PORTAL_VERSION__;',
+    );
     const ids: string[] = [];
     for (let index = 0; index < 2; index++) {
       const result = await build({
@@ -30,6 +33,10 @@ it('direct Vite builds share exactly one identity with their own manifest, with 
         .map((item) => item.code)
         .join('');
       expect(code).toContain(manifest.buildId);
+      const { version } = JSON.parse(
+        await readFile(new URL('../../package.json', import.meta.url), 'utf8'),
+      ) as { version: string };
+      expect(code).toContain(portalVersion(version));
       ids.push(manifest.buildId);
     }
     expect(ids[0]).not.toBe(ids[1]);

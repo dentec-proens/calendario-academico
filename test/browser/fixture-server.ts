@@ -114,6 +114,7 @@ async function startServer(
     cacheDir: `node_modules/.vite-playwright-${name}-worker-${process.env.TEST_WORKER_INDEX ?? '0'}`,
     define: {
       'import.meta.env.VITE_CONVEX_URL': JSON.stringify(convexUrl),
+      __PORTAL_VERSION__: JSON.stringify('0.0.0-fixture (f1x7ure)'),
       ...(autosaveDelay === null
         ? {}
         : { 'import.meta.env.DENTEC_FIXTURE_AUTOSAVE_DELAY': JSON.stringify(autosaveDelay) }),
