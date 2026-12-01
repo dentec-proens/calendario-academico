@@ -82,7 +82,7 @@
 }
 #review-message:not(:empty) {
   position: sticky;
-  top: var(--ui-space-3);
+  top: calc(var(--scroll-inset-top, 0px) + var(--review-band-offset, 0px) + var(--ui-space-3));
   z-index: 3;
   margin-bottom: var(--ui-space-4);
 }
@@ -296,13 +296,133 @@
   margin: var(--ui-space-2) 0 0;
   padding-left: var(--ui-space-4);
 }
+/*
+ * Which calendar and how far its assessment has gone, back in view once the summary scrolls away.
+ * It takes no room in the flow, so appearing never moves the page; what else sticks to the top, the
+ * outcome and the export actions, and what keyboard focus reaches, start below it.
+ */
+.review-band {
+  container: review-band / inline-size;
+  position: sticky;
+  /* Below what the portal keeps at the top, such as the notice of a new version. */
+  top: var(--scroll-inset-top, 0px);
+  z-index: 4;
+  height: 0;
+  margin-inline: calc(-1 * var(--review-inset));
+}
+.review-band__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  height: 44px;
+  padding: 0 var(--review-inset);
+  /* The portal's own tint, as in the sidebar, so it reads as the page's context, not as content. */
+  border-bottom: 1px solid var(--ui-success-border);
+  box-shadow:
+    inset 4px 0 var(--ui-action),
+    var(--ui-shadow-floating);
+  background: var(--ui-action-soft);
+  color: var(--ui-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease,
+    visibility 0s linear 120ms;
+}
+.review-band[data-shown] .review-band__bar {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
+}
+.review-band__title {
+  flex: 0 1 auto;
+  min-width: min(10rem, 40%);
+  overflow: hidden;
+  color: var(--ui-action-hover);
+  text-overflow: ellipsis;
+}
+.review-band__progress,
+.review-band__round {
+  flex: none;
+  padding-inline-start: var(--ui-space-3);
+  border-inline-start: 1px solid var(--ui-success-border);
+  font-variant-numeric: tabular-nums;
+}
+.review-band__progress {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ui-text);
+}
+.review-band__progress strong {
+  color: var(--ui-action);
+}
+.review-band__meter {
+  inline-size: 56px;
+  block-size: 6px;
+  margin-inline-end: var(--ui-space-2);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-success-border);
+}
+.review-band__meter > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--ui-action);
+  transition: inline-size var(--ui-motion) ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .review-band__bar,
+  .review-band[data-shown] .review-band__bar,
+  .review-band__meter > span {
+    transition: none;
+  }
+}
+/* What changed gives way first; the calendar and the count are what matter along the list. */
+.review-band__round {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--ui-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Narrow, by the panel and not the window, since the sidebar takes room at mid widths. */
+@container review-band (max-width: 560px) {
+  .review-band__round,
+  .review-band__noun,
+  .review-band__meter {
+    display: none;
+  }
+}
+@media not (max-height: 560px) {
+  #review-panel:has(.review-band[data-shown]) {
+    --review-band-offset: 44px;
+  }
+  html:has(.review-band[data-shown]) {
+    scroll-padding-block-start: calc(var(--scroll-inset-top, 0px) + 44px + 16px);
+  }
+}
+/* On a short screen nothing sticks to the top, as nothing sticks to the bottom. */
+@media (max-height: 560px) {
+  .review-band {
+    display: none;
+  }
+}
 /* The export actions belong to the document they export and stay in reach along it. */
 .review-preview-panel {
   margin-top: var(--ui-space-5);
 }
 .review-preview-toolbar {
   position: sticky;
-  top: 0;
+  top: calc(var(--scroll-inset-top, 0px) + var(--review-band-offset, 0px));
   z-index: 1;
   display: flex;
   flex-wrap: wrap;

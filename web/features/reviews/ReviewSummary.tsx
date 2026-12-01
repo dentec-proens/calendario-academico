@@ -1,5 +1,5 @@
 import { CheckCircle2 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { reviewEditable } from '#src/domain/calendar/lifecycle.ts';
 import { Notice } from '../../components/ui/Notice.tsx';
 import { updatedLabel } from '../../shared/dates.ts';
@@ -7,13 +7,68 @@ import {
   comparisonHeadline,
   type SubmissionComparisonState,
 } from '../lifecycle/SubmissionComparison.tsx';
-import type { ReviewSupport } from './review-values.ts';
+import { reviewTitle, type ReviewSupport } from './review-values.ts';
 
 function SummaryItem({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="review-summary__item">
       <dt>{label}</dt>
       <dd>{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * Which calendar, how far the assessment has gone and which submission, kept at the top once the
+ * summary scrolls away along the criteria. It repeats what the page already says, so it stays out
+ * of the accessibility tree.
+ */
+function ReviewBand({
+  watched,
+  title,
+  reviewedCount,
+  total,
+  round,
+}: {
+  watched: RefObject<HTMLElement | null>;
+  title: string;
+  reviewedCount: number;
+  total: number;
+  round: string;
+}) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const summary = watched.current;
+    if (!summary || typeof IntersectionObserver === 'undefined') return;
+    // Only once the summary has gone above the top, not while the page has yet to reach it.
+    const observer = new IntersectionObserver(([entry]) =>
+      setShown(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0),
+    );
+    observer.observe(summary);
+    return () => observer.disconnect();
+  }, [watched]);
+  return (
+    <div
+      id="review-band"
+      className="review-band"
+      data-shown={shown || undefined}
+      aria-hidden="true"
+    >
+      <div className="review-band__bar">
+        <strong className="review-band__title" title={title}>
+          {title}
+        </strong>
+        <span className="review-band__progress">
+          <span className="review-band__meter">
+            <span style={{ inlineSize: `${total ? (reviewedCount / total) * 100 : 0}%` }} />
+          </span>
+          <span className="review-band__count">
+            <strong>{reviewedCount}</strong> de {total}{' '}
+            <span className="review-band__noun">critérios</span> avaliados
+          </span>
+        </span>
+        {round ? <span className="review-band__round">{round}</span> : null}
+      </div>
     </div>
   );
 }
@@ -43,9 +98,27 @@ export default function ReviewSummary({
   const heldBy =
     editable && opened.assignee && opened.assignee.id !== userId ? opened.assignee.name : null;
   const headline = comparison ? comparisonHeadline(comparison) : null;
+  const summaryRef = useRef<HTMLDListElement>(null);
+  // Which submission comes from the record, so it never blinks while a comparison loads; what
+  // changed since the base joins it once known.
+  const sequence = opened.submission?.sequence;
+  const changes =
+    headline && comparison?.base && comparison.base !== comparison.target && comparison.diff
+      ? headline.value
+      : '';
+  const round = sequence
+    ? [sequence === 1 ? 'Primeiro envio' : `Envio ${sequence}`, changes].filter(Boolean).join(' · ')
+    : '';
   return (
     <>
-      <dl id="review-summary" className="review-summary">
+      <ReviewBand
+        watched={summaryRef}
+        title={reviewTitle(opened.calendar)}
+        reviewedCount={reviewedCount}
+        total={total}
+        round={round}
+      />
+      <dl id="review-summary" className="review-summary" ref={summaryRef}>
         {editable ? <SummaryItem label="Responsável">{assignment}</SummaryItem> : null}
         <SummaryItem label="Critérios avaliados">
           <span id="review-progress" className="review-summary__value">

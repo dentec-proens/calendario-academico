@@ -8,7 +8,7 @@ import type { Id } from '../../../convex/_generated/dataModel.js';
 import { updatedLabel, waitingLabel } from '../../shared/dates.ts';
 import { useNow } from '../../shared/useNow.ts';
 import ReviewEditor from './ReviewEditor.tsx';
-import type { ReviewSupport } from './review-values.ts';
+import { reviewTitle, type ReviewSupport } from './review-values.ts';
 import { useFormDrafts } from '../../shared/forms/drafts.tsx';
 import { Notice, type NoticeTone } from '../../components/ui/Notice.tsx';
 import { useAppSession } from '../../app/session.tsx';
@@ -87,10 +87,6 @@ export default function ReviewPage() {
     </section>
   );
 }
-
-/** The calendar's name already carries its campus unless someone renamed it without one. */
-const reviewTitle = ({ name, campus }: ReviewSupport['calendar']) =>
-  name.includes(campus) ? name : `${campus} · ${name}`;
 
 function OpenedReview({
   opened,

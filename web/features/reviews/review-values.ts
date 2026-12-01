@@ -8,6 +8,10 @@ export type ReviewEntry = Parameters<typeof reviews.save>[1]['entries'][number];
 export type ReviewDocument = Awaited<ReturnType<typeof reviews.export>>;
 export type ReviewDraft = ReturnType<typeof initialDraft>;
 
+/** The calendar's name already carries its campus unless someone renamed it without one. */
+export const reviewTitle = ({ name, campus }: ReviewSupport['calendar']) =>
+  name.includes(campus) ? name : `${campus} · ${name}`;
+
 export function initialDraft(opened: ReviewSupport) {
   const rulesChanged = Boolean(
     opened.rulesetVersion &&

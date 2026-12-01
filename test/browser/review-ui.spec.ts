@@ -638,6 +638,63 @@ test('saving stays in reach and the outcome in view along the long list of crite
   await expect(page.locator('#review-message')).toBeInViewport();
 });
 
+test('the calendar and the assessment stay in view at the top along the criteria', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.setViewportSize({ width: 1360, height: 800 });
+  const origin = new URL(await fixtureServer('review')).origin;
+  await page.goto(origin + '/revisoes/synthetic-review');
+  const band = page.locator('#review-band');
+  const heading = await page.locator('#review-heading').textContent();
+  const [reviewed, total] = (await page.locator('#review-progress').textContent())!
+    .split(' de ')
+    .map(Number);
+  // While the summary is in view, the band would only repeat it.
+  await expect(band.locator('.review-band__bar')).toBeHidden();
+  await page.locator('#review-items > li').nth(10).scrollIntoViewIfNeeded();
+  await expect(band.locator('.review-band__bar')).toBeVisible();
+  await expect(band).toContainText(heading!);
+  await expect(band).toContainText(`${reviewed} de ${total} critérios avaliados`);
+  await expect(band).toContainText('Primeiro envio');
+  // The count follows the assessment before it is saved; the outcome shows below the band.
+  await page.locator('#review-items > li').nth(10).locator('[data-choice="ATENDIDO"]').click();
+  await expect(band).toContainText(`${reviewed + 1} de ${total} critérios avaliados`);
+  await page.locator('button[form="review-form"]').click();
+  await expect(page.locator('#review-message')).toContainText('Parecer salvo');
+  await expect(band.locator('.review-band__bar')).toBeVisible();
+  const [bar, message] = await Promise.all([
+    band.locator('.review-band__bar').boundingBox(),
+    page.locator('#review-message').boundingBox(),
+  ]);
+  expect(message!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(band.locator('.review-band__bar')).toBeHidden();
+});
+
+test('the band keeps the calendar in sight beside the sidebar and states what changed', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.setViewportSize({ width: 800, height: 800 });
+  const origin = new URL(await fixtureServer('review')).origin;
+  await page.goto(origin + '/revisoes/synthetic-review');
+  await page.evaluate(() => window.reviewUiTest.publishResubmission());
+  await expect(page.locator('#review-comparison-headline')).toHaveText('1 alteração');
+  await page.locator('#review-items > li').nth(10).scrollIntoViewIfNeeded();
+  const band = page.locator('#review-band');
+  await expect(band.locator('.review-band__bar')).toBeVisible();
+  // The fixture's resubmission is still its first, compared with the published calendar.
+  await expect(band.locator('.review-band__round')).toHaveText('Primeiro envio · 1 alteração');
+  // Beside the sidebar the panel is narrow: what changed gives way to the calendar and the count.
+  await expect(band.locator('.review-band__round')).toBeHidden();
+  await expect(band.locator('.review-band__count')).toHaveText(/^\d+ de \d+ avaliados$/, {
+    useInnerText: true,
+  });
+  const title = await band.locator('.review-band__title').boundingBox();
+  expect(title!.width).toBeGreaterThanOrEqual(100);
+});
+
 test('concluding states why it is unavailable until the review allows it', async ({
   page,
   fixtureServer,
