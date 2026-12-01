@@ -1,4 +1,4 @@
-import { longDate } from '../../date-labels.ts';
+import { longDate, monthName } from '../../date-labels.ts';
 import {
   isLocalDate,
   type AssessmentSettings,
@@ -188,7 +188,12 @@ export function evaluatePlan(
             (Number(event.start.slice(5, 7)) !== requirement.month ||
               Number(event.end.slice(5, 7)) !== requirement.month)
           ) {
-            found(issues, 'month', 'Confira o mês exigido.', event.id);
+            found(
+              issues,
+              'month',
+              `Data fora de ${monthName(requirement.month)}, o mês exigido. Mova a data para ${monthName(requirement.month)}.`,
+              event.id,
+            );
             return false;
           }
           return true;

@@ -4,6 +4,7 @@ import { termsFor } from '#src/domain/calendar/organization/periods.ts';
 import { expandRules } from '#src/domain/calendar/activities/rules.ts';
 import { applicabilityFor, calendarYears, policyFor } from '#src/domain/policies/registry.ts';
 import { rulesView } from '../../web/features/rules/rules-view.ts';
+import { longDate } from '#src/domain/date-labels.ts';
 import { selectableModalities } from '#src/domain/calendar/modalities.ts';
 import type { AssessmentSettings } from '#src/domain/calendar/model.ts';
 
@@ -140,18 +141,21 @@ const months = [
   'novembro',
   'dezembro',
 ];
-test('activity names carry the month and hours the page does not repeat', () => {
+test('the rules page states the month, the minimum of hours and the deadline of each activity', () => {
   for (const year of calendarYears) {
-    const state: AssessmentSettings = {
-      year,
-      offers: [
-        { id: 'integrado', kind: 'integrado', delivery: 'a-conferir', organization: 'anual' },
-      ],
-    };
-    for (const row of activityPlan(state)) {
-      if (row.month)
-        expect(row.name.toLocaleLowerCase('pt-BR'), row.id).toContain(months[row.month - 1]);
-      if (row.minHours) expect(row.name, row.id).toContain(`${row.minHours} horas`);
+    const declared = rulesView(year).sections.flatMap((section) => section.activities);
+    for (const rule of policyFor(year).catalogue!) {
+      const details = declared
+        .find((activity) => activity.id === rule.id)!
+        .details.join(' ')
+        .toLocaleLowerCase('pt-BR');
+      // The rules of this page give these as plain values, never per slot.
+      if (typeof rule.month === 'number')
+        expect(details, rule.id).toContain(months[rule.month - 1]);
+      if (typeof rule.minHours === 'number')
+        expect(details, rule.id).toContain(`${rule.minHours} horas`);
+      if (typeof rule.deadline === 'string')
+        expect(details, rule.id).toContain(`prazo: ${longDate(rule.deadline)}`);
     }
   }
 });

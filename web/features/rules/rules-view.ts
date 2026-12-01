@@ -12,6 +12,7 @@ import type { RulesetChange } from '#src/domain/policies/contract.ts';
 import { policyFor } from '#src/domain/policies/registry.ts';
 import { offerLabel } from '#src/domain/calendar/offers.ts';
 import { schoolDayNature } from '#src/domain/calendar/activities/school-day.ts';
+import { activityRuleText } from '#src/domain/policy-references.ts';
 
 export type OfferStatus = 'required' | 'optional' | 'unconfigured' | 'intake' | 'absent';
 
@@ -43,9 +44,6 @@ const repeatLabels = {
   },
   once: { title: 'Uma vez por ano letivo', help: '' },
 };
-/** The written form of a deadline inside the name of a rule, which comes from the norm's text. */
-const dateInRuleName = (date: string) => date.split('-').reverse().join('/');
-
 /** Rules grouped by repetition base, in the order each base first appears. */
 function byRepeat(rules: readonly ActivityRule[]) {
   const groups = new Map<ActivityRule['repeat'], ActivityRule[]>();
@@ -145,9 +143,9 @@ export function rulesView(year: number) {
             byOffer,
             details: [
               sample.exactDays && `Exatamente ${sample.exactDays} dias no ano do calendário.`,
-              sample.deadline &&
-                !sample.name.includes(dateInRuleName(sample.deadline)) &&
-                `Prazo: ${longDate(sample.deadline)}.`,
+              sample.deadline && `Prazo: ${longDate(sample.deadline)}.`,
+              // The month or the minimum of hours has no line of its own: the rule's text says it.
+              (sample.month || sample.minHours) && activityRuleText(year, sample),
               policy.schoolDay &&
                 schoolDayNature(year, { activity: sample.activity, effect: 'note' }) !==
                   'school-day' &&

@@ -238,6 +238,28 @@ test('a review instruction is a note of the review, kept apart from what is pend
   expect(criterion?.toCheck).toEqual([instruction]);
 });
 
+test('a date outside the month the norm asks for names that month', () => {
+  const state = ivaiporaDraft();
+  state.events.push({
+    id: 'cultural-week',
+    name: 'Semana Cultural Interescolar',
+    start: civilDate('2027-09-27'),
+    end: civilDate('2027-10-01'),
+    effect: 'note',
+    offers: ['integrado', 'subsequente'],
+    activity: onceLink('cultural-week'),
+  });
+  const rows = evaluatePlan(state).rows.filter((row) => row.requirement.id === 'cultural-week');
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows)
+    expect(row.issues).toEqual([
+      expect.objectContaining({
+        check: 'month',
+        detail: 'Data fora de outubro, o mês exigido. Mova a data para outubro.',
+      }),
+    ]);
+});
+
 test('a minimum of hours is counted only where the norm asks for the activity', () => {
   const content = readyContent([
     { id: 'integrado', kind: 'integrado', delivery: 'presencial', organization: 'anual' },

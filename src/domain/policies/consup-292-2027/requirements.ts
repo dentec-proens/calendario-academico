@@ -356,7 +356,7 @@ export const rules: ActivityRule[] = [
     },
     {
       id: 'robotics',
-      name: 'Fase local da Olimpíada Brasileira de Robótica — até 31/08/2027',
+      name: 'Fase local da Olimpíada Brasileira de Robótica',
       basis: 'Art. 11, XX',
       deadline: civilDate('2027-08-31'),
       group: 'campus',
@@ -365,7 +365,7 @@ export const rules: ActivityRule[] = [
     },
     {
       id: 'course-showcase',
-      name: 'Mostra de Cursos do campus — até 30/09/2027',
+      name: 'Mostra de Cursos do campus',
       basis: 'Art. 11, XXI',
       deadline: civilDate('2027-09-30'),
       group: 'campus',
@@ -374,7 +374,7 @@ export const rules: ActivityRule[] = [
     },
     {
       id: 'pedagogical-training',
-      name: 'Formação pedagógica — mínimo de 40 horas anuais',
+      name: 'Formação pedagógica',
       basis: 'Art. 11, XXII',
       minHours: 40,
       group: 'campus',
@@ -383,7 +383,7 @@ export const rules: ActivityRule[] = [
     },
     {
       id: 'collective-planning',
-      name: 'Planejamento/replanejamento coletivo — mínimo de 20 horas anuais',
+      name: 'Planejamento/replanejamento coletivo',
       basis: 'Art. 11, XXIII',
       minHours: 20,
       group: 'campus',
@@ -392,7 +392,7 @@ export const rules: ActivityRule[] = [
     },
     {
       id: 'women-week',
-      name: 'Semana de Valorização de Mulheres que Fizeram História — segunda semana de março',
+      name: 'Semana de Valorização de Mulheres que Fizeram História',
       basis: 'Art. 11, XXIV',
       month: 3,
       reviewInstruction:
@@ -404,7 +404,7 @@ export const rules: ActivityRule[] = [
     },
     {
       id: 'ethics-week',
-      name: 'Semana da Ética e da Cidadania — primeira semana de maio',
+      name: 'Semana da Ética e da Cidadania',
       basis: 'Art. 11, XXV',
       month: 5,
       reviewInstruction:
@@ -416,7 +416,7 @@ export const rules: ActivityRule[] = [
     },
     {
       id: 'cultural-week',
-      name: 'Semana Cultural Interescolar — outubro',
+      name: 'Semana Cultural Interescolar',
       basis: 'Art. 11, XXVI',
       month: 10,
       ...campusWeek,

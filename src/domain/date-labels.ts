@@ -17,6 +17,9 @@ const monthNames = [
   'dezembro',
 ];
 
+/** The name of a month, 1 to 12: "outubro". */
+export const monthName = (month: number) => monthNames[month - 1]!;
+
 type DateRange = { readonly start: string; readonly end: string };
 
 const yearOf = (date: string) => Number(date.slice(0, 4));

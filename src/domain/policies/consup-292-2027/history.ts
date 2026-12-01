@@ -151,6 +151,15 @@ export const rulesetChanges: readonly RulesetChange[] = [
     summary:
       'A publicação dos editais de transferência, reingresso e portadores de diploma volta a ser exigida em todas as ofertas, como determina o inciso VIII, que não a deixa a critério do campus. Continua uma atividade única, cuja data pode ser anterior ao ano do calendário. O critério volta a dizer que a publicação deve ser anterior ao início do ano letivo a que o edital se refere e que a periodicidade mínima é anual nos cursos anuais e semestral nos semestrais; as duas coisas ficam com o avaliador, e o sistema não as confere.',
   },
+  {
+    version: 'consup-292-2027-v18',
+    date: civilDate('2026-12-01'),
+    effect: 'editorial',
+    criteria: ['XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI'],
+    source: 'Art. 11, XX a XXVI, da Resolução 292',
+    summary:
+      'Os nomes da fase local da OBR, da Mostra de Cursos, da formação pedagógica, do planejamento coletivo e das semanas dos incisos XXIV a XXVI deixam de trazer o prazo, o mês ou a carga mínima, que continuam na regra de cada atividade. As datas já registradas com o nome antigo recebem o novo; nomes escritos pelo campus ficam como estão. Sem mudança de obrigações.',
+  },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;
 /** v16 was the first version whose per-criterion fingerprints were recorded; see `CalendarPolicy`. */
