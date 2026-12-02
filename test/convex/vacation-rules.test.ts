@@ -195,7 +195,6 @@ test('a calendar in force answers the rules it was approved under, not newer one
       {
         revision: content!.catalogueRevision,
         events: content!.institutionalSnapshot as never,
-        documents: content!.documentSnapshot,
         rulesetVersion: 'consup-292-2027-v9',
       },
       {

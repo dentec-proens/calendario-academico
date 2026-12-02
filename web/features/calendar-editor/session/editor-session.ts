@@ -19,12 +19,7 @@ export interface EditorSnapshot {
   formEpoch: number;
   /** Counts the changes to the state, not its confirmation, which an offer to undo depends on. */
   edits: number;
-  baseUpdate: ReturnType<
-    typeof inspectCalendar<
-      CalendarRecord['institutionalEvents'][number],
-      CalendarRecord['documentSnapshot'][number]
-    >
-  >;
+  baseUpdate: ReturnType<typeof inspectCalendar<CalendarRecord['institutionalEvents'][number]>>;
 }
 
 /** An expired session is the one refusal that clears by itself, so it says what to do instead. */

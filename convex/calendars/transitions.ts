@@ -179,7 +179,8 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       // Checked on the base the editor shows and the submission records, not the saved copy.
       const refusal = submitRefusal(contentIssues(record.state, compatibility.snapshot.events));
       if (refusal) fail(refusal, 409);
-      if (request.baseIdentity === undefined)
+      // A tab opened before the identity left out rules and documents computes another one.
+      if (request.baseIdentity === undefined || !request.baseIdentity.startsWith('base-v3:'))
         fail('Atualize a aplicação recarregando a página antes de enviar.', 409);
       // Nobody submits dates they did not see. Nothing is written, and the editor already shows it.
       if (request.baseIdentity !== compatibility.identity)

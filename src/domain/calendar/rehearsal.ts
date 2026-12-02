@@ -1,6 +1,6 @@
 import { equalValues } from '../../shared/equal.ts';
 import { readCalendarOfferInput } from './normalization/input.ts';
-import { applicableEvents, inspectCalendar, type BaseDocument } from './base.ts';
+import { applicableEvents, inspectCalendar } from './base.ts';
 import type { CatalogueEvent } from '../institution/catalogue.ts';
 import { readActivityDates, readCalendarDates } from './civil-dates.ts';
 import { isEditable, isPublished, type CalendarStatus } from './lifecycle.ts';
@@ -16,7 +16,6 @@ export interface RehearsalCalendar {
   state: Record<string, unknown>;
   catalogueRevision: number;
   institutionalSnapshot: Record<string, unknown>[];
-  documentSnapshot: BaseDocument[];
 }
 export interface RehearsalBase {
   revision: number;
@@ -91,7 +90,6 @@ export function rehearseCalendar(
         institutionalSnapshot: calendar.institutionalSnapshot.map((event) =>
           readActivityDates(event as never),
         ) as InstitutionalEventSnapshot[],
-        documentSnapshot: calendar.documentSnapshot,
       },
       {
         currentCatalogueRevision: base.revision,

@@ -1,4 +1,4 @@
-import { reviewIsCurrent } from '../src/domain/calendar/base';
+import { reviewIsCurrent, sameBaseEvents } from '../src/domain/calendar/base';
 import { contentIssues } from '../src/domain/calendar/readiness';
 import { eventChangeItems, teachingDayEffects } from '../src/domain/calendar/base-changes';
 import {
@@ -334,7 +334,7 @@ export const saveReview = mutation({
         'O conjunto de regras da revisão mudou. Reabra e confira os critérios antes de salvar.',
         409,
       );
-    if (body.baseIdentity !== compatibility.identity)
+    if (!sameBaseEvents(body.baseIdentity, compatibility.identity))
       fail(
         'A identidade da base da revisão mudou. Reabra e confira os critérios antes de salvar.',
         409,
@@ -541,7 +541,7 @@ export const confirmReviewReassessment = mutation({
     if (!prior) fail('Salve o parecer antes de confirmar a reavaliação.', 409);
     if (submissionId !== row.currentSubmissionId)
       fail('O calendário foi reenviado ou recolhido. Reabra a revisão do envio atual.', 409);
-    if (calendarVersion !== record.version || baseIdentity !== compatibility.identity)
+    if (calendarVersion !== record.version || !sameBaseEvents(baseIdentity, compatibility.identity))
       fail('O calendário ou a base mudou. Reabra a revisão.', 409);
     if (revision !== prior.revision)
       fail('Outro revisor atualizou este parecer. Reabra antes de salvar.', 409);

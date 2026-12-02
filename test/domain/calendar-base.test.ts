@@ -96,7 +96,7 @@ test('identities recorded in earlier formats keep matching the same events', () 
     ).toBe(true);
 });
 
-test('2027 rules invalidate reviews without changing dates', () => {
+test('2027 rules invalidate reviews without changing dates or the base identity', () => {
   const rulesetVersion = 'consup-292-2027-v1';
   const result = inspect(snapshot, { ...snapshot, rulesetVersion }, scope);
   expect(result.kind).toBe('rules');
@@ -112,7 +112,7 @@ test('2027 rules invalidate reviews without changing dates', () => {
   ).toBe('current');
 });
 
-test('a relaxing ruleset version keeps base identity and reviews made under the previous one', () => {
+test('a relaxing ruleset version keeps reviews made under the previous one', () => {
   const [before, after] = ['consup-292-2027-v1', 'consup-292-2027-v2'];
   const previous = inspect(snapshot, { ...snapshot, rulesetVersion: before }, scope);
   const result = inspect(
@@ -123,7 +123,6 @@ test('a relaxing ruleset version keeps base identity and reviews made under the 
   expect(result.kind).toBe('current');
   expect(result.rules.changed).toBe(false);
   expect(result.rules.changes).toMatchObject([{ version: after, effect: 'relaxes' }]);
-  expect(result.identity).toBe(previous.identity);
   const review = { calendarVersion: 1, baseIdentity: previous.identity, rulesetVersion: before };
   const current = { identity: result.identity, rulesetVersion: after };
   expect(reviewIsCurrent(review, 1, current)).toBe(true);
@@ -132,11 +131,12 @@ test('a relaxing ruleset version keeps base identity and reviews made under the 
   );
 });
 
-test('a version that binds no ruleset, as with every offer outside the norm, keeps the base identity', () => {
-  const before = inspect(snapshot, snapshot, scope);
-  const after = inspect(snapshot, { ...snapshot, rulesetVersion: 'unconfigured:2027' }, scope);
-  expect(after.identity).toBe(before.identity);
-  expect(after.kind).toBe('current');
+test('a version that binds no ruleset, as with every offer outside the norm, asks no rules of a review', () => {
+  const rulesetVersion = 'unconfigured:2027';
+  const result = inspect(snapshot, { ...snapshot, rulesetVersion }, scope);
+  expect(result.kind).toBe('current');
+  const review = { calendarVersion: 1, baseIdentity: result.identity };
+  expect(reviewIsCurrent(review, 1, { identity: result.identity, rulesetVersion })).toBe(true);
 });
 
 test('only what a campus needs to hear about is announced', () => {

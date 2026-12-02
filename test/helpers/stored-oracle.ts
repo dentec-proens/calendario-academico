@@ -8,7 +8,7 @@ import {
   activitySituation,
   evaluatePlan,
 } from '../../src/domain/calendar/activities/plan-evaluation.ts';
-import { inspect, type BaseDocument } from '../../src/domain/calendar/base.ts';
+import { inspect } from '../../src/domain/calendar/base.ts';
 import { evaluateCalendar } from '../../src/domain/calendar/counting/evaluation.ts';
 import {
   projectDates,
@@ -64,7 +64,6 @@ export function oracleValues(item: StoredCase) {
   const base = {
     revision: content.catalogueRevision,
     events: snapshot,
-    documents: content.documentSnapshot as unknown as BaseDocument[],
     rulesetVersion: state.rulesetVersion,
   };
   const html = proensLayout(state, events, evaluation, null, '');

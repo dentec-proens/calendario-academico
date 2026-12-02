@@ -12,22 +12,9 @@ import {
   rulesetVersion,
 } from '../policies/registry.ts';
 
-export interface BaseDocument {
-  id: string;
-  year: number;
-  type: string;
-  title: string;
-  source: string;
-  hash: string;
-  filename: string;
-}
-export interface BaseSnapshot<
-  E extends InstitutionalEventSnapshot = InstitutionalEventSnapshot,
-  D extends BaseDocument = BaseDocument,
-> {
+export interface BaseSnapshot<E extends InstitutionalEventSnapshot = InstitutionalEventSnapshot> {
   revision: number;
   events: E[];
-  documents: D[];
   rulesetVersion?: string;
 }
 export interface BaseScope {
@@ -86,8 +73,8 @@ function hasChanges(diff: { added: unknown[]; removed: unknown[]; changed: unkno
 /**
  * Identity of the base events a parecer was saved against. Rules are not part of it: they live in
  * `review.rulesetVersion`. The hash keeps an empty `documents` key so that identities recorded by
- * existing reviews (formats `base-v1:` and `base-v2:<rules>:`, whose stored document lists were
- * empty) keep matching; comparisons use only the hash after the prefix.
+ * existing reviews in the formats `base-v1:` and `base-v2:<rules>:` keep matching whenever the
+ * document list they hashed was empty; comparisons use only the hash after the prefix.
  */
 function identity(events: InstitutionalEventSnapshot[], scope: BaseScope) {
   return (
@@ -117,9 +104,9 @@ function identity(events: InstitutionalEventSnapshot[], scope: BaseScope) {
  *
  * Documents are reference material and never make a calendar differ.
  */
-export function inspect<E extends InstitutionalEventSnapshot, D extends BaseDocument>(
-  previous: BaseSnapshot<E, D>,
-  current: Omit<BaseSnapshot<E, D>, 'documents'>,
+export function inspect<E extends InstitutionalEventSnapshot>(
+  previous: BaseSnapshot<E>,
+  current: BaseSnapshot<E>,
   scope: BaseScope,
 ) {
   const events = changes(previous.events, current.events, (event) => eventContent(event, scope));
@@ -144,6 +131,10 @@ export function inspect<E extends InstitutionalEventSnapshot, D extends BaseDocu
 /** The hash an identity stands for, apart from the prefix of its format. */
 const identityContent = (identity: string) => identity.slice(identity.lastIndexOf(':') + 1);
 
+/** Whether two base identities, in any format, stand for the same events. */
+export const sameBaseEvents = (a: string | undefined, b: string | undefined) =>
+  !!a && !!b && identityContent(a) === identityContent(b);
+
 /**
  * Whether a review still applies to the calendar version and base events it was saved against,
  * rules aside: the criteria a new ruleset reopened are reassessed one by one instead.
@@ -154,9 +145,7 @@ export function reviewStampsCurrent(
   identity: string,
 ) {
   return (
-    review.calendarVersion === calendarVersion &&
-    !!review.baseIdentity &&
-    identityContent(review.baseIdentity) === identityContent(identity)
+    review.calendarVersion === calendarVersion && sameBaseEvents(review.baseIdentity, identity)
   );
 }
 
@@ -178,13 +167,8 @@ export function reviewIsCurrent(
 }
 
 /** Read the same assessment from persisted calendar records in either adapter. */
-export function inspectCalendar<E extends InstitutionalEventSnapshot, D extends BaseDocument>(
-  record: {
-    state: BaseScope;
-    catalogueRevision: number;
-    institutionalSnapshot: E[];
-    documentSnapshot: D[];
-  },
+export function inspectCalendar<E extends InstitutionalEventSnapshot>(
+  record: { state: BaseScope; catalogueRevision: number; institutionalSnapshot: E[] },
   latest: {
     currentCatalogueRevision: number;
     institutionalEvents: E[];
@@ -195,7 +179,6 @@ export function inspectCalendar<E extends InstitutionalEventSnapshot, D extends 
     {
       revision: record.catalogueRevision,
       events: record.institutionalSnapshot,
-      documents: record.documentSnapshot,
       rulesetVersion: record.state.rulesetVersion,
     },
     {

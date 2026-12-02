@@ -144,8 +144,10 @@ Feita com estes desvios do texto abaixo:
   carimbados com uma identidade que os incluía. Os dois já estavam desatualizados (envio anterior e
   regras v13). Não houve migração: a identidade nova (`base-v3:`) mantém `documents: []` no hash, e
   os dois pareceres pedem "Confirmo que reavaliei", como já pediam. Todo parecer tem `baseIdentity`.
-- `documentSnapshot` e `catalogueRevision` continuam gravados por `currentStamps`, porque o schema
-  os exige no parecer. Saem na fase 4, com o estreitamento do schema.
+- `documentSnapshot` e `catalogueRevision` continuam gravados por `currentStamps` e no DTO do
+  parecer, porque o schema os exige. Saem na fase 4, com o estreitamento do schema.
+- Enquanto o envio comparar identidades (até a fase 2), uma aba aberta antes da fase 3 é recusada com
+  "Atualize a aplicação recarregando a página", em vez de "A base institucional mudou".
 - Os oráculos congelados passam a comparar só o hash da identidade; o de v3, imutável, continua
   igual, e só o caso com documentos do oráculo gravado mudou de hash.
 
@@ -201,13 +203,13 @@ Feita com estes desvios do texto abaixo:
 
 ## O que sai do código
 
-- Em `inspect`: `compatible` e o parâmetro `editing`.
-- Em `readiness.ts`: `referenceIsCurrent`, `lockedBaseIssue` e `baseOutdatedIssue`.
-- `baseCompatible`, no contrato, na consulta e na página.
+- Em `inspect`: `compatible` e o parâmetro `editing` (fase 1, feito).
+- Em `readiness.ts`: `referenceIsCurrent`, `lockedBaseIssue` e `baseOutdatedIssue` (fase 1, feito).
+- `baseCompatible`, no contrato, na consulta e na página (fase 1, feito).
 - `recordCurrentBase`.
 - O 409 de identidade no envio.
-- O prefixo `base-v2` e o fallback por `catalogueRevision` nos carimbos.
-- `documentSnapshot`.
+- O prefixo `base-v2` e o fallback por `catalogueRevision` nos carimbos (fase 3, feito).
+- `documentSnapshot` (fora da identidade e do domínio na fase 3; do schema e dos carimbos na fase 4).
 - A comparação por `contentHash`.
 - A parte de eventos de `BaseChangesNotice`.
 - A escolha de `institutionalSnapshot` por situação, no servidor e no editor.
