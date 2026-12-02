@@ -43,3 +43,22 @@ for (const width of [1440, 390]) {
     );
   });
 }
+
+test('a published calendar names the rules it was published under', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('editor')).origin;
+  await page.goto(origin + '/calendarios/synthetic-calendar/pendencias');
+  const rules = page.locator('.review-ruleset');
+  await expect(rules).toBeVisible();
+  // Published under an earlier version: the server sends the frozen one, which newer rules never
+  // replace.
+  await page.evaluate(() => {
+    const { record } = window.editorTest;
+    record.status = 'vigente';
+    record.state.rulesetVersion = 'consup-292-2027-v6';
+    return window.publishReviewerCalendar();
+  });
+  await expect(rules).toContainText('Regras: consup-292-2027-v6');
+});

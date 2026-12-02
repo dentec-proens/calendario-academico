@@ -361,7 +361,8 @@ export default function IssuesSection() {
         </section>
       )}
       <p className="help review-ruleset">
-        Regras: {rulesetVersion(state)} · <Link to="/regras">Ver regras do calendário</Link>
+        Regras: {state.rulesetVersion ?? rulesetVersion(state)} ·{' '}
+        <Link to="/regras">Ver regras do calendário</Link>
       </p>
     </section>
   );
