@@ -298,13 +298,13 @@
         "withdrawal-1": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "component-cancellation-1": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "registration-1": {
@@ -352,13 +352,13 @@
         "withdrawal-2": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "component-cancellation-2": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "registration-2": {
@@ -1113,13 +1113,13 @@
         "withdrawal-1": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "component-cancellation-1": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "registration-1": {
@@ -1167,13 +1167,13 @@
         "withdrawal-2": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "component-cancellation-2": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "registration-2": {
@@ -1975,13 +1975,13 @@
         "withdrawal-0": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "component-cancellation-0": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "registration-0": {
@@ -4515,18 +4515,6 @@
           "problems": false
         },
         "adjustment-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "withdrawal-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "component-cancellation-0": {
           "status": "optional",
           "toConfirm": 0,
           "diverges": false,
@@ -11203,46 +11191,6 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "withdrawal-0",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "withdrawal-0",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "component-cancellation-0",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "component-cancellation-0",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "registration-0",
           "offerId": "integrado",
           "applicability": "unconfigured",
@@ -11384,27 +11332,7 @@
         },
         {
           "activity": "withdrawal-1",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "withdrawal-1",
           "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "component-cancellation-1",
-          "offerId": "integrado",
           "applicability": "unconfigured",
           "coverage": "pending",
           "humanReview": "pending",
@@ -11564,27 +11492,7 @@
         },
         {
           "activity": "withdrawal-2",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "withdrawal-2",
           "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "component-cancellation-2",
-          "offerId": "integrado",
           "applicability": "unconfigured",
           "coverage": "pending",
           "humanReview": "pending",
@@ -12239,18 +12147,6 @@
           "problems": true
         },
         "adjustment-0": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
-        "withdrawal-0": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
-        "component-cancellation-0": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -13579,18 +13475,6 @@
           "diverges": false,
           "problems": false
         },
-        "withdrawal-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "component-cancellation-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "registration-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -13636,13 +13520,13 @@
         "withdrawal-1": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "component-cancellation-1": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "registration-1": {
@@ -13690,13 +13574,13 @@
         "withdrawal-2": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "component-cancellation-2": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "registration-2": {
@@ -14264,18 +14148,6 @@
           "diverges": false,
           "problems": false
         },
-        "withdrawal-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "component-cancellation-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "registration-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -14658,18 +14530,6 @@
           "diverges": false,
           "problems": false
         },
-        "withdrawal-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "component-cancellation-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "registration-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -14906,13 +14766,13 @@
         "withdrawal-0": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "component-cancellation-0": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "registration-0": {
@@ -15365,13 +15225,13 @@
         "withdrawal-0": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "component-cancellation-0": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "registration-0": {
@@ -16078,18 +15938,6 @@
           "diverges": false,
           "problems": false
         },
-        "withdrawal-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "component-cancellation-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "registration-0": {
           "status": "optional",
           "toConfirm": 0,
@@ -16370,18 +16218,6 @@
           "problems": false
         },
         "adjustment-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "withdrawal-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "component-cancellation-0": {
           "status": "optional",
           "toConfirm": 0,
           "diverges": false,
@@ -16691,18 +16527,6 @@
           "problems": false
         },
         "adjustment-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "withdrawal-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "component-cancellation-0": {
           "status": "optional",
           "toConfirm": 0,
           "diverges": false,
@@ -18822,13 +18646,13 @@
         "withdrawal-1": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "component-cancellation-1": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "registration-1": {
@@ -18876,13 +18700,13 @@
         "withdrawal-2": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "component-cancellation-2": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "registration-2": {
@@ -19592,18 +19416,6 @@
           "problems": false
         },
         "adjustment-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "withdrawal-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "component-cancellation-0": {
           "status": "optional",
           "toConfirm": 0,
           "diverges": false,

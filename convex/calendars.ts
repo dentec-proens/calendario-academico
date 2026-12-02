@@ -16,6 +16,7 @@ import {
 } from '../src/domain/policies/registry';
 import { withPedagogicalMeetingsMerged } from '../src/domain/calendar/normalization/pedagogical-meetings';
 import { withRetiredActivitiesDropped } from '../src/domain/calendar/normalization/retired-activities';
+import { withUnreachedOffersDropped } from '../src/domain/calendar/normalization/offer-kinds';
 import { query, mutation } from './_generated/server';
 import { requireNativeUser } from './access/identity';
 import { calendarRow, campusName, contents, summary } from './calendars/model';
@@ -538,11 +539,12 @@ export const createCalendarVersion = mutation({
     });
     // The review and the base frozen by the publication belong to the published calendar and are
     // not copied: the new draft follows the base and the rules in force, like any other.
-    // A published content may predate a merge or a retirement of activities; the new draft starts
-    // merged and without dates of retired activities.
-    const written = withRetiredActivitiesDropped(
-      withPedagogicalMeetingsMerged(content.state, policyFor(row.year)),
-      policyFor(row.year),
+    // A published content may predate a merge or a retirement of activities, or reach offers an
+    // activity no longer addresses; the new draft starts merged and without those dates or offers.
+    const policy = policyFor(row.year);
+    const written = withUnreachedOffersDropped(
+      withRetiredActivitiesDropped(withPedagogicalMeetingsMerged(content.state, policy), policy),
+      policy,
     );
     await ctx.db.insert('calendarContents', { calendarId: copy, state: written });
     await appendAudit(

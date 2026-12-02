@@ -215,37 +215,37 @@ test('new rules join the criteria they reopen to those the parecer still carries
       .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
       .unique();
     await ctx.db.patch(row!._id, {
-      rulesetVersion: 'consup-292-2027-v16',
+      rulesetVersion: 'consup-292-2027-v18',
       entries: row!.entries.map((entry) =>
         entry.id === 'I' ? { ...entry, status: 'PENDENTE' as const, reviewed: false } : entry,
       ),
       reassessment: {
         reopened: ['I'],
-        rulesetVersion: 'consup-292-2027-v15',
-        previous: [{ ...previous, rulesetVersion: 'consup-292-2027-v15' }],
+        rulesetVersion: 'consup-292-2027-v17',
+        previous: [{ ...previous, rulesetVersion: 'consup-292-2027-v17' }],
       },
     });
   });
-  // v17 reopens the transfer notices (VIII); "I" is still to reassess.
-  expect((await support(f, id)).reopenedCriteria).toEqual(['VIII']);
+  // v19 reopens course withdrawal and cancellation (VII); "I" is still to reassess.
+  expect((await support(f, id)).reopenedCriteria).toEqual(['VII']);
   await saveReview(f.ana, id, {
     entry: (criterion) =>
-      criterion === 'I' || criterion === 'VIII'
+      criterion === 'I' || criterion === 'VII'
         ? { status: 'ATENDIDO', reviewed: false }
         : undefined,
   });
   const reopened = await support(f, id);
   expect(reopened.review?.reassessment).toEqual({
-    reopened: ['I', 'VIII'],
-    rulesetVersion: 'consup-292-2027-v15',
+    reopened: ['I', 'VII'],
+    rulesetVersion: 'consup-292-2027-v17',
     previous: [
-      { ...previous, rulesetVersion: 'consup-292-2027-v15' },
+      { ...previous, rulesetVersion: 'consup-292-2027-v17' },
       {
-        id: 'VIII',
+        id: 'VII',
         status: 'ATENDIDO',
         notes: '',
         reviewed: true,
-        rulesetVersion: 'consup-292-2027-v16',
+        rulesetVersion: 'consup-292-2027-v18',
       },
     ],
   });
@@ -257,21 +257,21 @@ test('new rules join the criteria they reopen to those the parecer still carries
   // On a new submission, the confirmation keeps only what is still to reassess.
   await saveReview(f.ana, id, {
     entry: (criterion) =>
-      criterion === 'VIII' ? { status: 'ATENDIDO', reviewed: false } : undefined,
+      criterion === 'VII' ? { status: 'ATENDIDO', reviewed: false } : undefined,
   });
   await act(f.ana, id, 'return', { note: 'Ajuste.' });
   await act(f.campus, id, 'submit');
   await confirm(f, id);
   expect((await support(f, id)).review?.reassessment).toEqual({
-    reopened: ['VIII'],
-    rulesetVersion: 'consup-292-2027-v15',
+    reopened: ['VII'],
+    rulesetVersion: 'consup-292-2027-v17',
     previous: [
       {
-        id: 'VIII',
+        id: 'VII',
         status: 'ATENDIDO',
         notes: '',
         reviewed: true,
-        rulesetVersion: 'consup-292-2027-v16',
+        rulesetVersion: 'consup-292-2027-v18',
       },
     ],
   });

@@ -1,6 +1,6 @@
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { expect, test } from 'vitest';
-import { linkedToRow } from '../helpers/activity-links.ts';
+import { cycleLink, linkedToRow } from '../helpers/activity-links.ts';
 import { isStageActivity } from '../../src/domain/calendar/activities/activity-ref.ts';
 import { calendarOffersFixture } from '../fixtures/calendar-offers.ts';
 import {
@@ -87,4 +87,30 @@ test('saving migrated semester stages without a classified count retains their l
   expect(prepareOfferCalendarSave(previous, previous, context(previous)).content.events).toEqual(
     previous.events,
   );
+});
+
+test('a course withdrawal date keeps only the offers art. 11, VII, addresses', () => {
+  const stored = calendarOffersFixture();
+  const withdrawal = {
+    name: 'Prazo de trancamento de curso',
+    start: civilDate('2027-03-15'),
+    end: civilDate('2027-03-19'),
+    effect: 'note' as const,
+    category: 'prazo',
+    activity: cycleLink('withdrawal', 'annual'),
+  };
+  // As a tab opened before v19 could still send them.
+  const edited = {
+    ...stored,
+    events: [
+      ...stored.events,
+      { ...withdrawal, id: 'both', offers: ['integrado', 'graduacao'] },
+      { ...withdrawal, id: 'integrated', offers: ['integrado'] },
+    ],
+  };
+  const { state } = prepareOfferCalendarSave(stored, edited, context(stored));
+  const saved = state.events.filter((event) => event.activity?.activityId === 'withdrawal');
+  expect(saved.map(({ id, offers }) => ({ id, offers }))).toEqual([
+    { id: 'both', offers: ['graduacao'] },
+  ]);
 });

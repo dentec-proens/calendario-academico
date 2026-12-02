@@ -326,6 +326,33 @@ test('the scope of a criterion says per offer what the norm asks, with its reaso
   );
 });
 
+test('art. 11, VII, asks nothing of integrated offers and suggests it does not apply to them alone', () => {
+  const mixed = criterionOf(support(calendarOffersFixture()), 'VII');
+  expect(mixed.scope).toEqual([
+    {
+      applicability: 'required',
+      offers: [
+        'Licenciatura em Química',
+        'Engenharia Elétrica',
+        'Tecnologia em Análise de Sistemas',
+      ],
+      note: null,
+    },
+  ]);
+  expect(mixed.suggestion).toBeNull();
+  const state = calendarOffersFixture();
+  const integrated = (offers: readonly string[]) => offers.every((id) => id === 'integrado');
+  state.offers = state.offers.filter((offer) => offer.kind === 'integrado');
+  state.periods = state.periods.filter(
+    (period) => period.association.status === 'defined' && integrated(period.association.offers),
+  );
+  state.events = state.events.filter((event) => integrated(event.offers));
+  const alone = criterionOf(support(state), 'VII');
+  expect(alone.suggestion).toBe('NAO_APLICAVEL');
+  expect(alone.initial.finding).toBe('APLICABILIDADE');
+  expect(alone.toCheck).toEqual([expect.stringContaining('técnico subsequente e graduação')]);
+});
+
 test('a date registered once per offer reads once, naming the offers it reaches', () => {
   const state = calendarOffersFixture();
   // One deadline per offer, as the editor saves a stage of each offer, on the same day.

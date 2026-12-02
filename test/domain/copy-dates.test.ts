@@ -161,6 +161,33 @@ describe('copyList', () => {
     });
   });
 
+  test('a course withdrawal deadline reaches only the offers art. 11, VII, addresses', () => {
+    const withdrawal = date('Prazo de trancamento de curso', {
+      activity: cycleLink('withdrawal', 'annual'),
+      effect: 'note',
+      category: 'prazo',
+      offers: ['subsequente'],
+    });
+    const source = calendar([offer('subsequente')], { events: [withdrawal] });
+    const target = calendar(secondary());
+    expect(copyList(target, source, ['integrado', 'subsequente']).candidates[0]).toMatchObject({
+      group: 'activity',
+      warning: 'Valerá só para Técnico subsequente: a atividade não se aplica a Técnico integrado.',
+    });
+    expect(copyList(target, source, ['integrado']).candidates[0]).toMatchObject({
+      group: 'blocked',
+      blockedBy: 'Esta atividade não se aplica às ofertas escolhidas.',
+    });
+    const next = applyCopiedDates(
+      target,
+      source,
+      [withdrawal.id],
+      ['integrado', 'subsequente'],
+      ids,
+    );
+    expect(next.events.map((event) => event.offers)).toEqual([['subsequente']]);
+  });
+
   test('leaves stage dates out: their position belongs to the offer', () => {
     const source = calendar(secondary(), {
       events: [

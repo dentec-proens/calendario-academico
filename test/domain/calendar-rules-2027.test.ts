@@ -125,6 +125,33 @@ test('2027 requirements use offer and academic cycle while PE/PIT/RIT remain sem
     basis: 'Art. 11, XXV',
   });
 });
+test('art. 11, VII, reaches only subsequent and undergraduate offers', () => {
+  const state = calendar();
+  for (const activity of ['withdrawal', 'component-cancellation'])
+    expect(
+      Object.fromEntries(
+        activityPlan(state)
+          .filter((row) => row.activity.activityId === activity)
+          .map((row) => [row.id, row.offerIds]),
+      ),
+    ).toEqual({
+      [`${activity}-0`]: ['subsequente'],
+      [`${activity}-1`]: ['graduacao'],
+      [`${activity}-2`]: ['graduacao'],
+    });
+  // A calendar of integrated offers alone has nothing to register under the inciso.
+  const integrated: ActivityState = {
+    ...state,
+    offers: state.offers.filter((offer) => offer.kind === 'integrado'),
+    periods: [
+      {
+        ...state.periods[0]!,
+        association: { status: 'defined', offers: ['integrado'], term: 'annual' },
+      },
+    ],
+  };
+  expect(activityPlan(integrated).filter((row) => row.reviewCriterionId === 'VII')).toEqual([]);
+});
 test('one event covers only the explicitly declared offers and does not waive veterans for absent intake', () => {
   const state = calendar();
   state.events = [

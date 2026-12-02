@@ -128,7 +128,11 @@ export function rulesView(year: number) {
           const sample = own[0];
           const byOffer = offers.map((offer) => {
             const row = rowFor(offer.id);
-            if (!row) return { offer: offer.id, status: 'absent' as OfferStatus };
+            // An offer of a kind the rule does not address has no row of it in any calendar; one
+            // outside the norm stays under its own regulation.
+            const unaddressed =
+              rule.offerKinds && !rule.offerKinds.includes(offer.kind) && !policy.excludes(offer);
+            if (!row || unaddressed) return { offer: offer.id, status: 'absent' as OfferStatus };
             const applicability = policy.applicability(state, row, offer);
             const status: OfferStatus =
               row.intake && applicability !== 'unconfigured' ? 'intake' : applicability;

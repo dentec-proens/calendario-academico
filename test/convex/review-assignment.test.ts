@@ -319,10 +319,10 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
   expect(current).toMatchObject({ criteria: null, reopened: null });
   expect(current.reviewed).toBe(current.total);
 
-  // v17 requires the transfer notice again (VIII) and nothing else.
-  await stamp('consup-292-2027-v16');
+  // v19 takes course withdrawal and cancellation (VII) off integrated offers, and nothing else.
+  await stamp('consup-292-2027-v18');
   expect(await opened()).toEqual({
-    criteria: ['VIII'],
+    criteria: ['VII'],
     reviewed: current.total - 1,
     total: current.total,
     reopened: 1,
@@ -337,11 +337,11 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
   });
   await f.client.run((ctx) => ctx.db.patch(id, { status: 'em_revisao' }));
 
-  // Saved with the transfer still to assess, the parecer is current under the new rules and keeps
+  // Saved with withdrawal still to assess, the parecer is current under the new rules and keeps
   // what they reopened, so the list still counts it to reassess.
-  const transferPending = (criterion: string) =>
-    criterion === 'VIII' ? { status: 'ATENDIDO' as const, reviewed: false } : undefined;
-  await saveReview(f.ana, id, { acknowledgeStale: false, entry: transferPending });
+  const withdrawalPending = (criterion: string) =>
+    criterion === 'VII' ? { status: 'ATENDIDO' as const, reviewed: false } : undefined;
+  await saveReview(f.ana, id, { acknowledgeStale: false, entry: withdrawalPending });
   expect(await opened()).toEqual({
     criteria: null,
     reviewed: current.total - 1,
@@ -358,8 +358,8 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
     reopened: null,
   });
   expect((await f.ana.query(api.reviews.review, { id })).review?.reassessment).toMatchObject({
-    reopened: ['VIII'],
-    rulesetVersion: 'consup-292-2027-v16',
+    reopened: ['VII'],
+    rulesetVersion: 'consup-292-2027-v18',
   });
 
   // A parecer saved without a ruleset version cannot tell what still holds.

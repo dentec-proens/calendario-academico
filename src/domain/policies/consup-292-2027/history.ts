@@ -160,6 +160,15 @@ export const rulesetChanges: readonly RulesetChange[] = [
     summary:
       'Os nomes da fase local da OBR, da Mostra de Cursos, da formação pedagógica, do planejamento coletivo e das semanas dos incisos XXIV a XXVI deixam de trazer o prazo, o mês ou a carga mínima, que continuam na regra de cada atividade. As datas já registradas com o nome antigo recebem o novo; nomes escritos pelo campus ficam como estão. Sem mudança de obrigações.',
   },
+  {
+    version: 'consup-292-2027-v19',
+    date: civilDate('2026-12-02'),
+    effect: 'tightens',
+    criteria: ['VII'],
+    source: 'Art. 11, VII, da Resolução 292',
+    summary:
+      'Os prazos de trancamento de curso e de cancelamento de matrícula em componente valem só para os cursos técnicos subsequentes e de graduação, a que o inciso VII se destina, e deixam de se aplicar ao técnico integrado: não há mais cadastro dessas datas para ofertas integradas. Ao salvar, uma data já registrada deixa de alcançar as ofertas integradas e sai do calendário quando só alcançava elas.',
+  },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;
 /** v16 was the first version whose per-criterion fingerprints were recorded; see `CalendarPolicy`. */

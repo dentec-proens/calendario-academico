@@ -10,6 +10,7 @@ import { vacationDates, vacationKind } from '../activities/vacations.ts';
 import type { ActivityState, CalendarEvent, EventEffect } from '../model.ts';
 import { labelFor, offerFor, offerNames } from '../offers.ts';
 import { hasPeriodOn, periodsForOffer } from '../organization/periods.ts';
+import { addressesKind } from '../normalization/offer-kinds.ts';
 import { createCampusDate, planActivityDate, type DateInput } from './events.ts';
 import { replaceTeacherVacations } from './vacations.ts';
 
@@ -112,14 +113,28 @@ const outsidePeriods = (state: CopyState, event: CalendarEvent, offers: readonly
     ),
   );
 
+/** The offers chosen that the date's activity addresses (art. 11, VII, leaves integrated out). */
+function addressedOffers(state: CopyState, event: CalendarEvent, offers: readonly string[]) {
+  const addresses = addressesKind(policyFor(state.year));
+  return offers.filter((id) => {
+    const kind = offerFor(state, id)?.kind;
+    return !kind || addresses(event.activity?.activityId, kind);
+  });
+}
+
+const notAddressed = 'Esta atividade não se aplica às ofertas escolhidas.';
+
 /**
- * The offers chosen that a copied date can list. A Saturday reaches each offer on its own, as in
- * the Saturdays step, so it goes only to those with a period on that day; other dates stay whole.
+ * The offers chosen that a copied date can list: those its activity addresses. A Saturday reaches
+ * each offer on its own, as in the Saturdays step, so it goes only to those with a period on that
+ * day; other dates stay whole.
  */
-const reachedOffers = (state: CopyState, event: CalendarEvent, offers: readonly string[]) =>
-  event.effect === 'include' && isSaturdayRecord(event)
-    ? offers.filter((offer) => hasPeriodOn(state, offer, event.start))
-    : offers;
+function reachedOffers(state: CopyState, event: CalendarEvent, offers: readonly string[]) {
+  const addressed = addressedOffers(state, event, offers);
+  return event.effect === 'include' && isSaturdayRecord(event)
+    ? addressed.filter((offer) => hasPeriodOn(state, offer, event.start))
+    : addressed;
+}
 
 /** Never an ID of this calendar: a new version keeps the IDs of the calendar it came from. */
 const probeId = 'copy-probe';
@@ -136,9 +151,14 @@ function dateCandidate(
   generated: ReturnType<typeof generatedActivities>,
 ): CopyCandidate {
   const row = generatedActivity(generated, event.activity);
+  const addressed = addressedOffers(target, event, offers);
+  const unaddressed = offers.filter((offer) => !addressed.includes(offer));
   const reached = reachedOffers(target, event, offers);
-  const leftOut = offers.filter((offer) => !reached.includes(offer));
-  const needsPeriods = !reached.length || outsidePeriods(target, event, reached);
+  const leftOut = addressed.filter((offer) => !reached.includes(offer));
+  // Offers were chosen, and the activity addresses none of them: periods would not help.
+  const noneAddressed = offers.length > 0 && !addressed.length;
+  const needsPeriods =
+    !noneAddressed && (!reached.length || outsidePeriods(target, event, reached));
   // Same occurrence for the commands, whatever the link: the person decides which one stays.
   const otherLink = target.events.some(
     (other) =>
@@ -151,12 +171,17 @@ function dateCandidate(
   const blockedBy =
     event.activity && !row
       ? 'Esta atividade não existe na organização atual deste calendário.'
-      : otherLink
-        ? 'Este calendário já tem esta data com outro vínculo. Remova-a para copiar esta.'
-        : needsPeriods
-          ? `Fora dos períodos letivos deste calendário${leftOut.length ? ` (${offerNames(target, leftOut)})` : ''}.`
-          : refusal(() => place(target, event, reached, probeId));
+      : noneAddressed
+        ? notAddressed
+        : otherLink
+          ? 'Este calendário já tem esta data com outro vínculo. Remova-a para copiar esta.'
+          : needsPeriods
+            ? `Fora dos períodos letivos deste calendário${leftOut.length ? ` (${offerNames(target, leftOut)})` : ''}.`
+            : refusal(() => place(target, event, reached, probeId));
   const warning =
+    (unaddressed.length && reached.length
+      ? `Valerá só para ${offerNames(target, reached)}: a atividade não se aplica a ${offerNames(target, unaddressed)}.`
+      : undefined) ??
     (leftOut.length && reached.length
       ? `Valerá só para ${offerNames(target, reached)}: ${offerNames(target, leftOut)} sem período letivo nesta data.`
       : undefined) ??
@@ -312,6 +337,7 @@ export function applyCopiedDates<S extends CopyState>(
     try {
       const missing = missingOffers(next, event, offers);
       if (missing.length) {
+        if (!addressedOffers(next, event, missing).length) throw new DomainError(notAddressed);
         const reached = reachedOffers(next, event, missing);
         if (!reached.length) throw new DomainError('Fora dos períodos letivos deste calendário.');
         next = place(next, event, reached, id());

@@ -1,5 +1,5 @@
 /** What the system found for each review criterion, as data for the interface to present. */
-import { termLabels } from '../calendar/config.ts';
+import { modalityLabels, termLabels } from '../calendar/config.ts';
 import { keptForOldLinks } from '../calendar/normalization/retired-activities.ts';
 import {
   isLocalDate,
@@ -429,6 +429,35 @@ function reviewNotesOf(state: TeachingState, linked: readonly ActivityEvaluation
   );
 }
 
+/**
+ * The kinds of offer a criterion addresses, when each of its activities names them (`offerKinds`);
+ * `undefined` when some activity addresses every offer.
+ */
+function addressedKinds(policy: CalendarPolicy, criterionId: string) {
+  const rules = policy.catalogue.filter((rule) => rule.criterion === criterionId);
+  if (!rules.length || rules.some((rule) => !rule.offerKinds)) return undefined;
+  return [...new Set(rules.flatMap((rule) => rule.offerKinds!))];
+}
+
+/**
+ * A criterion whose activities address no offer of the calendar (art. 11, VII, in a calendar of
+ * integrated offers only) suggests “não se aplica”; the reviewer still confirms it.
+ */
+function unaddressed(context: EvidenceContext, criterionId: string): Measured | undefined {
+  const kinds = addressedKinds(context.policy, criterionId);
+  if (!kinds || calendarOffers(context.state).some((offer) => kinds.includes(offer.kind)))
+    return undefined;
+  const names = kinds.map((kind) => modalityLabels[kind]!.toLowerCase());
+  return {
+    evidence: { kind: 'search' },
+    finding: 'APLICABILIDADE',
+    suggestion: 'NAO_APLICAVEL',
+    toCheck: [
+      `O critério se aplica só a ofertas de ${names.join(' e ')}; o calendário não tem nenhuma.`,
+    ],
+  };
+}
+
 /** Everything the reviewer sees about one criterion, apart from the assessment itself. */
 export function criterionSupport(
   criterion: ReviewCriterion,
@@ -450,7 +479,7 @@ export function criterionSupport(
     acrossOffers(state, matches.filter(isInternalDate).map(reviewCandidate)),
   );
   const found = matches.filter((event) => !isInternalDate(event)).map(reviewCandidate);
-  const measured = measuredCriteria[criterion.id]?.(context);
+  const measured = measuredCriteria[criterion.id]?.(context) ?? unaddressed(context, criterion.id);
   let evidence: ReviewEvidence =
     measured?.evidence ?? (criterion.pattern ? { kind: 'search' } : { kind: 'documental' });
   // A row kept for old links (merged or retired) is evidence only while a link still points to it.

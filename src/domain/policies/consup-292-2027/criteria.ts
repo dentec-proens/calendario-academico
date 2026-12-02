@@ -99,7 +99,7 @@ export const criteria = frozenCriteria([
     id: 'VII',
     title: 'Trancamento e cancelamento',
     requirement:
-      'Subsequente e graduação: registrar, em cada ciclo e separadamente, os períodos de trancamento de curso e de cancelamento de matrícula em componente. Opcional no integrado.',
+      'Subsequente e graduação: registrar, em cada ciclo e separadamente, os períodos de trancamento de curso e de cancelamento de matrícula em componente. Não se aplica ao integrado.',
     source: 'Art. 11, VII',
     item: 'Art. 11, VII',
     pattern: 'trancamento|cancelamento',

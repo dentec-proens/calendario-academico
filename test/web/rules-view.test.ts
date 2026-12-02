@@ -27,18 +27,17 @@ test('the rules page shows the applicability the editor computes for each offer'
     const declared = view.sections.flatMap((section) => section.activities);
     expect(declared.length).toBe(policyFor(year).catalogue!.length);
     for (const activity of declared)
-      for (const { offer, status } of activity.byOffer) {
+      for (const { offer: id, status } of activity.byOffer) {
+        const offer = state.offers.find((item) => item.id === id)!;
+        // A row reaches its own offer or the offers it lists; an excluded offer reads any row.
         const row = rows.find(
           (item) =>
             item.id.replace(/-\d(:[a-z]+)?$/, '') === activity.id &&
-            (!item.offerId || item.offerId === offer),
-        )!;
-        const expected = applicabilityFor(
-          state,
-          row,
-          state.offers.find((item) => item.id === offer)!,
+            (!item.offerId || item.offerId === id) &&
+            (!item.offerIds || item.offerIds.includes(id) || policyFor(year).excludes(offer)),
         );
-        expect(status === 'intake' ? 'optional' : status, `${activity.id} ${offer}`).toBe(expected);
+        const expected = row ? applicabilityFor(state, row, offer) : 'absent';
+        expect(status === 'intake' ? 'optional' : status, `${activity.id} ${id}`).toBe(expected);
       }
   }
 });
@@ -117,6 +116,11 @@ test('applicability per offer does not depend on organisation or stage count', (
               // A cycle row belongs to the offers organised in that cycle.
               if (repeat.get(id) === 'cycle' && !termsFor(state, offer.id).includes(row.term!))
                 continue;
+              // Organised in the cycle, an offer the row does not list is one the rule leaves out.
+              if (row.offerIds && !row.offerIds.includes(offer.id) && !policy.excludes(offer)) {
+                expect(shown.get(`${id} ${offer.id}`), `${row.id} ${offer.id}`).toBe('absent');
+                continue;
+              }
               expect(
                 applicabilityFor(state, row, offer),
                 `${row.id} ${offer.id} ${organization.join('/')} ${annualStages}/${semesterStages}`,

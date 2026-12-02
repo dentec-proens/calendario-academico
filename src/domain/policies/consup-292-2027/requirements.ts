@@ -52,9 +52,12 @@ const meetingInCouncil = Object.fromEntries(
     'É a mesma atividade do conselho de classe, coletivo pedagógico ou reunião pedagógica da etapa; registre a data lá.',
   ]),
 );
+/** Art. 11, V: veteran enrolment is asked of subsequent and undergraduate offers only. */
 const notOnIntegrated = {
   integrado: 'Não exigido por este inciso para o integrado; cadastro permitido.',
 };
+/** Art. 11, VII: course withdrawal and component cancellation exist only in these courses. */
+const withdrawalKinds = ['subsequente', 'graduacao'] as const;
 /**
  * Art. 11, parágrafo único: the weeks of XXIV to XXVI are "facultativa nos calendários dos cursos de
  * graduação, sendo recomendável o envolvimento de toda a comunidade acadêmica". A new record of them
@@ -76,7 +79,8 @@ const perCycle =
 
 /**
  * Resolução 292 is scoped to technical and undergraduate offers. Every row requires all covered
- * offers unless it declares `modalities` or `optionalFor`; pending interpretation remains human.
+ * offers unless it declares `modalities` or `optionalFor`, or, as a cycle row, reaches only the
+ * `offerKinds` it names; pending interpretation remains human.
  */
 export const rules: ActivityRule[] = [
   ...declareRules(
@@ -216,13 +220,14 @@ export const rules: ActivityRule[] = [
         criterion: 'V',
       },
       // Art. 11, VII, names two deadlines; v7 declares each as its own activity. A date linked
-      // to `withdrawal` before v7 keeps meaning the course withdrawal deadline.
+      // to `withdrawal` before v7 keeps meaning the course withdrawal deadline. The inciso addresses
+      // only subsequent and undergraduate courses: since v19 neither reaches an integrated offer.
       {
         id: 'withdrawal',
         ...perTerm('Prazo de trancamento de curso'),
         basis: 'Art. 11, VII',
         reason: perCycle,
-        optionalFor: notOnIntegrated,
+        offerKinds: withdrawalKinds,
         group: 'admission',
         criterion: 'VII',
       },
@@ -231,7 +236,7 @@ export const rules: ActivityRule[] = [
         ...perTerm('Prazo de cancelamento de matrícula em componente'),
         basis: 'Art. 11, VII',
         reason: perCycle,
-        optionalFor: notOnIntegrated,
+        offerKinds: withdrawalKinds,
         group: 'admission',
         criterion: 'VII',
       },

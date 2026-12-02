@@ -3,6 +3,7 @@ import type {
   ActivityPlanItem,
   AssessmentSettings,
   CalendarOffer,
+  OfferKind,
 } from '../model.ts';
 import {
   calendarOffers,
@@ -59,6 +60,11 @@ export type ActivityRuleFields = {
     category?: string;
     /** Form blocks; `hours` with `minHours`, else `activity`. */
     variant?: ActivityVariant;
+    /**
+     * Cycle rules: the only kinds of offer the norm addresses. Offers of other kinds leave the row
+     * (no date of the activity reaches them), and a cycle left without offers has no row.
+     */
+    offerKinds?: readonly OfferKind[];
   };
 
 export interface CycleSlot {
@@ -174,6 +180,7 @@ function expandRule(rule: ActivityRule, slot: Slot, suffix: string): ActivityPla
     category,
     variant,
     repeat: _repeat,
+    offerKinds: _offerKinds,
     ...fields
   } = rule;
   const row: Record<string, unknown> = { id: id + suffix, activity: rowActivity(rule, slot) };
@@ -211,7 +218,20 @@ export function expandRules(
   }
   return [...groups.values()].flatMap((group) =>
     slotsOf(group[0], state).flatMap(([slot, suffix]) =>
-      group.map((rule) => ({ row: expandRule(rule, slot, suffix), slot, rule })),
+      group.flatMap((rule) => {
+        const own = slotFor(rule, slot);
+        return own ? [{ row: expandRule(rule, own, suffix), slot: own, rule }] : [];
+      }),
     ),
   );
+}
+
+/** The slot narrowed to the offers of the kinds a rule addresses; `undefined` when none is left. */
+function slotFor(rule: ActivityRule, slot: Slot): Slot | undefined {
+  if (!rule.offerKinds || !slot.offers) return slot;
+  const offers = slot.offers.filter((id) => {
+    const kind = calendarOffers(slot.state).find((offer) => offer.id === id)?.kind;
+    return kind !== undefined && rule.offerKinds!.includes(kind);
+  });
+  return offers.length ? { ...slot, offers } : undefined;
 }

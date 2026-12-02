@@ -137,6 +137,7 @@ const currentFingerprints: Record<string, string> = {
   'consup-292-2027-v16': '4156b39b6ebda1485d10af480392523b0e62981cb980f538ccff64ce832d33a8',
   'consup-292-2027-v17': '9a857e18fff4a7532c6ba191274690f9ddc48cbb088e9db45940ef8580344b74',
   'consup-292-2027-v18': '9c91d31fbfe1b62e89e66a51292c4cd5775b1e194e79b2a7688505de60e4e819',
+  'consup-292-2027-v19': '360ba9e439f0cd77e641b2970093e21f5578e3b6f82f7edaa021ef022e088af7',
 };
 
 test('the expanded catalogue of the current version keeps its fingerprint', () => {
@@ -208,6 +209,7 @@ const observanceFingerprints: Record<string, string> = {
   'consup-292-2027-v16': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
   'consup-292-2027-v17': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
   'consup-292-2027-v18': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
+  'consup-292-2027-v19': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
 };
 test('observance permissions are bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {
@@ -241,6 +243,7 @@ const schoolDayFingerprints: Record<string, string> = {
   'consup-292-2027-v16': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
   'consup-292-2027-v17': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
   'consup-292-2027-v18': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
+  'consup-292-2027-v19': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
 };
 test('school-day classification is bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {
@@ -266,6 +269,9 @@ test('school-day classification is bound to the current ruleset history', () => 
   expect(equivalentRulesets('consup-292-2027-v16', 'consup-292-2027-v17')).toBe(false);
   // Names without the rule only reword: v18 keeps the v17 reviews and bases.
   expect(equivalentRulesets('consup-292-2027-v17', 'consup-292-2027-v18')).toBe(true);
+  // Art. 11, VII, stops reaching integrated offers: v19 reopens the reviews of that criterion.
+  expect(reviewBoundary('consup-292-2027-v19')).toBe('consup-292-2027-v19');
+  expect(equivalentRulesets('consup-292-2027-v18', 'consup-292-2027-v19')).toBe(false);
 });
 
 /**
@@ -388,6 +394,39 @@ const criterionFingerprintsByVersion: Record<string, Record<string, string>> = {
     V: 'e9a0548fe624c65e',
     VI: 'd673362e281f6340',
     VII: 'a536907673b988a9',
+    VIII: '2131f34ba8128b65',
+    IX: '3c50590fee9116c3',
+    X: '3af0ad6adc287ba0',
+    XI: '59638db441abbe3c',
+    XII: '9e9265656d465cb1',
+    XIII: 'a2ae55f83d75adda',
+    XIV: 'f6e69f112c412780',
+    XV: 'e175e67c0ce603e9',
+    XVI: '69ae8783e2c22115',
+    XVII: '559d7f442b2d5f4b',
+    XVIII: 'bdaf93c342b50d1d',
+    XIX: '78799703c4608a31',
+    XX: '9da75541af2714f0',
+    XXI: '0d5d791bffb2acd3',
+    XXII: 'bc354deac43489d1',
+    XXIII: '3ecaabb4edd259e9',
+    XXIV: 'a2e730f79cba4117',
+    XXV: '065709bcee50e59d',
+    XXVI: '889d255627ab49e3',
+    '*': '21b1efc8f6fd5ba1',
+  },
+  'consup-292-2027-v19': {
+    annual: 'f9d1e18949d40800',
+    semester: 'dd1921025b8106f9',
+    window: '84493e1cc402e204',
+    minutes: 'fccede90a82284c4',
+    I: '7580ce1264ad4a08',
+    II: '9c179b2bc5fc6fb8',
+    III: 'ada3e36840d28943',
+    IV: '3e30dac234313537',
+    V: 'e9a0548fe624c65e',
+    VI: 'd673362e281f6340',
+    VII: '985f296fe26ad052',
     VIII: '2131f34ba8128b65',
     IX: '3c50590fee9116c3',
     X: '3af0ad6adc287ba0',
