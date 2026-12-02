@@ -234,6 +234,43 @@ test('a new version follows the base and the rules in force, not the copy its or
   expect(Object.keys(stored).sort()).toEqual(['_creationTime', '_id', 'calendarId', 'state']);
 });
 
+test('a new version leaves out course withdrawal dates its origin published for integrated offers', async () => {
+  const fixture = await newDraft();
+  const { account, record } = fixture;
+  const id = record.id as Id<'calendars'>;
+  await act(account, id, 'submit');
+  await saveReview(account, id);
+  await act(account, id, 'conclude');
+  await act(account, id, 'publish', { sei: '23411.000001/2027-11' });
+  // Published before v19, when an integrated offer could register the deadline.
+  const content = (await storedContent(fixture, id))!;
+  const kept = content.state.events.map((event) => event.id);
+  await fixture.client.run((ctx) =>
+    ctx.db.patch(content._id, {
+      state: {
+        ...content.state,
+        events: [
+          ...content.state.events,
+          {
+            id: 'withdrawal',
+            name: 'Prazo de trancamento de curso',
+            start: civilDate('2027-03-15'),
+            end: civilDate('2027-03-19'),
+            effect: 'note',
+            category: 'prazo',
+            offers: [record.state.offers[0]!.id],
+            activity: { activityId: 'withdrawal', term: 'annual' },
+          },
+        ],
+      } as never,
+    }),
+  );
+  const copy = await account
+    .mutation(api.calendars.createCalendarVersion, { id })
+    .then(calendarRecordDates);
+  expect(copy.state.events.map((event) => event.id)).toEqual(kept);
+});
+
 async function withNewEvent() {
   const context = await newDraft();
   await context.account.mutation(api.catalogue.saveCatalogue, { body: newHoliday });

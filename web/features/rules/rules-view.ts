@@ -8,6 +8,7 @@ import { selectableModalities } from '#src/domain/calendar/modalities.ts';
 import { generatedActivities } from '#src/domain/calendar/activities/links.ts';
 import { activityKey } from '#src/domain/calendar/activities/activity-ref.ts';
 import { expandRules, type ActivityRule } from '#src/domain/calendar/activities/rules.ts';
+import { addressesOffer } from '#src/domain/calendar/normalization/offer-kinds.ts';
 import type { RulesetChange } from '#src/domain/policies/contract.ts';
 import { policyFor } from '#src/domain/policies/registry.ts';
 import { offerLabel } from '#src/domain/calendar/offers.ts';
@@ -80,6 +81,7 @@ export function rulesView(year: number) {
     offers,
   };
   const rows = generatedActivities(state);
+  const addresses = addressesOffer(policy);
   const minimums = offers.map((offer) => {
     const values = policy.countingMinimums(state, offer);
     return {
@@ -128,11 +130,9 @@ export function rulesView(year: number) {
           const sample = own[0];
           const byOffer = offers.map((offer) => {
             const row = rowFor(offer.id);
-            // An offer of a kind the rule does not address has no row of it in any calendar; one
-            // outside the norm stays under its own regulation.
-            const unaddressed =
-              rule.offerKinds && !rule.offerKinds.includes(offer.kind) && !policy.excludes(offer);
-            if (!row || unaddressed) return { offer: offer.id, status: 'absent' as OfferStatus };
+            // An offer the rule leaves out has no row of it in any calendar.
+            if (!row || !addresses(rule.id, offer))
+              return { offer: offer.id, status: 'absent' as OfferStatus };
             const applicability = policy.applicability(state, row, offer);
             const status: OfferStatus =
               row.intake && applicability !== 'unconfigured' ? 'intake' : applicability;

@@ -4,7 +4,8 @@ import { cycleLink, definedStage, onceLink } from '../helpers/activity-links.ts'
 import type { ActivityState, CalendarEvent } from '../../src/domain/calendar/model.ts';
 import { activityPlan } from '../../src/domain/calendar/activities/plan.ts';
 import { evaluatePlan } from '../../src/domain/calendar/activities/plan-evaluation.ts';
-import { applicabilityFor } from '../../src/domain/policies/registry.ts';
+import { applicabilityFor, policyFor } from '../../src/domain/policies/registry.ts';
+import { dropUnreachedOffers } from '../../src/domain/calendar/normalization/offer-kinds.ts';
 import { rulesetVersion } from '../../src/domain/policies/registry.ts';
 
 import { normalizeOfferCalendar } from '../../src/domain/calendar/normalization/normalize.ts';
@@ -151,6 +152,20 @@ test('art. 11, VII, reaches only subsequent and undergraduate offers', () => {
     ],
   };
   expect(activityPlan(integrated).filter((row) => row.reviewCriterionId === 'VII')).toEqual([]);
+});
+test('a withdrawal date loses the integrated offer and keeps one under its own regulation', () => {
+  const state = calendar();
+  const offers = [
+    ...state.offers,
+    { ...state.offers[0]!, id: 'especializacao', kind: 'posgraduacao' as const },
+  ];
+  const linked = {
+    offers: ['integrado', 'especializacao', 'subsequente'],
+    activity: cycleLink('withdrawal', 'annual'),
+  };
+  expect(dropUnreachedOffers([linked], offers, policyFor(2027))).toEqual([
+    { ...linked, offers: ['especializacao', 'subsequente'] },
+  ]);
 });
 test('one event covers only the explicitly declared offers and does not waive veterans for absent intake', () => {
   const state = calendar();

@@ -1,4 +1,3 @@
-import { addressesKind } from '../normalization/offer-kinds.ts';
 import { longDate, monthName } from '../../date-labels.ts';
 import {
   isLocalDate,
@@ -9,6 +8,7 @@ import {
 } from '../model.ts';
 import { appliesTo } from '../modalities.ts';
 import { calendarOffers } from '../offers.ts';
+import { addressesOffer } from '../normalization/offer-kinds.ts';
 import { policyFor } from '../../policies/registry.ts';
 import { temporalPosition, validateActivityRecord } from './validation.ts';
 import { exactDaysIssue } from './vacations.ts';
@@ -123,15 +123,13 @@ export function evaluatePlan(
   const policy = policyFor(state.year);
   const local = events.filter(isLocalDate);
   const links = classifyLinks({ ...state, events: local });
-  const addresses = addressesKind(policy);
+  const addresses = addressesOffer(policy);
   const rows = policy.requirements(state).flatMap((requirement) =>
     calendarOffers(state)
       .filter((offer) => !requirement.offerId || requirement.offerId === offer.id)
       // An activity that addresses only some kinds of offer (art. 11, VII) asks nothing of the
       // others, not even optionally; an offer outside the norm keeps its row to be confirmed.
-      .filter(
-        (offer) => addresses(requirement.activity.activityId, offer.kind) || policy.excludes(offer),
-      )
+      .filter((offer) => addresses(requirement.activity.activityId, offer))
       .map((offer) => {
         const applicability: Applicability = policy.applicability(state, requirement, offer);
         const linked = local.filter(

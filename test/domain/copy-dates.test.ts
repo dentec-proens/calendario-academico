@@ -170,13 +170,27 @@ describe('copyList', () => {
     });
     const source = calendar([offer('subsequente')], { events: [withdrawal] });
     const target = calendar(secondary());
-    expect(copyList(target, source, ['integrado', 'subsequente']).candidates[0]).toMatchObject({
-      group: 'activity',
-      warning: 'Valerá só para Técnico subsequente: a atividade não se aplica a Técnico integrado.',
-    });
-    expect(copyList(target, source, ['integrado']).candidates[0]).toMatchObject({
-      group: 'blocked',
-      blockedBy: 'Esta atividade não se aplica às ofertas escolhidas.',
+    const copied = {
+      id: withdrawal.id,
+      name: withdrawal.name,
+      periods: [{ start: withdrawal.start, end: withdrawal.end }],
+      effect: 'note',
+      category: 'prazo',
+    };
+    // Both offers marked, as the step starts: the date goes to the subsequent one only.
+    expect(copyList(target, source, ['integrado', 'subsequente'])).toEqual({
+      candidates: [
+        {
+          ...copied,
+          group: 'activity',
+          suggested: false,
+          activity: { name: 'Prazo de trancamento de curso — ano letivo', optional: false },
+          warning:
+            'Valerá só para Técnico subsequente: a atividade não se aplica a Técnico integrado.',
+        },
+      ],
+      alreadyPresent: 0,
+      omitted: 0,
     });
     const next = applyCopiedDates(
       target,
@@ -186,6 +200,26 @@ describe('copyList', () => {
       ids,
     );
     expect(next.events.map((event) => event.offers)).toEqual([['subsequente']]);
+    // Copied once, the date is whole: the integrated offer is never missing from it.
+    expect(copyList(next, source, ['integrado', 'subsequente'])).toEqual({
+      candidates: [],
+      alreadyPresent: 1,
+      omitted: 0,
+    });
+    // Only the integrated offer marked, or a calendar with no other: nothing to copy, and why.
+    const blocked = {
+      ...copied,
+      group: 'blocked',
+      suggested: false,
+      blockedBy: 'Esta atividade não se aplica às ofertas escolhidas.',
+    };
+    expect(copyList(target, source, ['integrado']).candidates).toEqual([blocked]);
+    expect(copyList(calendar([offer('integrado')]), source, ['integrado']).candidates).toEqual([
+      blocked,
+    ]);
+    expect(() => applyCopiedDates(target, source, [withdrawal.id], ['integrado'], ids)).toThrow(
+      'não se aplica às ofertas escolhidas',
+    );
   });
 
   test('leaves stage dates out: their position belongs to the offer', () => {
