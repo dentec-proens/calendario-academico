@@ -280,7 +280,7 @@ Desvios e detalhes da implementação:
   calendário, quando não houver mais abas de antes da release A.
 - Fica para depois: a tabela `documents` e sua referência em `auditTarget`, e o `contentHash` legado.
 
-### Fase 5: documentação
+### Fase 5: documentação, feita
 
 - Reescrever "Compatibilidade da base institucional" em `docs/arquitetura-convex.md` com o modelo
   alvo.
