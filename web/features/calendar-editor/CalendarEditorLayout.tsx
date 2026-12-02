@@ -1,7 +1,6 @@
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator.tsx';
 import OfferName from './OfferName.tsx';
 import { EditorErrorBoundary } from './EditorErrorBoundary.tsx';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Eye, Copy, History } from 'lucide-react';
 import LifecycleActions, { CalendarStatusBadge } from '../lifecycle/LifecycleActions.tsx';
 import { ReturnNote } from '../lifecycle/ReturnNote.tsx';
@@ -118,10 +117,14 @@ function EditorFrame() {
       previousPath.current = pathname;
       return;
     }
+    const originFocus = document.activeElement;
     const frame = requestAnimationFrame(() => {
+      previousPath.current = pathname;
+      // A step that already placed focus, as a form opened by a link does, keeps it.
+      const active = document.activeElement;
+      if (active !== originFocus && active !== document.body) return;
       heading.current?.focus({ preventScroll: true });
       scrollIntoView(heading.current, { block: 'start' });
-      previousPath.current = pathname;
     });
     return () => cancelAnimationFrame(frame);
   }, [pathname, hash]);
@@ -498,9 +501,7 @@ function EditorFrame() {
             </div>
           </div>
           <SectionActionsProvider value={sectionActions}>
-            <Suspense fallback={<LoadingIndicator layout="overlay" label="Carregando seção…" />}>
-              <Outlet key={formEpoch} />
-            </Suspense>
+            <Outlet key={formEpoch} />
           </SectionActionsProvider>
           <EditorErrorBoundary>
             <EventPanel key={`panel-${formEpoch}`} />

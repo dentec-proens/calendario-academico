@@ -1,7 +1,6 @@
 import { roleLabels } from '../../shared/role-labels.ts';
 import UpdateProvider from '../updates/UpdateProvider.tsx';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator.tsx';
-import { Suspense, useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { LogOut } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
@@ -123,13 +122,7 @@ export default function RootLayout() {
               className="app-operation-scope"
               disabled={session.maintenance && session.isAuthenticated && !session.editorRecovery}
             >
-              {session.isLoading || paused ? null : (
-                <Suspense
-                  fallback={<LoadingIndicator layout="overlay" label="Carregando página…" />}
-                >
-                  <Outlet />
-                </Suspense>
-              )}
+              {session.isLoading || paused ? null : <Outlet />}
             </fieldset>
           </main>
         </FeedbackProvider>

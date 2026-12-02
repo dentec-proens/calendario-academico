@@ -1,6 +1,5 @@
 import { useUpdateNavigation } from '../updates/UpdateProvider.tsx';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator.tsx';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useRouterState, useSearch } from '@tanstack/react-router';
 import {
   Building2,
@@ -180,9 +179,7 @@ export default function WorkspaceLayout() {
             </p>
           ) : null}
         </div>
-        <Suspense fallback={<LoadingIndicator layout="overlay" label="Carregando página…" />}>
-          <Outlet />
-        </Suspense>
+        <Outlet />
       </div>
     </section>
   );

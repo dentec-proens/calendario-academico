@@ -1,6 +1,7 @@
-import { lazy, useState, type ComponentType } from 'react';
+import { useState, useSyncExternalStore, type ComponentType } from 'react';
 import { CatchBoundary } from '@tanstack/react-router';
 import { Button } from '../components/ui/Button.tsx';
+import { LoadingIndicator } from '../components/ui/LoadingIndicator.tsx';
 import { Notice } from '../components/ui/Notice.tsx';
 import { UnavailablePage, unavailableRecord } from './errors.tsx';
 
@@ -11,32 +12,73 @@ export class ChunkLoadError extends Error {
   }
 }
 
-/** No reload and no cache-busting: a new lazy resource retries the original import URL. */
+type Resource<T> =
+  | { status: 'idle' | 'loading' }
+  | { status: 'ready'; Component: ComponentType<T> }
+  | { status: 'error'; error: ChunkLoadError };
+
+const waiting = { status: 'loading' } as const;
+
+/**
+ * A page loaded on demand that never suspends: React holds back the content of a boundary that
+ * showed its fallback for 300 ms, even when the files arrive at once, so the page shows the shared
+ * indicator itself and reveals the content as soon as it loads. The router starts the load through
+ * `preload` when the destination is intended, without waiting for it.
+ *
+ * No reload and no cache-busting: a new attempt retries the original import URL.
+ */
 export function controlledLazy<T extends object>(
   load: () => Promise<{ default: ComponentType<T> }>,
+  label = 'Carregando página…',
 ) {
   let failedStylesheet: string | undefined;
-  const resource = () =>
-    lazy(async () => {
+  let resource: Resource<T> = { status: 'idle' };
+  const listeners = new Set<() => void>();
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  };
+  // Loading states share one snapshot, so starting the load while rendering changes nothing.
+  const snapshot = () =>
+    resource.status === 'ready' || resource.status === 'error' ? resource : waiting;
+  function settle(next: Resource<T>) {
+    resource = next;
+    listeners.forEach((listener) => listener());
+  }
+  function start() {
+    if (resource.status !== 'idle') return;
+    resource = { status: 'loading' };
+    void (async () => {
       try {
         if (failedStylesheet) {
           await retryStylesheet(failedStylesheet);
           failedStylesheet = undefined;
         }
-        return await load();
+        settle({ status: 'ready', Component: (await load()).default });
       } catch (cause) {
         if (cause instanceof Error && cause.message.startsWith('Unable to preload CSS for '))
           failedStylesheet = cause.message.slice('Unable to preload CSS for '.length);
-        throw new ChunkLoadError(cause);
+        // A load nobody is showing fails silently; the page retries it when it opens.
+        settle(
+          listeners.size
+            ? { status: 'error', error: new ChunkLoadError(cause) }
+            : { status: 'idle' },
+        );
       }
-    });
-  let initial = resource();
-  return function ControlledPage(props: T) {
-    const [attempt, setAttempt] = useState(() => ({ Component: initial, number: 0 }));
-    const Component = attempt.Component;
+    })();
+  }
+  function Loaded(props: T) {
+    const current = useSyncExternalStore(subscribe, snapshot);
+    if (current.status === 'error') throw current.error;
+    if (current.status === 'ready') return <current.Component {...props} />;
+    start();
+    return <LoadingIndicator layout="overlay" label={label} />;
+  }
+  function ControlledPage(props: T) {
+    const [attempt, setAttempt] = useState(0);
     return (
       <CatchBoundary
-        getResetKey={() => attempt.number}
+        getResetKey={() => attempt}
         errorComponent={({ error }) =>
           unavailableRecord(error) ? (
             <UnavailablePage />
@@ -53,8 +95,8 @@ export function controlledLazy<T extends object>(
                 onClick={() => {
                   if (error instanceof ChunkLoadError)
                     window.dispatchEvent(new Event('portal:chunk-error'));
-                  initial = resource();
-                  setAttempt((current) => ({ Component: initial, number: current.number + 1 }));
+                  if (resource.status === 'error') resource = { status: 'idle' };
+                  setAttempt((current) => current + 1);
                 }}
               >
                 Tentar novamente
@@ -67,10 +109,16 @@ export function controlledLazy<T extends object>(
             window.dispatchEvent(new Event('portal:chunk-error'));
         }}
       >
-        <Component {...props} />
+        <Loaded {...props} />
       </CatchBoundary>
     );
+  }
+  /** The router calls this for an intended or opening route; returning nothing keeps it going. */
+  ControlledPage.preload = (): Promise<void> | undefined => {
+    start();
+    return undefined;
   };
+  return ControlledPage;
 }
 
 /** Vite remembers failed CSS preloads. Retry that exact same-origin asset before JS. */

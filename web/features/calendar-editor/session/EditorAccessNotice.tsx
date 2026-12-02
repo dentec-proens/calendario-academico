@@ -1,11 +1,10 @@
-import { LoadingIndicator } from '../../../components/ui/LoadingIndicator.tsx';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { controlledLazy as lazy } from '../../../app/controlled-lazy.tsx';
 import { useAppSession } from '../../../app/session.tsx';
 import { Notice } from '../../../components/ui/Notice.tsx';
 import { scrollIntoView } from '../../../scroll.ts';
 
-const AccessPage = lazy(() => import('../../access/AccessPage.tsx'));
+const AccessPage = lazy(() => import('../../access/AccessPage.tsx'), 'Carregando acesso…');
 
 /** Keep recovery in this tab so the editor and unfinished fields retain their owners. */
 export default function EditorAccessNotice() {
@@ -59,11 +58,7 @@ export default function EditorAccessNotice() {
           </>
         )}
       </Notice>
-      {login && !maintenance && !checking && (
-        <Suspense fallback={<LoadingIndicator layout="overlay" label="Carregando acesso…" />}>
-          <AccessPage />
-        </Suspense>
-      )}
+      {login && !maintenance && !checking && <AccessPage />}
     </section>
   );
 }

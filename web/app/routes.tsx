@@ -228,6 +228,8 @@ function CalendarEditor() {
   const { calendarId } = editor.useParams();
   return <EditorLayout key={calendarId} calendarId={calendarId} />;
 }
+// The layout is not a route component itself, so the route hands its load to the router.
+CalendarEditor.preload = EditorLayout.preload;
 const editor = createRoute({
   getParentRoute: () => authenticated,
   path: '/calendarios/$calendarId',
@@ -236,19 +238,28 @@ const editor = createRoute({
 const identity = createRoute({
   getParentRoute: () => editor,
   path: '/editar',
-  component: lazy(() => import('../features/calendar-editor/sections/WeekSection.tsx')),
+  component: lazy(
+    () => import('../features/calendar-editor/sections/WeekSection.tsx'),
+    'Carregando seção…',
+  ),
   staticData: { title: editorPages.edit.title },
 });
 const periods = createRoute({
   getParentRoute: () => editor,
   path: '/periodos',
-  component: lazy(() => import('../features/calendar-editor/sections/PeriodsSection.tsx')),
+  component: lazy(
+    () => import('../features/calendar-editor/sections/PeriodsSection.tsx'),
+    'Carregando seção…',
+  ),
   staticData: { title: editorPages.periods.title },
 });
 const days = createRoute({
   getParentRoute: () => editor,
   path: '/dias',
-  component: lazy(() => import('../features/calendar-editor/sections/DaysSection.tsx')),
+  component: lazy(
+    () => import('../features/calendar-editor/sections/DaysSection.tsx'),
+    'Carregando seção…',
+  ),
   staticData: { title: editorPages.days.title },
 });
 const assessments = createRoute({
@@ -268,13 +279,19 @@ const assessments = createRoute({
 const vacations = createRoute({
   getParentRoute: () => editor,
   path: '/ferias',
-  component: lazy(() => import('../features/calendar-editor/sections/VacationsSection.tsx')),
+  component: lazy(
+    () => import('../features/calendar-editor/sections/VacationsSection.tsx'),
+    'Carregando seção…',
+  ),
   staticData: { title: editorPages.vacations.title },
 });
 const events = createRoute({
   getParentRoute: () => editor,
   path: '/atividades',
-  component: lazy(() => import('../features/calendar-editor/sections/EventsSection.tsx')),
+  component: lazy(
+    () => import('../features/calendar-editor/sections/EventsSection.tsx'),
+    'Carregando seção…',
+  ),
   staticData: { title: editorPages.events.title },
 });
 const history = createRoute({
@@ -295,25 +312,37 @@ const history = createRoute({
 const operations = createRoute({
   getParentRoute: () => editor,
   path: '/operacoes',
-  component: lazy(() => import('../features/calendar-editor/sections/HistorySection.tsx')),
+  component: lazy(
+    () => import('../features/calendar-editor/sections/HistorySection.tsx'),
+    'Carregando seção…',
+  ),
   staticData: { title: editorPages.operations.title },
 });
 const copyDates = createRoute({
   getParentRoute: () => editor,
   path: '/copiar-datas',
-  component: lazy(() => import('../features/calendar-editor/sections/CopyDatesSection.tsx')),
+  component: lazy(
+    () => import('../features/calendar-editor/sections/CopyDatesSection.tsx'),
+    'Carregando seção…',
+  ),
   staticData: { title: editorPages.copy.title },
 });
 const issues = createRoute({
   getParentRoute: () => editor,
   path: '/pendencias',
-  component: lazy(() => import('../features/calendar-editor/sections/IssuesSection.tsx')),
+  component: lazy(
+    () => import('../features/calendar-editor/sections/IssuesSection.tsx'),
+    'Carregando seção…',
+  ),
   staticData: { title: editorPages.issues.title },
 });
 const preview = createRoute({
   getParentRoute: () => editor,
   path: '/visualizar',
-  component: lazy(() => import('../features/calendar-editor/sections/CalendarPreviewSection.tsx')),
+  component: lazy(
+    () => import('../features/calendar-editor/sections/CalendarPreviewSection.tsx'),
+    'Carregando seção…',
+  ),
   staticData: { title: editorPages.calendar.title },
 });
 
