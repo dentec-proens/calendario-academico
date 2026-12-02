@@ -144,7 +144,7 @@ export default function ReviewFormView({
               label: `Revisão ${draft.entries.filter((entry) => entry.reviewed).length}/${opened.criteria.length}`,
             },
             ...(rounds ? [{ value: 'envios' as const, label: rounds.label }] : []),
-            { value: 'exportar', label: 'Exportar para o SEI' },
+            { value: 'exportar', label: 'Parecer para o SEI' },
           ]}
           selected={tab}
           onSelect={onTab}
