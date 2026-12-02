@@ -2,7 +2,6 @@ import { calendarRecordDates, calendarSaveDates } from '../../web/shared/convex/
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { expect, test } from 'vitest';
 import { api } from '../../convex/_generated/api.js';
-import { inspectCalendar } from '../../src/domain/calendar/base.ts';
 import { reviewCriteriaFor } from '../../src/domain/reviews/criteria.ts';
 import { createNativeFixture } from '../helpers/native-database.ts';
 import { act, seedCourses } from '../helpers/lifecycle.ts';
@@ -86,14 +85,13 @@ test('an equivalent base writes nothing and keeps the review evidence', async ()
   const fresh = await account
     .query(api.calendars.calendar, { id: record.id })
     .then(calendarRecordDates);
-  expect(inspectCalendar(fresh, fresh).kind).toBe('equivalent');
+  expect(fresh.currentCatalogueRevision).toBe(2);
+  expect(fresh.institutionalEvents).toEqual(record.institutionalEvents);
   expect((await account.query(api.reviews.review, { id: record.id })).stale).toBe(false);
   expect(fresh).toMatchObject({
     version: 1,
     updatedAt: record.updatedAt,
-    catalogueRevision: 1,
     state: submittableState(record.state),
-    institutionalSnapshot: record.institutionalSnapshot,
   });
 });
 
@@ -157,8 +155,9 @@ test('a new catalogue is read live and never moves an end the campus chose', asy
 });
 
 test('a change in the documents table leaves a calendar under review and its parecer as they were', async () => {
-  const { client, account, record, inspect } = await opened();
-  // A calendar saved while documents were part of the base carries a stored list.
+  const { client, account, record } = await opened();
+  // A calendar saved while documents were part of the base carries a stored list, until the
+  // migration removes it.
   const document = await client.run(async (ctx) => {
     const id = await ctx.db.insert('documents', {
       year: 2027,
@@ -206,15 +205,10 @@ test('a change in the documents table leaves a calendar under review and its par
     .query(api.calendars.calendar, { id: record.id })
     .then(calendarRecordDates);
   expect(fresh.currentCatalogueRevision).toBe(1);
-  expect(inspectCalendar(fresh, fresh).kind).toBe('current');
   const after = await account.query(api.reviews.review, { id: record.id });
   expect(after.stale).toBe(false);
   expect(after.baseChanges).toEqual([]);
   expect(after.baseIdentity).toBe(support.baseIdentity);
-  const data = await inspect();
-  const [submission] = await client.run((ctx) => ctx.db.query('calendarSubmissions').collect());
-  expect(submission!.documentSnapshot.map((item) => item.id)).toEqual([document]);
-  expect(data.reviews[0]!.documentSnapshot.map((item) => item.id)).toEqual([document]);
 });
 
 test('removing Teacher Day leaves its local adjustment inspectable and permits explicit resolution', async () => {
@@ -275,8 +269,9 @@ test('removing Teacher Day leaves its local adjustment inspectable and permits e
   const record = await account
     .query(api.calendars.calendar, { id: created.id })
     .then(calendarRecordDates);
-  const assessment = inspectCalendar(record, record);
-  expect(assessment.events.removed[0]!.id).toBe(teacherDayId);
+  // The event left the base the calendar follows; the date the campus chose for it stays.
+  expect(record.institutionalEvents.some((event) => event.id === teacherDayId)).toBe(false);
+  expect(record.state.observanceDates?.['teacher-day']).toBe('2027-10-14');
   await expect(account.query(api.reviews.review, { id: created.id })).resolves.toMatchObject({
     calendar: { id: created.id },
   });

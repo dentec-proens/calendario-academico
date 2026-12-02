@@ -26,7 +26,6 @@ import { calendarStatus } from './validators';
 import { officialApproval, reviewEditable } from '../src/domain/calendar/lifecycle';
 import type { Doc, Id } from './_generated/dataModel';
 import * as contracts from './contracts';
-import { documentDto } from './documents/model';
 import { appendAudit } from './lib/audit';
 import { assertCampus, reviewer } from './lib/authorization';
 import { pageBound } from './lib/pagination';
@@ -243,12 +242,22 @@ export const reviewHistory = query({
       .order('desc')
       .paginate(paginationOpts);
     return {
-      page: result.page.map(({ _id, _creationTime, reviewId: _reviewId, ...fields }) => ({
-        ...fields,
-        updatedAt: iso(fields.updatedAt),
-        documentSnapshot: fields.documentSnapshot.map(documentDto),
-        officialApproval: false as const,
-      })),
+      page: result.page.map(
+        // `processNumber` and `documentSnapshot` stay only until the contraction of their
+        // migrations.
+        ({
+          _id,
+          _creationTime,
+          reviewId: _reviewId,
+          processNumber: _processNumber,
+          documentSnapshot: _documents,
+          ...fields
+        }) => ({
+          ...fields,
+          updatedAt: iso(fields.updatedAt),
+          officialApproval: false as const,
+        }),
+      ),
       isDone: result.isDone,
       continueCursor: result.continueCursor,
     };
@@ -392,7 +401,6 @@ export const saveReview = mutation({
             calendarVersion: prior.calendarVersion,
             catalogueRevision: prior.catalogueRevision,
             baseIdentity: prior.baseIdentity,
-            documentSnapshot: prior.documentSnapshot,
           };
     // What the rules reopened since the saved parecer joins what it already carried, while it
     // answers the same submission.
@@ -424,7 +432,8 @@ export const saveReview = mutation({
       ...(reassessment ? { reassessment } : {}),
     };
     if (prior) {
-      const { _id, _creationTime: _creation, ...fields } = prior;
+      // The documents a parecer kept leave its archived revisions too (`clearReviewDocuments`).
+      const { _id, _creationTime: _creation, documentSnapshot: _documents, ...fields } = prior;
       await ctx.db.insert('reviewVersions', { reviewId: _id, ...fields });
       await ctx.db.replace(_id, next);
     } else await ctx.db.insert('reviews', next);
@@ -614,18 +623,18 @@ export const submissionReview = query({
       )
       .unique();
     if (!archived) fail('Parecer não encontrado.', 404);
-    // `processNumber` stays only until the contraction of `clearReviewProcess`.
+    // `processNumber` and `documentSnapshot` stay only until the contraction of their migrations.
     const {
       _id,
       _creationTime,
       reviewId: _reviewId,
       processNumber: _processNumber,
+      documentSnapshot: _documents,
       ...fields
     } = archived;
     return {
       ...fields,
       updatedAt: iso(fields.updatedAt),
-      documentSnapshot: fields.documentSnapshot.map(documentDto),
       officialApproval: false as const,
     };
   },

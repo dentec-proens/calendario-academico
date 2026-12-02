@@ -52,7 +52,7 @@ test('the process leaves the parecer and its revisions; the calendar keeps it an
 
   await fixture.client.mutation(internal.migrations.start, {});
   await fixture.client.finishAllScheduledFunctions(vi.runAllTimers);
-  expect(await fixture.client.query(internal.migrations.status, {})).toMatchObject([
+  expect((await fixture.client.query(internal.migrations.status, {})).slice(0, 2)).toMatchObject([
     { name: 'migrations:clearReviewProcess', state: 'success', error: null },
     { name: 'migrations:clearReviewVersionProcess', state: 'success', error: null },
   ]);

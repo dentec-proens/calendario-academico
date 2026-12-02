@@ -1,5 +1,4 @@
 import type { Doc, Id } from '../_generated/dataModel';
-import { documentDto } from '../documents/model';
 import { reviewCriteriaFor } from '../../src/domain/reviews/criteria';
 import { reviewEditable } from '../../src/domain/calendar/lifecycle';
 import { assessed, carryOver } from '../../src/domain/reviews/carry-over';
@@ -14,12 +13,18 @@ import type { Context } from '../lib/shared';
 import { fail, iso } from '../lib/shared';
 
 export function reviewDto(row: Doc<'reviews'>) {
-  // `processNumber` stays only until the contraction of `clearReviewProcess`.
-  const { _id, _creationTime, processNumber: _processNumber, ...fields } = row;
+  // `processNumber` and `documentSnapshot` stay only until the contraction of `clearReviewProcess`
+  // and `clearReviewDocuments`.
+  const {
+    _id,
+    _creationTime,
+    processNumber: _processNumber,
+    documentSnapshot: _documents,
+    ...fields
+  } = row;
   return {
     ...fields,
     updatedAt: iso(row.updatedAt),
-    documentSnapshot: row.documentSnapshot.map(documentDto),
     officialApproval: false as const,
   };
 }

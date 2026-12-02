@@ -9,18 +9,25 @@ import { prepareOfferCalendarSave } from './prepare-save.ts';
 import { contentIssues } from './readiness.ts';
 import { rulesetVersion } from '../policies/registry.ts';
 
+/** The copy of the base a submission keeps. */
+export interface RehearsalSubmission {
+  catalogueRevision: number;
+  institutionalSnapshot: Record<string, unknown>[];
+}
 export interface RehearsalCalendar {
   status: CalendarStatus;
   year: number;
   campus: string;
-  state: Record<string, unknown>;
-  catalogueRevision: number;
-  institutionalSnapshot: Record<string, unknown>[];
   /**
-   * The copy of the base the current submission keeps, which the parecer was made against. A
-   * calendar under review keeps none of its own: only the publication freezes one in its content.
+   * What the campus wrote. A content stored before the base was frozen only on publication may
+   * still carry the rules stamp, which a save keeps.
    */
-  submitted?: Pick<RehearsalCalendar, 'catalogueRevision' | 'institutionalSnapshot'>;
+  state: Record<string, unknown>;
+  /**
+   * The current submission, whose copy of the base the parecer was made against. A calendar keeps
+   * no copy of its own until the publication freezes one.
+   */
+  submitted?: RehearsalSubmission;
 }
 export interface RehearsalBase {
   revision: number;
@@ -86,8 +93,11 @@ export function rehearseCalendar(
     // parecer answers outdate it.
     if (!isEditable(calendar.status)) {
       if (contentIssues(state as never, events).length) return { outcome: 'needs-return' };
-      // Content written before submissions stopped copying the base holds the same copy.
-      const reference = calendar.submitted ?? calendar;
+      // Under review means submitted: without the submission there is no parecer to reassess, and
+      // the backend would refuse to conclude or publish it, whatever the release.
+      const reference = calendar.submitted;
+      if (!reference)
+        return { outcome: 'fails', error: 'Calendário em análise sem o envio atual.' };
       const assessment = inspectCalendar(
         {
           state,

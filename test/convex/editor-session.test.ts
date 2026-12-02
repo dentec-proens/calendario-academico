@@ -543,10 +543,10 @@ test('a delayed equivalence synchronization cannot hide a newer calendar conflic
   session.setFormDirty('draft', true);
   const remote = { ...record, version: record.version + 1, currentCatalogueRevision: 3 };
   session.receive(remote);
-  session.receive({ ...record, catalogueRevision: 2, currentCatalogueRevision: 2 });
+  session.receive({ ...record, currentCatalogueRevision: 2 });
   expect(session.getSnapshot().remote).toEqual(remote);
   expect(session.getSnapshot().unapplied).toBe(true);
-  session.receive({ ...remote, catalogueRevision: 2, currentCatalogueRevision: 2 });
+  session.receive({ ...remote, currentCatalogueRevision: 2 });
   expect(session.getSnapshot().remote).toEqual(remote);
   session.dispose();
 });

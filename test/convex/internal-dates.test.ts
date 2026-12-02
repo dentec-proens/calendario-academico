@@ -69,7 +69,6 @@ async function fixture() {
       id,
       body: {
         version: record.version,
-        catalogueRevision: record.catalogueRevision,
         state: JSON.parse(
           JSON.stringify({ ...record.state, events: change(record.state.events) }),
         ) as State,
@@ -118,21 +117,23 @@ test('saveCalendar keeps an eligible internal date and refuses an ineligible one
   // A date of the institutional base never carries the mark: its stored validator has no field.
   await expect(
     f.client.run(async (ctx) => {
-      const content = (await ctx.db.get(f.contentId))!;
       await ctx.db.patch(f.contentId, {
-        institutionalSnapshot: [
-          ...content.institutionalSnapshot,
-          {
-            id: 'inst:semana',
-            name: 'Semana institucional',
-            start: '2027-05-04',
-            end: '2027-05-04',
-            effect: 'note',
-            evidence: 'Base',
-            offers: ['integrado'],
-            internal: true,
-          } as never,
-        ],
+        publication: {
+          catalogueRevision: 1,
+          rulesetVersion: 'consup-292-2027-v13',
+          events: [
+            {
+              id: 'inst:semana',
+              name: 'Semana institucional',
+              start: '2027-05-04',
+              end: '2027-05-04',
+              effect: 'note',
+              evidence: 'Base',
+              offers: ['integrado'],
+              internal: true,
+            } as never,
+          ],
+        },
       });
     }),
   ).rejects.toThrow(/internal/);

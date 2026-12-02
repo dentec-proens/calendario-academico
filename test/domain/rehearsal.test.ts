@@ -1,20 +1,40 @@
 import { expect, test } from 'vitest';
-import { rehearseCalendar, type RehearsalBase } from '../../src/domain/calendar/rehearsal.ts';
+import {
+  rehearseCalendar,
+  type RehearsalBase,
+  type RehearsalCalendar,
+} from '../../src/domain/calendar/rehearsal.ts';
 import { readyContent } from '../helpers/lifecycle.ts';
 
 const base: RehearsalBase = { revision: 1, events: [] };
-const calendar = (status: 'rascunho' | 'enviado', rulesetVersion?: string) => {
+/** A content as stored: with the rules stamp before the migration that removes it, without after. */
+const calendar = (status: 'rascunho' | 'enviado', rulesetVersion?: string): RehearsalCalendar => {
   const content = readyContent();
   return {
     status,
     year: 2027,
     campus: 'Campus',
-    state: { ...content, rulesetVersion } as unknown as Record<string, unknown>,
-    catalogueRevision: 1,
-    institutionalSnapshot: [],
-    documentSnapshot: [],
+    state: JSON.parse(JSON.stringify({ ...content, rulesetVersion })) as Record<string, unknown>,
+    // The copy of the base the submission keeps.
+    ...(status === 'enviado'
+      ? { submitted: { catalogueRevision: 1, institutionalSnapshot: [] } }
+      : {}),
   };
 };
+
+test('a content without the rules stamp, as the migration leaves it, saves without gaining one', () => {
+  const result = rehearseCalendar(calendar('rascunho'), base);
+  if (result.outcome !== 'saves') throw new Error(result.outcome);
+  expect(result.changed.filter(({ path }) => path === 'rulesetVersion')).toEqual([]);
+});
+
+test('a calendar under review without its current submission is a failure', () => {
+  const { submitted: _submitted, ...orphan } = calendar('enviado');
+  expect(rehearseCalendar(orphan, base)).toEqual({
+    outcome: 'fails',
+    error: 'Calendário em análise sem o envio atual.',
+  });
+});
 
 test('a calendar under older rules saves, keeping its stored stamp and its dates', () => {
   const result = rehearseCalendar(calendar('rascunho', 'consup-292-2027-v6'), base);

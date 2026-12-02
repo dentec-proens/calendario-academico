@@ -12,6 +12,7 @@ import {
   documentStatus,
   institutionalEvent,
   auditTarget,
+  legacyDocumentSnapshot,
 } from './validators';
 
 export default defineSchema({
@@ -108,10 +109,11 @@ export default defineSchema({
     .index('by_year', ['year'])
     .index('by_deletedAt_and_updatedAt', ['deletedAt', 'updatedAt']),
   calendarContents: defineTable(contentFields).index('by_calendarId', ['calendarId']),
-  calendarSubmissions: defineTable(submissionFields).index('by_calendarId_and_sequence', [
-    'calendarId',
-    'sequence',
-  ]),
+  calendarSubmissions: defineTable({
+    ...submissionFields,
+    // Contraction pending: the documents leave the evidence; `clearSubmissionDocuments` removes them.
+    documentSnapshot: legacyDocumentSnapshot,
+  }).index('by_calendarId_and_sequence', ['calendarId', 'sequence']),
   documents: defineTable({
     year: v.number(),
     type: documentType,
@@ -132,12 +134,15 @@ export default defineSchema({
     // Contraction pending: the SEI process moved to `calendars.seiProcess`; `clearReviewProcess`
     // removes it.
     processNumber: v.optional(v.string()),
+    // Contraction pending: `clearReviewDocuments` removes the documents.
+    documentSnapshot: legacyDocumentSnapshot,
   }).index('by_calendarId', ['calendarId']),
   reviewVersions: defineTable({
     reviewId: v.id('reviews'),
     ...reviewFields,
-    // Contraction pending, as in `reviews`.
+    // Contraction pending, as in `reviews`; `clearReviewVersionDocuments` removes the documents.
     processNumber: v.optional(v.string()),
+    documentSnapshot: legacyDocumentSnapshot,
   }).index('by_reviewId_and_revision', ['reviewId', 'revision']),
   institutionalEvents: defineTable({
     code: v.string(),

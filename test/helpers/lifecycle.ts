@@ -9,7 +9,11 @@ import { reviewCriteriaFor } from '../../src/domain/reviews/criteria.ts';
 import { rulesetVersion } from '../../src/domain/policies/registry.ts';
 import type { CalendarStatus, LifecycleAction } from '../../src/domain/calendar/lifecycle.ts';
 import type { Id } from '../../convex/_generated/dataModel.js';
+import type { MutationCtx } from '../../convex/_generated/server.js';
 import { api } from '../../convex/_generated/api.js';
+import { catalogue } from '../../convex/catalogue/model.ts';
+import { clean } from '../../convex/lib/shared.ts';
+import { applicableEvents } from '../../src/domain/calendar/base.ts';
 import type { createNativeFixture } from './native-database.ts';
 import { seedSubmittable } from './required-vacations.ts';
 
@@ -238,4 +242,25 @@ export async function preserveSubmission(
       state: { ...submission.state, year: calendar!.year, campus: submission.campusName },
     };
   };
+}
+
+/**
+ * What a publication writes beside the content, for a test that sets a published status directly:
+ * the base and the rules in force, frozen.
+ */
+export async function freezeBase(ctx: MutationCtx, id: Id<'calendars'>) {
+  const calendar = (await ctx.db.get(id))!;
+  const content = (await ctx.db
+    .query('calendarContents')
+    .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
+    .unique())!;
+  const base = await catalogue(ctx, calendar.year);
+  const state = { ...content.state, year: calendar.year };
+  await ctx.db.patch(content._id, {
+    publication: {
+      events: clean(applicableEvents(base, state as never)) as never,
+      catalogueRevision: base.revision,
+      rulesetVersion: rulesetVersion(state),
+    },
+  });
 }

@@ -1,4 +1,4 @@
-import { inspectCalendar } from '../../src/domain/calendar/base.ts';
+import { baseIdentity } from '../../src/domain/calendar/base.ts';
 import { calendarRecordDates } from '../../web/shared/convex/calendar-dates.ts';
 import { convexModules } from './convex-modules.ts';
 import { seedSubmittable } from './required-vacations.ts';
@@ -239,10 +239,10 @@ export async function createNativeFixture(overrides: Seed = {}) {
               statusRevision: current.statusRevision,
               ...(body.action === 'submit'
                 ? {
-                    baseIdentity: inspectCalendar(
-                      calendarRecordDates(current),
-                      calendarRecordDates(current),
-                    ).identity,
+                    baseIdentity: baseIdentity(
+                      calendarRecordDates(current).institutionalEvents,
+                      current.state,
+                    ),
                   }
                 : {}),
               ...body,

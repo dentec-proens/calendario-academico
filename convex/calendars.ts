@@ -16,8 +16,6 @@ import {
 } from '../src/domain/policies/registry';
 import { withPedagogicalMeetingsMerged } from '../src/domain/calendar/normalization/pedagogical-meetings';
 import { withRetiredActivitiesDropped } from '../src/domain/calendar/normalization/retired-activities';
-import { inheritedEvents } from '../src/domain/institution/catalogue';
-import { applyObservances } from '../src/domain/calendar/observances';
 import { query, mutation } from './_generated/server';
 import { requireNativeUser } from './access/identity';
 import { calendarRow, campusName, contents, summary } from './calendars/model';
@@ -47,9 +45,7 @@ import {
   seiRefusal,
   statusLabels,
 } from '../src/domain/calendar/lifecycle';
-import { catalogue } from './catalogue/model';
 import * as contracts from './contracts';
-import { documentDto } from './documents/model';
 import { logEntry, readCalendarHistory } from './audit';
 import { appendAudit } from './lib/audit';
 import { calendarEditor, assertCampus, ownsCampus, reviewer } from './lib/authorization';
@@ -194,15 +190,11 @@ export const createCalendar = mutation({
     });
     // Checked against the inserted row, which the rule leaves out; a refusal rolls back the insert.
     await assertLabel(ctx, (await ctx.db.get(id))!);
-    const base = await catalogue(ctx, body.year);
+    // Only what the campus wrote: the base and the rules are read live until the publication.
+    const { rulesetVersion: _inForce, ...written } = offerCalendarContent(state);
     await ctx.db.insert('calendarContents', {
       calendarId: id,
-      state: offerCalendarContent(state) as validators.ContentState,
-      catalogueRevision: base.revision,
-      institutionalSnapshot: clean(
-        applyObservances(inheritedEvents(base, body.year, state.offers), state),
-      ),
-      documentSnapshot: [],
+      state: written as validators.ContentState,
     });
     await appendAudit(
       ctx,
@@ -545,23 +537,16 @@ export const createCalendarVersion = mutation({
       updatedAt: now,
       statusAt: now,
     });
-    // The review belongs to the published calendar and is not copied.
-    await ctx.db.insert('calendarContents', {
-      calendarId: copy,
-      // A new draft starts under what is in force, so it never begins with a pending update.
-      state: {
-        // A published content may predate a merge or a retirement of activities; the new draft
-        // starts merged and without dates of retired activities.
-        ...withRetiredActivitiesDropped(
-          withPedagogicalMeetingsMerged(content.state, policyFor(row.year)),
-          policyFor(row.year),
-        ),
-        rulesetVersion: rulesetVersion({ year: row.year, offers: content.state.offers }),
-      },
-      catalogueRevision: content.catalogueRevision,
-      institutionalSnapshot: content.institutionalSnapshot,
-      documentSnapshot: content.documentSnapshot,
-    });
+    // The review and the base frozen by the publication belong to the published calendar and are
+    // not copied: the new draft follows the base and the rules in force, like any other.
+    // A published content may predate a merge or a retirement of activities, or still carry the
+    // rules stamp contents used to keep; the new draft starts merged, without dates of retired
+    // activities and with no stamp.
+    const { rulesetVersion: _published, ...written } = withRetiredActivitiesDropped(
+      withPedagogicalMeetingsMerged(content.state, policyFor(row.year)),
+      policyFor(row.year),
+    );
+    await ctx.db.insert('calendarContents', { calendarId: copy, state: written });
     await appendAudit(
       ctx,
       user,
@@ -663,7 +648,6 @@ export const submissionContent = query({
       state: { ...submission.state, year: owner.year, campus: submission.campusName },
       catalogueRevision: submission.catalogueRevision,
       institutionalSnapshot: submission.institutionalSnapshot,
-      documentSnapshot: submission.documentSnapshot.map(documentDto),
       offerKinds: submission.offerKinds,
     });
   },

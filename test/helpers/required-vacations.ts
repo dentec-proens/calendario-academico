@@ -9,6 +9,8 @@ import type { Id } from '../../convex/_generated/dataModel.js';
 import type { MutationCtx } from '../../convex/_generated/server.js';
 import { contentIssues } from '../../src/domain/calendar/readiness.ts';
 import { readyContent } from './lifecycle.ts';
+import { applicableEvents } from '../../src/domain/calendar/base.ts';
+import { catalogue } from '../../convex/catalogue/model.ts';
 
 /**
  * The state with the vacations the 2027 norm requires to submit: a school period and 45 teacher
@@ -84,10 +86,11 @@ export async function seedSubmittable(ctx: MutationCtx, id: Id<'calendars'>) {
     .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
     .unique();
   if (!content) return;
-  const state = submittableState(
-    content.state as CalendarContent,
-    calendar.year,
-    content.institutionalSnapshot,
-  );
+  // Checked against the base in force, which a submission reads.
+  const base = applicableEvents(await catalogue(ctx, calendar.year), {
+    ...content.state,
+    year: calendar.year,
+  } as never);
+  const state = submittableState(content.state as CalendarContent, calendar.year, base);
   if (state !== content.state) await ctx.db.patch(content._id, { state: state as never });
 }

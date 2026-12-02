@@ -24,9 +24,10 @@ function canonical(value: unknown): unknown {
   return value;
 }
 
+/** Legacy: kept because the submission's schema asks for it, and nothing reads it. */
 export function contentHash(
   content: Pick<
-    Doc<'calendarContents'>,
+    Doc<'calendarSubmissions'>,
     'state' | 'catalogueRevision' | 'institutionalSnapshot' | 'documentSnapshot'
   >,
 ) {

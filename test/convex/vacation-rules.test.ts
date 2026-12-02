@@ -3,7 +3,7 @@ import { api } from '../../convex/_generated/api.js';
 import type { Id } from '../../convex/_generated/dataModel.js';
 import { calendarRecordDates } from '../../web/shared/convex/calendar-dates.ts';
 import { rehearseCalendar } from '../../src/domain/calendar/rehearsal.ts';
-import { inspect } from '../../src/domain/calendar/base.ts';
+import { baseIdentity } from '../../src/domain/calendar/base.ts';
 import { civilDate } from '../../src/domain/civil-date.ts';
 import type { CalendarContent, CalendarEvent } from '../../src/domain/calendar/model.ts';
 import { contentHash } from '../../convex/calendars/lifecycle.ts';
@@ -38,6 +38,7 @@ async function fixture(change: (state: CalendarContent) => CalendarContent = (st
       .unique();
     await ctx.db.patch(content!._id, { state: change(readyContent()) as never });
   });
+  /** As if published under an earlier ruleset: the publication froze it. */
   const stampRules = (version: string) =>
     f.client.run(async (ctx) => {
       const content = await ctx.db
@@ -45,7 +46,7 @@ async function fixture(change: (state: CalendarContent) => CalendarContent = (st
         .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
         .unique();
       await ctx.db.patch(content!._id, {
-        state: { ...content!.state, rulesetVersion: version },
+        publication: { ...content!.publication!, rulesetVersion: version },
       });
     });
   return { ...f, campus, admin, id, stampRules };
@@ -191,22 +192,12 @@ test('a calendar in force answers the rules it was approved under, not newer one
       .query('calendarContents')
       .withIndex('by_calendarId', (q) => q.eq('calendarId', f.id))
       .unique();
-    const frozen = inspect(
-      {
-        revision: content!.catalogueRevision,
-        events: content!.institutionalSnapshot as never,
-        rulesetVersion: 'consup-292-2027-v9',
-      },
-      {
-        revision: content!.catalogueRevision,
-        events: content!.institutionalSnapshot as never,
-        rulesetVersion: 'consup-292-2027-v9',
-      },
-      { year: 2027, offers: content!.state.offers as never },
-    );
     await ctx.db.patch(review!._id, {
       rulesetVersion: 'consup-292-2027-v9',
-      baseIdentity: frozen.identity,
+      baseIdentity: baseIdentity(content!.publication!.events as never, {
+        year: 2027,
+        offers: content!.state.offers as never,
+      }),
     });
   });
   const record = (await calendarStatus(f.admin, f.id)).record;

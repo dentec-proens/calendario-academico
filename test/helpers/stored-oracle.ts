@@ -36,7 +36,7 @@ import type { StoredCase, StoredContent, StoredSubmission } from './stored-fixtu
 const hash = (value: string) => bytesToHex(sha256(new TextEncoder().encode(value)));
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const hashOf = (content: StoredContent | StoredSubmission) =>
-  contentHash(content as unknown as Doc<'calendarContents'>);
+  contentHash(content as unknown as Doc<'calendarSubmissions'>);
 
 const isNotable = (row: {
   events: readonly unknown[];

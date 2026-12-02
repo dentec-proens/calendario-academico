@@ -160,7 +160,6 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
         institutionalSnapshot: clean(
           compatibility.snapshot.events,
         ) as Doc<'calendarSubmissions'>['institutionalSnapshot'],
-        documentSnapshot: content.documentSnapshot,
       };
       const copy = {
         calendarId: row._id,
@@ -260,7 +259,7 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
         fail('O parecer salvo não é deste envio. Reabra a revisão.', 409);
       if (!reviewCurrent()) fail(outdatedParecer(review!, row, record.state), 409);
       // The campus's content, apart from the rules stamp: the submission records the rules it was
-      // made under, and the content stores none until now.
+      // made under, and the content stores none.
       if (
         row.version !== submission.contentVersion ||
         !equalValues(withoutRules(content.state), withoutRules(submission.state))
@@ -269,14 +268,16 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       if (!readiness.ready) fail('Resolva as pendências da conferência antes de publicar.', 409);
       await assertLabel(ctx, row);
       // The copy frozen now is the base and the rules it was approved under, which may be newer than
-      // those of the submission. It is written after the content check, and the version stays: the
-      // campus's content is the one reviewed, and the parecer keeps answering it.
+      // those of the submission. It is written after the content check, beside the campus's content,
+      // which stays as reviewed: the version stays, and the parecer keeps answering it.
       await ctx.db.patch(content._id, {
-        state: clean({ ...content.state, rulesetVersion: compatibility.snapshot.rulesetVersion }),
-        catalogueRevision: compatibility.snapshot.revision,
-        institutionalSnapshot: clean(
-          compatibility.snapshot.events,
-        ) as Doc<'calendarContents'>['institutionalSnapshot'],
+        publication: {
+          events: clean(
+            compatibility.snapshot.events,
+          ) as Doc<'calendarSubmissions'>['institutionalSnapshot'],
+          catalogueRevision: compatibility.snapshot.revision,
+          rulesetVersion: compatibility.snapshot.rulesetVersion,
+        },
       });
       // Read now: the calendars in force may have changed since the submission.
       const replaced = await publicationTargets(ctx, row, request.replaces ?? []);

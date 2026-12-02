@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import { api } from '../../convex/_generated/api.js';
 import type { Doc } from '../../convex/_generated/dataModel';
-import { contentHash } from '../../convex/calendars/lifecycle.ts';
 import { calendarRecordDates, calendarSaveDates } from '../../web/shared/convex/calendar-dates.ts';
 import {
   countingOf,
@@ -12,7 +11,6 @@ import {
   withNewOffer,
   type ScopeState,
 } from '../helpers/event-scope.ts';
-import { rulesetVersion } from '../../src/domain/policies/registry.ts';
 import { createNativeFixture } from '../helpers/native-database.ts';
 import type { StoredCase } from '../helpers/stored-fixtures.ts';
 
@@ -45,24 +43,14 @@ async function stored(item: StoredCase) {
       },
     })
     .then(calendarRecordDates);
-  const frozen = item.content as unknown as Pick<
-    Doc<'calendarContents'>,
-    'state' | 'institutionalSnapshot'
-  >;
+  const frozen = item.content as unknown as Pick<Doc<'calendarContents'>, 'state'>;
   const content = await fixture.client.run(async (ctx) => {
     const row = (await ctx.db
       .query('calendarContents')
       .withIndex('by_calendarId', (q) => q.eq('calendarId', created.id))
       .unique())!;
-    // Stored under the current rules: a tightening version (`tightens`) would otherwise ask to
-    // incorporate the base first, which these checks do not cover.
-    await ctx.db.patch(row._id, {
-      state: {
-        ...frozen.state,
-        rulesetVersion: rulesetVersion({ ...frozen.state, year: item.year } as never),
-      } as never,
-      institutionalSnapshot: frozen.institutionalSnapshot,
-    });
+    const { rulesetVersion: _stamp, ...state } = frozen.state;
+    await ctx.db.patch(row._id, { state });
     return (await ctx.db.get(row._id))!;
   });
   const load = () =>
@@ -74,21 +62,19 @@ async function stored(item: StoredCase) {
         id: record.id,
         body: {
           version,
-          catalogueRevision: record.catalogueRevision,
           state: JSON.parse(JSON.stringify(state)) as typeof state,
         },
       })
       .then(calendarSaveDates);
-  const storedHash = () =>
-    fixture.client.run(async (ctx) => contentHash((await ctx.db.get(content._id))!));
-  return { fixture, actor, record, load, save, storedHash, id: created.id };
+  const storedContent = () => fixture.client.run((ctx) => ctx.db.get(content._id));
+  return { fixture, actor, record, load, save, storedContent, id: created.id };
 }
 
 test('adding an offer does not extend any list of offers and keeps the count', async () => {
   const { record, load, save } = await stored(offerAdditionCase());
   const originalOffers = record.state.offers.map((offer) => offer.id);
   const state = record.state as unknown as ScopeState;
-  expect(countingOf(state, record.institutionalSnapshot, originalOffers)).toEqual(
+  expect(countingOf(state, record.institutionalEvents, originalOffers)).toEqual(
     offerAdditionCounting(),
   );
   const saved = await save(withNewOffer(state) as unknown as typeof record.state);
@@ -100,7 +86,7 @@ test('adding an offer does not extend any list of offers and keeps the count', a
       event.offers,
     );
   expect(
-    countingOf(loaded.state as unknown as ScopeState, loaded.institutionalSnapshot, originalOffers),
+    countingOf(loaded.state as unknown as ScopeState, loaded.institutionalEvents, originalOffers),
   ).toEqual(offerAdditionCounting());
 });
 
@@ -139,14 +125,14 @@ test('saving a calendar with vacations and Saturdays, unchanged, writes nothing'
       activity: { activityId: 'teacher-vacation' },
     },
   );
-  const { record, save, load, storedHash } = await stored(item);
+  const { record, save, load, storedContent } = await stored(item);
   for (const id of ['saturday-1', 'teacher-vacation-january', 'teacher-vacation-july'])
     expect(record.state.events.find((event) => event.id === id)?.offers).toEqual(allOffers);
-  const hash = await storedHash();
+  const before = await storedContent();
   const saved = await save(record.state);
   expect(saved.unchanged).toBe(true);
   expect(saved.version).toBe(record.version);
-  expect(await storedHash()).toBe(hash);
+  expect(await storedContent()).toEqual(before);
   expect((await load()).state).toEqual(record.state);
 });
 
@@ -155,7 +141,7 @@ test('a Saturday of one offer is saved as it lists and counts only for that offe
   const offers = record.state.offers.map((offer) => offer.id);
   const before = countingOf(
     record.state as unknown as ScopeState,
-    record.institutionalSnapshot,
+    record.institutionalEvents,
     offers,
   );
   const saturday = (date: string, id: string) => ({
@@ -182,7 +168,7 @@ test('a Saturday of one offer is saved as it lists and counts only for that offe
   ]);
   const after = countingOf(
     loaded.state as unknown as ScopeState,
-    loaded.institutionalSnapshot,
+    loaded.institutionalEvents,
     offers,
   );
   expect(after.integrado).not.toEqual(before.integrado);

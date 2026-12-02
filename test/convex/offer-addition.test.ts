@@ -60,7 +60,7 @@ test('Convex includes a complete new offer atomically and preserves the earlier 
   const saved = await actor
     .mutation(api.calendars.saveCalendar, {
       id: record.id,
-      body: { version: record.version, catalogueRevision: record.catalogueRevision, state },
+      body: { version: record.version, state },
     })
     .then(calendarSaveDates);
   const loaded = await actor
@@ -103,7 +103,6 @@ test('Convex includes a complete new offer atomically and preserves the earlier 
           id: record.id,
           body: {
             version: loaded.version,
-            catalogueRevision: loaded.catalogueRevision,
             state: changed,
           },
         })

@@ -70,6 +70,7 @@ test('a stored difference is told in the terminal, and its values stay with the 
   const directory = backup({
     calendars: [draft],
     campuses: [campus],
+    // As stored before the migration that left the base and the stamp out of contents.
     calendarContents: [
       row({
         calendarId: 'c',
@@ -125,16 +126,8 @@ test('a calendar under review is reassessed against the base its current submiss
     campuses: [campus],
     catalogueRevisions: [row({ year: 2027, revision: 2 })],
     institutionalEvents: [row({ ...holiday, code: holiday.id, year: 2027 })],
-    // The content's own copy predates the holiday; only the submission's copy counts.
-    calendarContents: [
-      row({
-        calendarId: 'c',
-        catalogueRevision: 1,
-        institutionalSnapshot: [],
-        documentSnapshot: [],
-        state: readyContent(),
-      }),
-    ],
+    // As the migration leaves it: only what the campus wrote.
+    calendarContents: [row({ calendarId: 'c', state: readyContent() })],
     calendarSubmissions: submitted,
   });
   const copied = {
@@ -157,4 +150,15 @@ test('a calendar under review is reassessed against the base its current submiss
     report(tables([row({ _id: 's', catalogueRevision: 1, institutionalSnapshot: [] })]))
       .needReassessment,
   ).toEqual(['c']);
+});
+
+test('a calendar under review whose current submission is missing is a failure', () => {
+  const sent = row({ _id: 'c', status: 'em_revisao', year: 2027, campusId: 'x' });
+  expect(
+    report({
+      calendars: [sent],
+      campuses: [campus],
+      calendarContents: [row({ calendarId: 'c', state: readyContent() })],
+    }).failures,
+  ).toEqual([{ calendarId: 'c', error: 'Calendário em análise sem o envio atual.' }]);
 });

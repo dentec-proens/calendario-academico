@@ -52,7 +52,6 @@ export const record: WireCalendarRecord = {
       institutional: true,
     },
   ],
-  documentSnapshot: [],
   institutionalSnapshot: [],
   submission: null,
   lastReturn: null,
@@ -131,7 +130,6 @@ function result(name: string, args?: Record<string, unknown>) {
       return {
         state: record.state,
         institutionalSnapshot: record.institutionalSnapshot,
-        documentSnapshot: [],
         catalogueRevision: record.catalogueRevision,
       };
     case 'calendars:replacementPreview':

@@ -14,7 +14,6 @@ import {
   reviewFields,
   reviewEntry,
   institutionalEventSnapshot,
-  documentMetadata,
 } from './validators';
 
 export const readiness = v.object({
@@ -163,20 +162,22 @@ export const submissionContentDto = v.object({
   state: domainState,
   catalogueRevision: v.number(),
   institutionalSnapshot: v.array(institutionalEventSnapshot),
-  documentSnapshot: v.array(documentMetadata),
   offerKinds: v.array(modality),
 });
 export const reviewDto = v.object({
   ...reviewFields,
   updatedAt: v.string(),
-  documentSnapshot: v.array(documentMetadata),
   officialApproval: v.literal(false),
 });
 export const calendarDto = v.object({
   ...summary.fields,
   state: domainState,
+  /**
+   * The effective base again, as in `institutionalEvents` and `currentCatalogueRevision`, for tabs
+   * opened before the release that froze the base only on publication: they map over it. The client
+   * no longer reads them; they leave in a release after the contraction of that migration.
+   */
   catalogueRevision: v.number(),
-  documentSnapshot: v.array(documentMetadata),
   institutionalSnapshot: v.array(institutionalEventSnapshot),
   submission: v.union(v.null(), currentSubmissionDto),
   lastReturn: v.union(v.null(), lastReturnDto),

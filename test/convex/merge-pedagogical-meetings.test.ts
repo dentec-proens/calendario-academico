@@ -47,7 +47,6 @@ test('saving moves old meeting links to the council of the stage', async () => {
       id,
       body: {
         version: opened.version,
-        catalogueRevision: opened.catalogueRevision,
         state: JSON.parse(JSON.stringify(edited)) as typeof edited,
       },
     })

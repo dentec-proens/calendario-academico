@@ -47,7 +47,6 @@ export function currentStamps({ row, record, base, compatibility }: Loaded) {
     calendarVersion: record.version,
     catalogueRevision: base.revision,
     baseIdentity: compatibility.identity,
-    documentSnapshot: compatibility.snapshot.documents,
   };
 }
 
@@ -78,7 +77,8 @@ export async function confirmReassessment(
   const adoptsRules = fresh !== null && fresh !== 'all' && !fresh.length;
   if (stampsCurrent(review, loaded) && !adoptsRules) return review;
   const stamps = currentStamps(loaded);
-  const { _id, _creationTime, reassessment, ...fields } = review;
+  // The documents a parecer kept leave it and its archived revisions (`clearReviewDocuments`).
+  const { _id, _creationTime, reassessment, documentSnapshot: _documents, ...fields } = review;
   const kept =
     review.submissionId === stamps.submissionId
       ? reassessment

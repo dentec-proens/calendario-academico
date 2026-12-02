@@ -38,7 +38,7 @@ async function completeForSubmission(page: Page, backendUrl: string, id: Id<'cal
     body: {
       version: record.version,
       catalogueRevision: record.currentCatalogueRevision,
-      state: submittableState(record.state, record.year, record.institutionalSnapshot),
+      state: submittableState(record.state, record.year, record.institutionalEvents),
     },
   });
   await expect(page.locator('[data-view]:not([data-view="issues"]) .editor-step-note')).toHaveCount(

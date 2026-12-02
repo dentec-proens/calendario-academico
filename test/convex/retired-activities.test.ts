@@ -66,7 +66,6 @@ test('a saved date of a retired activity leaves with the next save', async () =>
       id,
       body: {
         version: opened.version,
-        catalogueRevision: opened.catalogueRevision,
         state: JSON.parse(JSON.stringify(edited)) as typeof edited,
       },
     })

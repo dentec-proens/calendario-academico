@@ -117,9 +117,14 @@ test('submitting records the rules in force in the submission, and the review ca
   // The content still stores the older stamp: the publication compares what the campus wrote.
   await act(account, id, 'conclude');
   await act(account, id, 'publish', { sei: '23411.000001/2027-11' });
-  const published = await account.query(api.calendars.calendar, { id });
+  const published = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
   expect(published.status).toBe('vigente');
-  expect((await storedContent(fixture, id))!.state.rulesetVersion).toBe(current);
+  // The publication freezes the rules beside the content, which stays as the campus wrote it.
+  const stored = (await storedContent(fixture, id))!;
+  expect(stored.publication).toMatchObject({ rulesetVersion: current, catalogueRevision: 1 });
+  expect(stored.publication!.events.map(({ name }) => name)).toEqual(['Feriado']);
+  expect(stored.state.rulesetVersion).toBe(previousRules);
+  expect(published.state.rulesetVersion).toBe(current);
 });
 
 test('the publication refuses content that differs from the submission reviewed', async () => {
@@ -175,53 +180,59 @@ test('rules changed during the review are reassessed in the parecer, without a r
   );
 });
 
-test('a new version starts under the current rules and keeps the stored document list', async () => {
-  const fixture = await draftUnderOldRules();
-  const { account, record, client, current } = fixture;
-  // Comparing a version with the published calendar must not report a removed document.
-  const document = await client.run(async (ctx) => {
-    const id = await ctx.db.insert('documents', {
+const newHoliday = {
+  revision: 1,
+  name: 'Feriado novo',
+  start: civilDate('2027-03-09'),
+  end: civilDate('2027-03-09'),
+  effect: 'exclude' as const,
+  category: 'feriado' as const,
+  evidence: 'Portaria',
+  modalities: ['integrado' as const],
+  active: true,
+};
+
+test('creating a calendar stores only what the campus wrote', async () => {
+  const fixture = await createNativeFixture();
+  const created = await fixture.asClient('admin').mutation(api.calendars.createCalendar, {
+    body: {
+      campusId: fixture.ids.campuses.a!,
       year: 2027,
-      type: 'norma',
-      title: 'Norma anterior',
-      source: 'PROENS',
-      hash: '1'.repeat(64),
-      filename: 'norma.pdf',
-      status: 'arquivado',
-      version: 1,
-      createdAt: Date.now(),
-    });
-    const content = await ctx.db
-      .query('calendarContents')
-      .withIndex('by_calendarId', (q) => q.eq('calendarId', record.id as Id<'calendars'>))
-      .unique();
-    const { _id, _creationTime, ...fields } = (await ctx.db.get(id))!;
-    await ctx.db.patch(content!._id, { documentSnapshot: [{ id: _id, ...fields }] });
-    await ctx.db.patch(record.id as Id<'calendars'>, { status: 'vigente', statusRevision: 9 });
-    return id;
+      label: 'Cursos integrados',
+      offers: [{ kind: 'integrado', organization: 'anual' }],
+    },
   });
+  const stored = (await storedContent(fixture, created.id as Id<'calendars'>))!;
+  expect(Object.keys(stored).sort()).toEqual(['_creationTime', '_id', 'calendarId', 'state']);
+  expect(stored.state).not.toHaveProperty('rulesetVersion');
+});
+
+test('a new version follows the base and the rules in force, not the copy its origin froze', async () => {
+  const fixture = await draftUnderOldRules();
+  const { account, record, current } = fixture;
+  const id = record.id as Id<'calendars'>;
+  await act(account, id, 'submit');
+  await saveReview(account, id);
+  await act(account, id, 'conclude');
+  await act(account, id, 'publish', { sei: '23411.000001/2027-11' });
+  await account.mutation(api.catalogue.saveCatalogue, { body: newHoliday });
+  const published = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
+  expect(published.institutionalEvents.map(({ name }) => name)).toEqual(['Feriado']);
   const copy = await account
-    .mutation(api.calendars.createCalendarVersion, { id: record.id })
+    .mutation(api.calendars.createCalendarVersion, { id })
     .then(calendarRecordDates);
   expect(copy.state.rulesetVersion).toBe(current);
-  expect(copy.documentSnapshot.map((item) => item.id)).toEqual([document]);
+  expect(copy.currentCatalogueRevision).toBe(2);
+  expect(copy.institutionalEvents.map(({ name }) => name)).toEqual(['Feriado', 'Feriado novo']);
+  // A draft stores what the campus wrote and nothing of the base its origin froze.
+  const stored = (await storedContent(fixture, copy.id as Id<'calendars'>))!;
+  expect(Object.keys(stored).sort()).toEqual(['_creationTime', '_id', 'calendarId', 'state']);
+  expect(stored.state).not.toHaveProperty('rulesetVersion');
 });
 
 async function withNewEvent() {
   const context = await draftUnderOldRules();
-  await context.account.mutation(api.catalogue.saveCatalogue, {
-    body: {
-      revision: 1,
-      name: 'Feriado novo',
-      start: civilDate('2027-03-09'),
-      end: civilDate('2027-03-09'),
-      effect: 'exclude',
-      category: 'feriado',
-      evidence: 'Portaria',
-      modalities: ['integrado'],
-      active: true,
-    },
-  });
+  await context.account.mutation(api.catalogue.saveCatalogue, { body: newHoliday });
   return context;
 }
 
@@ -237,9 +248,9 @@ test('a catalogue change makes no version and no copy, even when a person saves'
     body: { version: fresh.version, state: fresh.state },
   });
   expect(saved.version).toBe(fresh.version);
+  // The rules stamp an earlier save left stays; no copy of the base is written.
   const stored = (await storedContent(fixture, id))!;
-  expect(stored.catalogueRevision).toBe(1);
-  expect(stored.institutionalSnapshot.map(({ name }) => name)).not.toContain('Feriado novo');
+  expect(Object.keys(stored).sort()).toEqual(['_creationTime', '_id', 'calendarId', 'state']);
 });
 
 test('a changed base that leaves no pendency is submitted, and only the submission keeps it', async () => {

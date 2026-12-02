@@ -1,4 +1,3 @@
-import { readActivityDates } from '../../src/domain/calendar/civil-dates.ts';
 import { calendarName } from '../../src/domain/calendar/label';
 import { matchesSearch } from '../../src/shared/search-text';
 import { frozenBase, inspectBase } from './base';
@@ -9,7 +8,6 @@ import type { Doc, Id } from '../_generated/dataModel';
 import type { Member } from '../access/contracts';
 import { catalogue } from '../catalogue/model';
 import type * as contracts from '../contracts';
-import { documentDto } from '../documents/model';
 import { assertCampus, ownsCampus } from '../lib/authorization';
 import type { Context } from '../lib/shared';
 import { fail, iso, clean } from '../lib/shared';
@@ -35,28 +33,22 @@ async function loadRecord(ctx: Context, row: Doc<'calendars'>, own: boolean) {
       own ? reviewRow(ctx, id) : null,
     ]);
   if (!campus) fail('Campus não encontrado.', 404);
-  const stored = {
-    ...(await summary(ctx, row, campus, own)),
-    state: domainState(row, campus, content.state),
-    catalogueRevision: content.catalogueRevision,
-    documentSnapshot: content.documentSnapshot.map(documentDto),
-    institutionalSnapshot: content.institutionalSnapshot.map(readActivityDates),
-  };
+  const state = domainState(row, campus, content.state);
   // Until publication the calendar follows the base in force; a later change never alters one
   // published, which reads the copy frozen then.
-  const compatibility = isPublished(status)
-    ? frozenBase(stored.state, content)
-    : inspectBase(stored.state, content, base);
-  // The rules stamp a calendar shows is the one it is assessed under. Before publication the stored
-  // one is whatever an earlier save left, and nothing reads it.
+  const compatibility = isPublished(status) ? frozenBase(state, content) : inspectBase(state, base);
+  // The rules stamp a calendar shows is the one it is assessed under: a content stores none.
   const record = {
-    ...stored,
-    state: { ...stored.state, rulesetVersion: compatibility.snapshot.rulesetVersion },
+    ...(await summary(ctx, row, campus, own)),
+    state: { ...state, rulesetVersion: compatibility.snapshot.rulesetVersion },
+    // The effective base again, only for tabs opened before the base was frozen only on
+    // publication (`contracts.calendarDto`); it leaves in a release after the contraction.
+    catalogueRevision: compatibility.snapshot.revision,
+    institutionalSnapshot: compatibility.snapshot.events,
   };
-  const assessed = { ...record, institutionalSnapshot: compatibility.snapshot.events };
   const readiness = {
     ...(own
-      ? releaseReadiness(assessed, {
+      ? releaseReadiness(record, {
           base: {
             identity: compatibility.identity,
             rulesetVersion: compatibility.snapshot.rulesetVersion,
@@ -64,7 +56,7 @@ async function loadRecord(ctx: Context, row: Doc<'calendars'>, own: boolean) {
           reviews: review ? [reviewDto(review)] : [],
           submissionId: row.currentSubmissionId ?? null,
         })
-      : contentReadiness(assessed)),
+      : contentReadiness(record)),
     officialApproval: officialApproval(status),
   } as Infer<typeof contracts.readiness>;
   return { row, status, content, record, base, review, readiness, compatibility };

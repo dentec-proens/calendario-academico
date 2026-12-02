@@ -308,7 +308,6 @@ function query(
         // The second round confirmed the week the first one left open.
         state: { ...state, weekConfirmed: args.submissionId === 'synthetic-round-2' },
         institutionalSnapshot: [],
-        documentSnapshot: [],
         catalogueRevision: 1,
       };
     }
@@ -449,7 +448,6 @@ export const convex = {
       conclusion: body.conclusion,
       applicableNorm: body.applicableNorm ?? '',
       source: 'SEI 4422750',
-      documentSnapshot: [],
       officialApproval: false,
       reviewer: { id: user.id, name: user.name },
       updatedAt: '2026-10-23T15:00:00Z',
@@ -607,7 +605,6 @@ window.reviewUiTest = {
       conclusion: 'Conclusão anterior: todos os critérios atendidos.',
       applicableNorm: 'Norma anterior',
       source: 'SEI 4422750',
-      documentSnapshot: [],
       officialApproval: false,
       reviewer: { id: user.id, name: user.name },
       updatedAt: '2026-10-23T15:00:00Z',
@@ -641,7 +638,6 @@ window.reviewUiTest = {
       conclusion: 'Conclusão anterior do parecerista.',
       applicableNorm: 'Norma anterior',
       source: 'SEI 4422750',
-      documentSnapshot: [],
       officialApproval: false,
       reviewer: { id: user.id, name: user.name },
       updatedAt: '2026-10-23T15:00:00Z',

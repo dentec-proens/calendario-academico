@@ -2,12 +2,21 @@ import type { FunctionReturnType } from 'convex/server';
 import type { api } from '../../../convex/_generated/api.js';
 import { readCalendarDates, readActivityDates } from '#src/domain/calendar/civil-dates.ts';
 
+/**
+ * The calendar as the editor reads it. `institutionalSnapshot` and `catalogueRevision` repeat the
+ * effective base only for tabs opened before it was frozen only on publication; this client reads
+ * `institutionalEvents` and `currentCatalogueRevision`.
+ */
 export function calendarRecordDates(record: FunctionReturnType<typeof api.calendars.calendar>) {
+  const {
+    institutionalSnapshot: _legacyEvents,
+    catalogueRevision: _legacyRevision,
+    ...rest
+  } = record;
   return {
-    ...record,
+    ...rest,
     state: readCalendarDates(record.state),
     institutionalEvents: record.institutionalEvents.map(readActivityDates),
-    institutionalSnapshot: record.institutionalSnapshot.map(readActivityDates),
   };
 }
 

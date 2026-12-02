@@ -60,7 +60,6 @@ async function stored(fixture: PendingLinksFixture) {
         id: record.id,
         body: {
           version,
-          catalogueRevision: record.catalogueRevision,
           // Match the HTTP JSON boundary, which omits undefined optional fields.
           state: JSON.parse(JSON.stringify(state)) as typeof state,
         },

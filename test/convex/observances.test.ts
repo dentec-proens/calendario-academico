@@ -28,7 +28,6 @@ test('server saves Servidor choices in snapshots, rejects other dates and protec
       id: record.id,
       body: {
         version: record.version,
-        catalogueRevision: record.catalogueRevision,
         state: { ...record.state, observanceDates: { 'public-servant-day': '2027-10-29' } },
       },
     })
@@ -45,7 +44,6 @@ test('server saves Servidor choices in snapshots, rejects other dates and protec
           id: record.id,
           body: {
             version: saved.version,
-            catalogueRevision: record.catalogueRevision,
             state: { ...saved.state, observanceDates: { 'public-servant-day': date } },
           },
         })
@@ -55,7 +53,7 @@ test('server saves Servidor choices in snapshots, rejects other dates and protec
     actor.mutation(api.catalogue.saveCatalogue, {
       body: {
         id: publicServantDayId.slice(5),
-        revision: record.catalogueRevision,
+        revision: record.currentCatalogueRevision,
         name: 'Dia do Servidor Público',
         start: '2027-10-30',
         end: '2027-10-30',

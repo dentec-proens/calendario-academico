@@ -1,6 +1,10 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { rehearseCalendar, type RehearsalCalendar } from '../src/domain/calendar/rehearsal.ts';
+import {
+  rehearseCalendar,
+  type RehearsalCalendar,
+  type RehearsalSubmission,
+} from '../src/domain/calendar/rehearsal.ts';
 import type { CatalogueEvent } from '../src/domain/institution/catalogue.ts';
 import { readSnapshot, type SnapshotRow } from './administration/snapshot.ts';
 
@@ -32,16 +36,14 @@ export function rehearseBackup(zip: string): RehearsalReport {
   const { tables } = readSnapshot(zip);
   const rows = <T>(name: string) => (tables[name] ?? []) as Row<T>[];
   const campuses = new Map(rows<{ name: string }>('campuses').map((row) => [row._id, row.name]));
+  // Only what the campus wrote: before or after the migration that left the base out of contents.
   const contents = new Map(
-    rows<{ calendarId: string } & Omit<RehearsalCalendar, 'status' | 'year' | 'campus'>>(
-      'calendarContents',
-    ).map((row) => [row.calendarId, row]),
+    rows<{ calendarId: string } & Pick<RehearsalCalendar, 'state'>>('calendarContents').map(
+      (row) => [row.calendarId, row],
+    ),
   );
   const submissions = new Map(
-    rows<NonNullable<RehearsalCalendar['submitted']>>('calendarSubmissions').map((row) => [
-      row._id,
-      row,
-    ]),
+    rows<RehearsalSubmission>('calendarSubmissions').map((row) => [row._id, row]),
   );
   const revisions = new Map(
     rows<{ year: number; revision: number }>('catalogueRevisions').map((row) => [
@@ -90,7 +92,7 @@ export function rehearseBackup(zip: string): RehearsalReport {
       : undefined;
     const result = rehearseCalendar(
       {
-        ...content!,
+        state: content!.state,
         status: row.status,
         year: row.year,
         campus: campus!,

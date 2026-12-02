@@ -217,7 +217,28 @@ documentos saem também da evidência dos envios e pareceres (revogação declar
 havia). Sem manutenção: cada lote é transacional, a publicação nova já grava `publication` e a
 migração não reescreve o que já tem; o salvamento de um rascunho migrado não traz o carimbo de volta.
 
-**Release A (alargar e migrar).**
+**Release A (alargar e migrar), feita no código.** Falta o ensaio sobre o backup restaurado num
+backend local, antes da publicação. Desvios e detalhes da execução:
+
+- `documentSnapshot` saiu de `reviewFields` e `submissionFields` (validadores compartilhados com os
+  contratos) e ficou opcional só no schema de cada tabela, como `legacyDocumentSnapshot`. Sem uso
+  depois disso, `documentMetadata` e `documentDto` (`convex/documents/model.ts`) já saíram nesta
+  release, e não na B.
+- `inspectBase` calcula só a identidade e o snapshot da base viva (`baseIdentity`, agora exportada
+  do domínio): nenhum chamador lia o resto de `inspectCalendar`.
+- `frozenBase` recusa com 500 um publicado sem `publication` e sem a cópia antiga.
+- O DTO do calendário repete a base efetiva em `institutionalSnapshot` e `catalogueRevision`;
+  `calendarRecordDates` os descarta no cliente novo.
+- O ensaio trata calendário em análise sem envio atual como falha ("Calendário em análise sem o
+  envio atual."), e não como sem efeito: o backend recusaria concluir e publicar, qualquer que fosse
+  a release. Em produção não há nenhum.
+- A migração do conteúdo trata como não publicado um conteúdo cujo calendário não existe: só limpa.
+- `reviewHistory` passou a tirar também `processNumber`, como `reviewDto` e `reviewRevision` já
+  faziam; antes, uma versão de parecer com o campo recusaria a resposta até `clearReviewProcess`
+  terminar.
+- `contentHash` mantém o valor: só o tipo mudou, e um envio novo, sem documentos, não tem a chave.
+- Não houve `dryRun` contra backend local; a migração roda nos testes pelo componente real
+  (`migrations.start` no convex-test), sobre conteúdos, envios, pareceres e versões no formato antigo.
 
 - Schema: `institutionalSnapshot`, `catalogueRevision` e `documentSnapshot` do conteúdo ficam
   opcionais; entra `publication` opcional. `documentSnapshot` de envios, pareceres e versões de parecer
@@ -260,7 +281,8 @@ migração não reescreve o que já tem; o salvamento de um rascunho migrado nã
 - `recordCurrentBase`.
 - O 409 de identidade no envio.
 - O prefixo `base-v2` e o fallback por `catalogueRevision` nos carimbos (fase 3, feito).
-- `documentSnapshot` (fora da identidade e do domínio na fase 3; do schema e dos carimbos na fase 4).
+- `documentSnapshot` (fora da identidade e do domínio na fase 3; dos carimbos, envios e DTOs na
+  release A da fase 4; do schema na release B).
 - A comparação por `contentHash`.
 - A parte de eventos de `BaseChangesNotice`.
 - A escolha de `institutionalSnapshot` por situação, no servidor e no editor.
@@ -285,7 +307,7 @@ migração não reescreve o que já tem; o salvamento de um rascunho migrado nã
   - Um evento mudado em revisão desatualiza o parecer. O parecerista reavalia, e a conclusão e a
     publicação passam sem devolução.
   - Um evento que cria pendência faz a conclusão ser recusada, pedindo devolução.
-  - A publicação grava `calendarPublications`, e uma mudança posterior no catálogo não altera o
+  - A publicação grava `publication` no conteúdo, e uma mudança posterior no catálogo não altera o
     vigente.
   - O envio não é recusado por uma base que não cria pendência.
   - O parecer salvo durante uma mudança de base não se perde.

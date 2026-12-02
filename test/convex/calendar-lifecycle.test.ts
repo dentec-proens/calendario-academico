@@ -10,6 +10,7 @@ import {
   actAsIs,
   calendarStatus,
   confirmReview,
+  freezeBase,
   readyContent,
   saveReview,
 } from '../helpers/lifecycle.ts';
@@ -109,9 +110,9 @@ test('a new calendar is a draft; submitting copies the content and locks every w
     submittedFrom: 'rascunho',
     contentVersion: created.record.version,
     state: content!.state,
-    institutionalSnapshot: content!.institutionalSnapshot,
-    documentSnapshot: content!.documentSnapshot,
-    catalogueRevision: content!.catalogueRevision,
+    // The base in force, kept as a record of what was sent.
+    institutionalSnapshot: created.record.institutionalEvents,
+    catalogueRevision: created.record.currentCatalogueRevision,
     offerKinds: ['integrado'],
     campusName: 'A',
     decisions: [],
@@ -441,7 +442,7 @@ test('publication checks the SEI, the review and the content, and archives what 
   expect(next.state.events).toEqual(
     mergePedagogicalMeetings(published.record.state.events) ?? published.record.state.events,
   );
-  expect(next.institutionalSnapshot).toEqual(published.record.institutionalSnapshot);
+  expect(next.institutionalEvents).toEqual(published.record.institutionalEvents);
   await expect(
     f.campus.mutation(api.calendars.createCalendarVersion, { id: next.id }),
   ).rejects.toThrow(/Somente um calendário vigente/);
@@ -602,9 +603,10 @@ test('submission and publication require a label distinct in the campus and year
   await saveReview(f.reviewer, id);
   await act(f.reviewer, id, 'conclude');
   // A label stored before the rule, repeated or missing, is checked again on publication.
-  await f.client.run((ctx) =>
-    ctx.db.patch(other, { status: 'vigente', label: 'INTEGRADO NOTURNO' }),
-  );
+  await f.client.run(async (ctx) => {
+    await ctx.db.patch(other, { status: 'vigente', label: 'INTEGRADO NOTURNO' });
+    await freezeBase(ctx, other);
+  });
   await expect(act(f.admin, id, 'publish', { sei })).rejects.toThrow(
     `Já há ${name('INTEGRADO NOTURNO')} neste campus e ano.`,
   );
@@ -630,6 +632,7 @@ test('reinstating is refused while a successor or a version is in force, or the 
     await ctx.db.patch(first, { status: 'arquivado', statusRevision: 2, supersededBy: second });
     await ctx.db.patch(second, { status: 'arquivado', statusRevision: 2, supersededBy: third });
     await ctx.db.patch(third, { status: 'vigente', statusRevision: 1 });
+    for (const id of [first, second, third]) await freezeBase(ctx, id);
   });
   // Down the chain of successors, not only the direct one.
   await expect(act(f.admin, first, 'reinstate')).rejects.toThrow(
@@ -646,6 +649,7 @@ test('reinstating is refused while a successor or a version is in force, or the 
   await f.client.run(async (ctx) => {
     await ctx.db.patch(origin, { status: 'arquivado', statusRevision: 2 });
     await ctx.db.patch(version, { status: 'vigente', statusRevision: 1, derivedFrom: origin });
+    for (const id of [origin, version]) await freezeBase(ctx, id);
   });
   await expect(act(f.admin, origin, 'reinstate')).rejects.toThrow(
     `${name('Nova versão')} está vigente no lugar deste calendário.`,
@@ -653,7 +657,10 @@ test('reinstating is refused while a successor or a version is in force, or the 
 
   // An archived calendar left the current names, so another may have taken its label.
   const archived = await f.create(['integrado'], { label: 'Cursos técnicos' });
-  await f.client.run((ctx) => ctx.db.patch(archived, { status: 'arquivado', statusRevision: 2 }));
+  await f.client.run(async (ctx) => {
+    await ctx.db.patch(archived, { status: 'arquivado', statusRevision: 2 });
+    await freezeBase(ctx, archived);
+  });
   await f.create(['integrado'], { label: 'Cursos tecnicos' });
   await expect(act(f.admin, archived, 'reinstate')).rejects.toThrow(
     `Já há ${name('Cursos tecnicos')} neste campus e ano. Escolha outro complemento do nome.`,
@@ -817,6 +824,7 @@ test('publication replaces the calendars in force that the administration chose,
     for (const id of [integrated, subsequent, kept, foreign])
       await ctx.db.patch(id, { status: 'vigente', statusRevision: 1 });
     await ctx.db.patch(archived, { status: 'arquivado', statusRevision: 2 });
+    for (const id of [integrated, subsequent, kept, foreign, archived]) await freezeBase(ctx, id);
   });
   const combined = await f.create(['integrado', 'subsequente'], {
     ready: true,
@@ -893,7 +901,26 @@ test('the review starts only by saving, and changed events are reassessed and fr
   await act(f.admin, id, 'publish', { sei });
   const published = (await calendarStatus(f.campus, id)).record;
   expect(published.status).toBe('vigente');
-  expect(published.institutionalSnapshot.map((event) => event.name)).toContain('Feriado');
+  expect(published.institutionalEvents.map((event) => event.name)).toContain('Feriado');
+  // A later change of the catalogue never reaches the calendar in force.
+  await f.admin.mutation(api.catalogue.saveCatalogue, {
+    body: {
+      revision: 2,
+      name: 'Recesso posterior',
+      active: true,
+      start: '2027-05-03',
+      end: '2027-05-03',
+      effect: 'exclude',
+      category: 'recesso',
+      evidence: 'Portaria',
+      modalities: ['integrado'],
+    },
+  });
+  const later = (await calendarStatus(f.campus, id)).record;
+  expect(later.institutionalEvents).toEqual(published.institutionalEvents);
+  expect(later.currentCatalogueRevision).toBe(published.currentCatalogueRevision);
+  expect(later.state.rulesetVersion).toBe(published.state.rulesetVersion);
+  expect(later.readiness.humanReview?.current).toBe(true);
 });
 
 test('restoring always returns a draft, even for a row deleted outside the lifecycle', async () => {

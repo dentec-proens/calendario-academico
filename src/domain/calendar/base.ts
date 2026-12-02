@@ -76,7 +76,7 @@ function hasChanges(diff: { added: unknown[]; removed: unknown[]; changed: unkno
  * existing reviews in the formats `base-v1:` and `base-v2:<rules>:` keep matching whenever the
  * document list they hashed was empty; comparisons use only the hash after the prefix.
  */
-function identity(events: InstitutionalEventSnapshot[], scope: BaseScope) {
+export function baseIdentity(events: InstitutionalEventSnapshot[], scope: BaseScope) {
   return (
     'base-v3:' +
     bytesToHex(
@@ -123,7 +123,7 @@ export function inspect<E extends InstitutionalEventSnapshot>(
   const kind = hasChanges(events) ? 'events' : rules.changed ? 'rules' : unchanged;
   return {
     kind,
-    identity: identity(current.events, scope),
+    identity: baseIdentity(current.events, scope),
     rules,
     events,
   };

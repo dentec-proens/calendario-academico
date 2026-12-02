@@ -203,7 +203,6 @@ export const reviewFields = {
   catalogueRevision: v.number(),
   revision: v.number(),
   source: v.string(),
-  documentSnapshot: v.array(documentSnapshot),
   entries: v.array(reviewEntry),
   conclusion: v.string(),
   applicableNorm: v.string(),
@@ -233,12 +232,34 @@ export const submissionDecision = v.object({
   /** Returns only, and absent from the older ones: the campus cannot read the parecer itself. */
   returnedCriteria: v.optional(v.array(returnedCriterion)),
 });
+/**
+ * The base a publication froze: the applicable events, the catalogue revision they came from and
+ * the rules the calendar was approved under. Written only by the publication and never removed.
+ */
+export const contentPublication = v.object({
+  events: v.array(institutionalEventSnapshot),
+  catalogueRevision: v.number(),
+  rulesetVersion: v.string(),
+});
+/**
+ * A legacy list of reference documents, copied into contents, submissions and pareceres. Nothing
+ * reads it anymore.
+ */
+export const legacyDocumentSnapshot = v.optional(v.array(documentSnapshot));
 export const contentFields = {
   calendarId: v.id('calendars'),
+  /**
+   * What the campus wrote. `rulesetVersion` is a legacy stamp only `migrateContentPublication`
+   * removes; it stays accepted here because the submission shares this validator.
+   */
   state: contentState,
-  catalogueRevision: v.number(),
-  institutionalSnapshot: v.array(institutionalEventSnapshot),
-  documentSnapshot: v.array(documentSnapshot),
+  /** Present exactly when the calendar was published. */
+  publication: v.optional(contentPublication),
+  // Contraction pending: the copy of the base each content used to keep. `migrateContentPublication`
+  // moves it into `publication` when published and removes it from every content.
+  catalogueRevision: v.optional(v.number()),
+  institutionalSnapshot: v.optional(v.array(institutionalEventSnapshot)),
+  documentSnapshot: legacyDocumentSnapshot,
 };
 export const submissionFields = {
   calendarId: v.id('calendars'),
@@ -253,7 +274,6 @@ export const submissionFields = {
   state: contentState,
   catalogueRevision: v.number(),
   institutionalSnapshot: v.array(institutionalEventSnapshot),
-  documentSnapshot: v.array(documentSnapshot),
   offerKinds: v.array(modality),
   campusName: v.string(),
   /** Append only: the current outcome is the last decision. */
@@ -275,10 +295,3 @@ export type DomainState = ReturnType<typeof readCalendarDates<Infer<typeof domai
 export type ReviewFields = {
   [K in keyof typeof reviewFields]: Infer<(typeof reviewFields)[K]>;
 };
-
-export const documentMetadata = v.object({
-  ...documentSnapshot.omit('createdBy', 'publishedBy').fields,
-  createdAt: v.string(),
-  publishedAt: v.optional(v.string()),
-  archivedAt: v.optional(v.string()),
-});

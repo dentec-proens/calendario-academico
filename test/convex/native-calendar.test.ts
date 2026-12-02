@@ -126,7 +126,7 @@ test('the round-trip preserves independent organization, intake and dates of oth
   const saved = await actor
     .mutation(api.calendars.saveCalendar, {
       id: record.id,
-      body: { version: record.version, catalogueRevision: record.catalogueRevision, state },
+      body: { version: record.version, state },
     })
     .then(calendarSaveDates);
   const loaded = await actor
@@ -148,7 +148,6 @@ test('a save cannot silently adopt another ruleset or change history', async () 
           id: record.id,
           body: {
             version: record.version,
-            catalogueRevision: record.catalogueRevision,
             state: { ...record.state, rulesetVersion },
           },
         })
@@ -192,7 +191,6 @@ test('direct backend writes retain temporal and offer-scope validation', async (
           id: record.id,
           body: {
             version: record.version,
-            catalogueRevision: record.catalogueRevision,
             state: { ...record.state, events: [forged] },
           },
         })
@@ -243,7 +241,6 @@ test('a direct inclusion must fit every explicitly covered offer period', async 
           id: record.id,
           body: {
             version: record.version,
-            catalogueRevision: record.catalogueRevision,
             state: { ...state, events: [{ ...event, offers }] },
           },
         })
@@ -254,7 +251,6 @@ test('a direct inclusion must fit every explicitly covered offer period', async 
       id: record.id,
       body: {
         version: record.version,
-        catalogueRevision: record.catalogueRevision,
         state: {
           ...state,
           events: [{ ...event, offers: ['integrado'] }],
@@ -272,10 +268,9 @@ test('a legacy review without submission cannot certify current rules or export 
   const prior = {
     calendarId: record.id,
     calendarVersion: record.version,
-    catalogueRevision: record.catalogueRevision,
+    catalogueRevision: record.currentCatalogueRevision,
     revision: 1,
     source: 'SEI 4422750',
-    documentSnapshot: [],
     // Assessed under earlier rules: a criterion of the current ones is missing.
     entries: reviewCriteriaFor(2027)
       .slice(1)
@@ -304,7 +299,7 @@ test('a legacy review without submission cannot certify current rules or export 
     schemaVersion: 7 as const,
     revision: 1,
     calendarVersion: record.version,
-    catalogueRevision: record.catalogueRevision,
+    catalogueRevision: record.currentCatalogueRevision,
     baseIdentity: support.baseIdentity,
     submissionId: support.submission!.id,
     acknowledgeStale: true,
@@ -435,7 +430,7 @@ test.each(['annual', 'semester', 'trimester', 'three'] as const)(
     const saved = await actor
       .mutation(api.calendars.saveCalendar, {
         id: created.id,
-        body: { version: created.version, catalogueRevision: created.catalogueRevision, state },
+        body: { version: created.version, state },
       })
       .then(calendarSaveDates);
     const loaded = await actor
@@ -476,7 +471,6 @@ test('backend rejects a newly moved stage in the wrong semester but preserves un
       id: record.id,
       body: {
         version: record.version,
-        catalogueRevision: record.catalogueRevision,
         state: {
           ...reference,
           campus: record.state.campus,
@@ -497,7 +491,7 @@ test('backend rejects a newly moved stage in the wrong semester but preserves un
     actor
       .mutation(api.calendars.saveCalendar, {
         id: record.id,
-        body: { version: saved.version, catalogueRevision: record.catalogueRevision, state: bad },
+        body: { version: saved.version, state: bad },
       })
       .then(calendarSaveDates),
   ).rejects.toThrow('2º semestre');
@@ -525,7 +519,6 @@ test('backend rejects a newly moved stage in the wrong semester but preserves un
       id: record.id,
       body: {
         version: migrated.version,
-        catalogueRevision: migrated.catalogueRevision,
         state: { ...migrated.state, events: [...migrated.state.events, unrelated] },
       },
     })
@@ -601,7 +594,6 @@ test('removing the observance choice restores the institutional date', async () 
       id: record.id,
       body: {
         version: record.version,
-        catalogueRevision: record.catalogueRevision,
         state: { ...record.state, observanceDates: { 'teacher-day': civilDate('2027-10-16') } },
       },
     })
@@ -612,7 +604,6 @@ test('removing the observance choice restores the institutional date', async () 
       id: record.id,
       body: {
         version: saved.version,
-        catalogueRevision: record.catalogueRevision,
         state: { ...saved.state, observanceDates: undefined },
       },
     })
@@ -647,7 +638,6 @@ test('saving an impossible civil date returns the public validation error and le
       id: record.id,
       body: {
         version: record.version,
-        catalogueRevision: record.catalogueRevision,
         state: proposed,
       },
     }),
@@ -663,7 +653,6 @@ test('a teacher vacation saves as a linked date of the whole campus, with its ge
     id: record.id,
     body: {
       version: record.version,
-      catalogueRevision: record.catalogueRevision,
       state: {
         ...record.state,
         events: [
@@ -695,7 +684,6 @@ test('the save refuses a vacation that would count, and a vacation as a date of 
       id: record.id,
       body: {
         version: record.version,
-        catalogueRevision: record.catalogueRevision,
         state: {
           ...record.state,
           events: [

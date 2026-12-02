@@ -28,9 +28,6 @@ const refusedBackup = backup({
       _creationTime: 1,
       calendarId: 'c',
       state: { schemaVersion: 7, periods: 'inválido' },
-      catalogueRevision: 1,
-      institutionalSnapshot: [],
-      documentSnapshot: [],
     },
   ],
 });
