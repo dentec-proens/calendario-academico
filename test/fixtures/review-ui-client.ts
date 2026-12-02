@@ -143,6 +143,17 @@ const calendars: Bootstrap['calendars'] = [
   },
 ];
 
+/** The submission under review becomes the second round, which answers the returned first. */
+function openSecondRound() {
+  snapshot.submission = {
+    ...snapshot.submission!,
+    id: 'synthetic-round-2' as Id<'calendarSubmissions'>,
+    sequence: 2,
+    submittedFrom: 'devolvido',
+    previousSubmissionId: 'synthetic-round-1' as Id<'calendarSubmissions'>,
+  };
+}
+
 /** Filled by `publishResubmission`: a second round that answers the returned first one. */
 let submissions: ReturnType<typeof returnedRound> | null = null;
 function returnedRound(returnedCriteria?: { criterionId: string; title: string; note?: string }[]) {
@@ -485,8 +496,10 @@ window.reviewUiTest = {
     snapshot.stale = !!snapshot.review;
     publish();
   },
+  /** The opened submission becomes the second round, sent in answer to the returned first. */
   publishResubmission() {
     submissions = returnedRound();
+    openSecondRound();
     publish();
   },
   /** The opened submission becomes the second round, sent in answer to a return with criteria. */
@@ -495,12 +508,41 @@ window.reviewUiTest = {
       { criterionId: 'VI', title: 'Aproveitamento e certificação', note: 'Falta o prazo.' },
       { criterionId: 'minutes', title: 'Atas do CGPC e do Codic' },
     ]);
+    openSecondRound();
+    publish();
+  },
+  /** The opened submission is the third, after the campus withdrew the first two. */
+  publishAfterWithdrawals() {
+    const withdrawnRound = (sequence: number) => ({
+      id: `synthetic-round-${sequence}`,
+      sequence,
+      submittedAt: '2026-10-22T15:00:00Z',
+      submittedBy: 'Campus de teste',
+      decisions: [
+        { action: 'withdrawn', at: '2026-10-22T16:00:00Z', by: { id: user.id, name: user.name } },
+      ],
+    });
+    submissions = {
+      page: [
+        {
+          id: 'synthetic-round-3',
+          sequence: 3,
+          submittedAt: '2026-10-23T15:00:00Z',
+          submittedBy: 'Campus de teste',
+          decisions: [],
+        },
+        withdrawnRound(2),
+        withdrawnRound(1),
+      ],
+      isDone: true,
+      continueCursor: '',
+      defaultBases: [],
+      related: [],
+    } as unknown as typeof submissions;
     snapshot.submission = {
       ...snapshot.submission!,
-      id: 'synthetic-round-2' as Id<'calendarSubmissions'>,
-      sequence: 2,
-      submittedFrom: 'devolvido',
-      previousSubmissionId: 'synthetic-round-1' as Id<'calendarSubmissions'>,
+      id: 'synthetic-round-3' as Id<'calendarSubmissions'>,
+      sequence: 3,
     };
     publish();
   },
@@ -712,6 +754,7 @@ declare global {
       publishCalendarChange: () => void;
       publishAssessedReview: () => void;
       publishAnsweredReturn: () => void;
+      publishAfterWithdrawals: () => void;
       publishStatus: (status: Support['status']) => void;
       publishReview: (processNumber: string) => void;
       publishLegacy2027Review: () => void;

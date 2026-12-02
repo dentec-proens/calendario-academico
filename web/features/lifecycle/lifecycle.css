@@ -46,10 +46,6 @@
   border: 0;
   background: none;
 }
-.submission-history ol {
-  margin: 0;
-  padding-left: 20px;
-}
 .lifecycle-origin,
 .lifecycle-replaced > p {
   margin: 0;
@@ -150,15 +146,101 @@
   border-bottom: 1px solid var(--ui-border-soft);
   text-align: left;
 }
-.diff-pair {
+
+/* The submissions tab: what changed since the base, then the submissions to choose it from. */
+.submission-panel {
+  display: grid;
+  gap: var(--ui-space-5);
+}
+.submission-history h3 {
+  margin: 0;
+}
+/* The comparison's title takes the focus when a base is chosen below it. */
+#submission-comparison-title:focus {
+  outline: none;
+}
+#submission-comparison-title:focus-visible {
+  outline: 2px solid var(--ui-info);
+  outline-offset: 4px;
+}
+.submission-timeline {
+  display: grid;
+  gap: var(--ui-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.submission-entry {
+  display: grid;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border: 1px solid var(--ui-border-soft);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+}
+.submission-entry[aria-current='true'] {
+  border-color: var(--ui-info-border);
+  box-shadow: inset 3px 0 0 var(--ui-info);
+}
+.submission-entry[data-base] {
+  border-color: var(--ui-info-border);
+  background: var(--ui-info-soft);
+}
+/* A withdrawn submission never reached the review: it recedes, still in readable contrast. */
+.submission-entry[data-outcome='withdrawn'] {
+  border-style: dashed;
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+}
+.submission-run {
+  padding-block: var(--ui-space-2);
+}
+.submission-run > details > summary {
+  cursor: pointer;
+}
+.submission-run .submission-timeline {
+  margin-top: var(--ui-space-2);
+}
+.submission-run .submission-entry {
+  border: 0;
+  padding: var(--ui-space-1) 0 0;
+  background: none;
+}
+.submission-entry__head {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  align-items: center;
+  gap: var(--ui-space-2);
 }
-.diff-pair label {
+.submission-entry__tag {
+  color: var(--ui-info);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+/* The choice of base stays at the end of the line, beside what it compares. */
+.submission-entry__compare.ui-button.ui-button {
+  margin-left: auto;
+}
+.submission-entry__compare.ui-button.ui-button[aria-pressed='true'] {
+  border-color: var(--ui-info);
+  background: var(--ui-info-soft);
+  color: var(--ui-info);
+}
+.submission-entry__meta {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 0.875rem;
+}
+.submission-decisions {
   display: grid;
-  gap: 4px;
-  min-width: min(100%, 240px);
+  gap: var(--ui-space-2);
+  margin: var(--ui-space-1) 0 0;
+  padding: 0 0 0 var(--ui-space-3);
+  border-left: 2px solid var(--ui-border-soft);
+  list-style: none;
+}
+.submission-decisions .return-note-text {
+  margin: var(--ui-space-1) 0 0;
 }
 
 .lifecycle-return-heading {

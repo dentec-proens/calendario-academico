@@ -49,7 +49,7 @@ const filled = ({ entries, conclusion, processNumber }: ReviewDraft) => ({
  * The parts of the page: assessing the criteria, what changed between submissions, and the
  * document that leaves for the SEI.
  */
-export type ReviewTab = 'revisao' | 'historico' | 'exportar';
+export type ReviewTab = 'revisao' | 'envios' | 'exportar';
 
 /** The saved parecer as a document, or why there is none to export now. */
 export interface ReviewExport {

@@ -1,6 +1,7 @@
 import { assessmentCounts } from '#src/domain/reviews/criteria.ts';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from 'convex/react';
+import { Check } from 'lucide-react';
 import {
   compareContents,
   describeValue,
@@ -10,7 +11,10 @@ import {
   type ItemChange,
 } from '#src/domain/calendar/diff.ts';
 import type { Id } from '../../../convex/_generated/dataModel.js';
-import { Notice } from '../../components/ui/Notice.tsx';
+import type { CalendarStatus } from '#src/domain/calendar/lifecycle.ts';
+import { Button } from '../../components/ui/Button.tsx';
+import { updatedLabel } from '../../shared/dates.ts';
+import { CalendarStatusBadge } from './LifecycleActions.tsx';
 import { ReturnedCriteria } from './ReturnNote.tsx';
 import { functions } from '../../shared/convex/client.ts';
 import { submissionDates } from '../../shared/convex/calendar-dates.ts';
@@ -123,181 +127,303 @@ export function ReturnComparison({
 }
 
 /**
- * The pair of submissions the reviewer compares: by default the changes since a returned
- * submission, or since the published calendar this new version would replace.
+ * The pair of submissions the reviewer compares: the submission under review, against by default
+ * the returned submission it answers or the published calendar this new version would replace.
  */
-export function useSubmissionComparison(calendarId: string, enabled = true) {
-  const listing = useSubmissions(calendarId, enabled);
-  // A base of null is the reviewer's choice not to compare; undefined follows the default.
-  const [choice, setChoice] = useState<{ base?: string | null; target?: string }>({});
+export function useSubmissionComparison(calendarId: string, currentId: string | undefined) {
+  const listing = useSubmissions(calendarId, !!currentId);
+  // The base chosen for one submission; null is the choice not to compare. A new submission under
+  // review starts again from its default.
+  const [choice, setChoice] = useState<{ target: string; base: string | null } | null>(null);
   const page = listing?.page ?? [];
-  const latest = page[0];
-  const target = choice.target ?? latest?.id;
-  // A returned calendar's default base is the returned submission itself, which is the latest:
-  // the reviewer then compares it with the round it answered.
+  // The submission under review, never just the latest: withdrawing a resubmission leaves a
+  // returned calendar pointing back to the submission it was returned in.
+  const target = currentId ?? page[0]?.id;
+  // A returned calendar's default base is the submission under review itself: the reviewer then
+  // compares it with the round it answered.
   const defaultBase =
     listing?.defaultBases.find((id) => id !== target) ??
     page.find((submission) => submission.id === target)?.previousSubmissionId;
-  const base = choice.base === undefined ? defaultBase : (choice.base ?? undefined);
+  const chosen = choice && choice.target === target ? choice.base : undefined;
+  const base = chosen === undefined ? defaultBase : (chosen ?? undefined);
+  const choose = useCallback(
+    (next: string | null) => {
+      if (target) setChoice({ target, base: next });
+    },
+    [target],
+  );
   const baseSide = useSubmissionSide(calendarId, base);
   // Without a base nothing is compared, so a first submission does not load its copy.
   const targetSide = useSubmissionSide(calendarId, base ? target : undefined);
   const diff = useMemo(
-    () =>
-      baseSide && targetSide && base !== target
-        ? compareContents(baseSide.side, targetSide.side)
-        : null,
-    [base, baseSide, target, targetSide],
+    () => (baseSide && targetSide ? compareContents(baseSide.side, targetSide.side) : null),
+    [baseSide, targetSide],
   );
-  return { listing, page, target, base, hasDefaultBase: !!defaultBase, diff, choice, setChoice };
+  return { listing, page, target, base, defaultBase, diff, choose };
 }
 
 export type SubmissionComparisonState = ReturnType<typeof useSubmissionComparison>;
 
-/** One line about the pair compared, for where the details are a click away. */
-export function comparisonHeadline({
-  listing,
-  page,
-  target,
-  base,
-  hasDefaultBase,
-  diff,
-}: SubmissionComparisonState) {
-  if (!listing) return { value: 'Carregando…' };
-  if (!base || base === target)
-    return { value: hasDefaultBase || base ? 'Sem comparação' : 'Primeiro envio' };
-  const sequence = page.find((submission) => submission.id === base)?.sequence;
-  const detail = sequence ? `desde o envio ${sequence}` : 'desde o calendário publicado';
-  if (!diff) return { value: 'Carregando…', detail };
+/**
+ * What changed since the default base, the figure the tab and the band show. Against a base the
+ * reviewer chose, the count stays with the comparison, which names its pair.
+ */
+export function defaultChanges({ base, defaultBase, diff }: SubmissionComparisonState) {
+  if (!base || base !== defaultBase || !diff) return '';
   const changes = diff.campusChanges + diff.baseChanges;
-  return {
-    value: !changes
-      ? 'Nenhuma alteração'
-      : `${changes} ${changes === 1 ? 'alteração' : 'alterações'}`,
-    detail,
-  };
+  return !changes
+    ? 'Nenhuma alteração'
+    : `${changes} ${changes === 1 ? 'alteração' : 'alterações'}`;
 }
 
-/** The reviewer's panel: what changed in the pair, the choice of another pair and the history. */
+/** A withdrawn submission never serves as a base: it was taken back before any review. */
+const withdrawn = (submission: Submission) => outcome(submission) === 'withdrawn';
+
+/** The calendar state a decision leaves, for the colour of its badge. */
+const decisionTones: Record<string, CalendarStatus | undefined> = {
+  returned: 'devolvido',
+  concluded: 'revisado',
+  reopened: 'em_revisao',
+  published: 'vigente',
+};
+
+type TimelineEntry =
+  | { kind: 'submission'; submission: Submission }
+  | { kind: 'withdrawn'; submissions: Submission[] };
+
+/** The submissions, newest first, with each run of withdrawn ones gathered in one entry. */
+function timeline(page: Submission[], target: string | undefined) {
+  const entries: TimelineEntry[] = [];
+  for (const submission of page) {
+    const last = entries.at(-1);
+    if (submission.id === target || !withdrawn(submission))
+      entries.push({ kind: 'submission', submission });
+    else if (last?.kind === 'withdrawn') last.submissions.push(submission);
+    else entries.push({ kind: 'withdrawn', submissions: [submission] });
+  }
+  return entries;
+}
+
+/** The reviewer's panel: what changed since the base, and the submissions to choose it from. */
 export default function SubmissionComparison({
   calendarId,
+  status,
   comparison,
 }: {
   calendarId: string;
+  /** The state of the calendar, which is the state of the submission under review. */
+  status: CalendarStatus;
   comparison: SubmissionComparisonState;
 }) {
-  const { listing, page, target, base, hasDefaultBase, diff, choice, setChoice } = comparison;
+  const { listing, page, target, base, defaultBase, diff, choose } = comparison;
+  const titleRef = useRef<HTMLHeadingElement>(null);
   if (!listing) return <p className="help">Carregando os envios…</p>;
   if (!page.length) return null;
-  const options = [
-    ...page.map((submission) => ({
-      id: submission.id,
-      label: `Envio ${submission.sequence} · ${new Date(submission.submittedAt).toLocaleDateString('pt-BR')}${outcome(submission) ? ` · ${decisionLabels[outcome(submission)!]}` : ''}`,
-      withdrawn: outcome(submission) === 'withdrawn',
-    })),
-    ...listing.related.map((item) => ({
-      id: item.submissionId,
-      label: `Publicado · ${item.name}`,
-      withdrawn: false,
-    })),
-  ];
   const baseSubmission = page.find((submission) => submission.id === base);
-  const baseReturn = baseSubmission?.decisions.findLast(
-    (decision) => decision.action === 'returned',
-  );
-  const targetSequence = page.find((submission) => submission.id === target)?.sequence;
-  const firstSubmission = !base && !hasDefaultBase;
-  return (
-    <section
-      className="submission-comparison review-comparison"
-      id="submission-comparison"
-      aria-labelledby="submission-comparison-title"
+  const basePublished = listing.related.find((item) => item.submissionId === base);
+  const earlier = page.filter((submission) => submission.id !== target);
+  const candidates =
+    earlier.filter((submission) => !withdrawn(submission)).length + listing.related.length;
+  // The comparison changes above the button that chose it: the reviewer is taken to its title.
+  const select = (next: string | null) => {
+    choose(next);
+    titleRef.current?.focus();
+  };
+  const compareButton = (id: string, name: string) => (
+    <Button
+      variant="secondary"
+      className="submission-entry__compare"
+      aria-pressed={base === id}
+      aria-label={`Comparar com ${name}`}
+      onClick={() => select(base === id ? null : id)}
     >
-      <h3 id="submission-comparison-title">
-        {baseSubmission
-          ? `Alterações desde o envio ${baseSubmission.sequence}`
-          : base
-            ? 'Alterações desde o calendário publicado'
-            : firstSubmission
-              ? 'Primeiro envio'
-              : 'Sem comparação'}
-      </h3>
-      {baseReturn?.note || baseReturn?.returnedCriteria?.length ? (
-        <Notice
-          tone="warning"
-          title={`Devolução do envio ${baseSubmission!.sequence}`}
-          id="comparison-return"
-        >
-          {baseReturn.note ? <p className="return-note-text">{baseReturn.note}</p> : null}
-          {baseReturn.returnedCriteria?.length ? (
-            <ReturnedCriteria criteria={baseReturn.returnedCriteria} />
-          ) : null}
-        </Notice>
-      ) : null}
-      {base === target ? (
-        <p className="help">Escolha dois envios diferentes para comparar.</p>
-      ) : firstSubmission ? (
-        <p className="help">
-          Primeiro envio deste calendário, sem envio anterior nem calendário publicado para
-          comparar.
-        </p>
-      ) : !base ? (
-        <p className="help">Escolha um envio para comparar.</p>
-      ) : diff ? (
-        <DiffView diff={diff} />
-      ) : (
-        <p className="help">Carregando a comparação…</p>
-      )}
-      {options.length > 1 ? (
-        <details className="submission-pair">
-          <summary>Comparar outros envios</summary>
-          <div className="diff-pair">
-            <label>
-              Comparar de
-              <select
-                id="diff-base"
-                value={base ?? ''}
-                onChange={(event) => setChoice({ ...choice, base: event.target.value || null })}
+      {base === id ? <Check size={16} aria-hidden="true" /> : null}
+      Comparar
+    </Button>
+  );
+  const row = (submission: Submission) => (
+    <SubmissionEntry
+      key={submission.id}
+      calendarId={calendarId}
+      submission={submission}
+      current={submission.id === target ? status : undefined}
+      isBase={submission.id === base}
+      action={
+        submission.id !== target && !withdrawn(submission)
+          ? compareButton(submission.id, `o envio ${submission.sequence}`)
+          : null
+      }
+    />
+  );
+  return (
+    <div className="submission-panel">
+      <section
+        className="submission-comparison review-comparison"
+        id="submission-comparison"
+        aria-labelledby="submission-comparison-title"
+      >
+        <h3 id="submission-comparison-title" ref={titleRef} tabIndex={-1}>
+          {baseSubmission
+            ? `Alterações desde o envio ${baseSubmission.sequence}`
+            : basePublished
+              ? `Alterações desde o calendário publicado ${basePublished.name}`
+              : base
+                ? 'Alterações desde um envio anterior aos listados'
+                : candidates || defaultBase
+                  ? 'Sem comparação'
+                  : 'Sem base para comparar'}
+        </h3>
+        {base ? (
+          diff ? (
+            <DiffView diff={diff} />
+          ) : (
+            <p className="help">Carregando a comparação…</p>
+          )
+        ) : candidates ? (
+          <p className="help">Escolha abaixo o envio com que comparar este.</p>
+        ) : earlier.length ? (
+          <p className="help">
+            {earlier.length === 1
+              ? `O envio ${earlier[0].sequence} foi recolhido pelo campus antes da revisão e não serve de base.`
+              : 'Os envios anteriores foram recolhidos pelo campus antes da revisão e não servem de base.'}
+          </p>
+        ) : (
+          <p className="help">
+            Primeiro envio deste calendário, sem calendário publicado para comparar.
+          </p>
+        )}
+      </section>
+      <section
+        className="submission-history"
+        id="submission-history"
+        aria-labelledby="submission-history-title"
+      >
+        <h3 id="submission-history-title">Envios</h3>
+        <ol className="submission-timeline" role="list">
+          {timeline(page, target).map((entry) =>
+            entry.kind === 'submission' ? (
+              row(entry.submission)
+            ) : entry.submissions.length === 1 ? (
+              row(entry.submissions[0])
+            ) : (
+              <li
+                key={entry.submissions[0].id}
+                className="submission-entry submission-run"
+                data-outcome="withdrawn"
               >
-                <option value="">Sem comparação</option>
-                {options
-                  .filter((option) => !option.withdrawn && option.id !== target)
-                  .map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              Até
-              <select
-                id="diff-target"
-                value={target}
-                onChange={(event) => setChoice({ ...choice, target: event.target.value })}
-              >
-                {options.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </details>
+                <details>
+                  <summary>
+                    Envios {entry.submissions.at(-1)!.sequence}–{entry.submissions[0].sequence} ·
+                    recolhidos pelo campus
+                  </summary>
+                  <ol className="submission-timeline" role="list">
+                    {entry.submissions.map(row)}
+                  </ol>
+                </details>
+              </li>
+            ),
+          )}
+          {listing.related.map((item) => (
+            <li
+              key={item.submissionId}
+              className="submission-entry"
+              data-published={item.calendarId}
+              data-base={item.submissionId === base || undefined}
+            >
+              <div className="submission-entry__head">
+                <strong>Calendário publicado</strong>
+                <span className="status-badge" data-status="vigente">
+                  Publicado
+                </span>
+                {item.submissionId === base ? (
+                  <span className="submission-entry__tag">Base da comparação</span>
+                ) : null}
+                {compareButton(item.submissionId, `o calendário publicado ${item.name}`)}
+              </div>
+              <p className="submission-entry__meta">{item.name}</p>
+            </li>
+          ))}
+        </ol>
+        {!listing.isDone ? (
+          <p className="help">
+            Mostrando os 100 envios mais recentes. Os anteriores continuam registrados.
+          </p>
+        ) : null}
+      </section>
+    </div>
+  );
+}
+
+/** One submission: when and by whom it was sent, and each decision about it. */
+function SubmissionEntry({
+  calendarId,
+  submission,
+  current,
+  isBase,
+  action,
+}: {
+  calendarId: string;
+  submission: Submission;
+  /** The state of the calendar, given only for the submission under review. */
+  current?: CalendarStatus;
+  isBase: boolean;
+  action: ReactNode;
+}) {
+  const last = outcome(submission);
+  // A withdrawal says all there is about its submission, on the line of its sending.
+  const [only] = submission.decisions;
+  const taken = submission.decisions.length === 1 && only.action === 'withdrawn' ? only : null;
+  return (
+    <li
+      className="submission-entry"
+      data-submission={submission.sequence}
+      data-outcome={current ? undefined : last}
+      data-base={isBase || undefined}
+      aria-current={current ? 'true' : undefined}
+    >
+      <div className="submission-entry__head">
+        <strong>Envio {submission.sequence}</strong>
+        {current ? (
+          <CalendarStatusBadge status={current} />
+        ) : (
+          <span className="status-badge" data-status={last ? decisionTones[last] : undefined}>
+            {last ? decisionLabels[last] : 'Sem decisão'}
+          </span>
+        )}
+        {current ? <span className="submission-entry__tag">Este envio</span> : null}
+        {isBase ? <span className="submission-entry__tag">Base da comparação</span> : null}
+        {action}
+      </div>
+      <p className="submission-entry__meta">
+        Enviado em {updatedLabel(submission.submittedAt)} por {submission.submittedBy}
+        {taken
+          ? ` · recolhido em ${updatedLabel(taken.at)}${taken.by ? ` por ${taken.by.name}` : ''}`
+          : ''}
+      </p>
+      {submission.decisions.length && !taken ? (
+        <ul className="submission-decisions" role="list">
+          {submission.decisions.map((decision, index) => (
+            <li key={index} data-decision={decision.action}>
+              <p className="submission-entry__meta">
+                {decisionLabels[decision.action]} em {updatedLabel(decision.at)}
+                {decision.by ? ` por ${decision.by.name}` : ''}
+              </p>
+              {decision.note ? <p className="return-note-text">{decision.note}</p> : null}
+              {decision.returnedCriteria?.length ? (
+                <ReturnedCriteria criteria={decision.returnedCriteria} />
+              ) : null}
+              {decision.reviewRevision !== undefined ? (
+                <DecisionReviewToggle
+                  calendarId={calendarId}
+                  submissionId={submission.id}
+                  revision={decision.reviewRevision}
+                />
+              ) : null}
+            </li>
+          ))}
+        </ul>
       ) : null}
-      {!listing.isDone ? (
-        <p className="help">
-          Mostrando os 100 envios mais recentes. Os anteriores continuam registrados.
-        </p>
-      ) : null}
-      <SubmissionHistory
-        calendarId={calendarId}
-        submissions={page}
-        current={targetSequence}
-        open={firstSubmission}
-      />
-    </section>
+    </li>
   );
 }
 
@@ -328,7 +454,7 @@ function DecisionReview({
   return (
     <div className="decision-review">
       <p>
-        {review.reviewer.name} · {new Date(review.updatedAt).toLocaleString('pt-BR')} ·{' '}
+        {review.reviewer.name} · {updatedLabel(review.updatedAt)} ·{' '}
         {counts
           .map(([status, count]) => `${count} ${reviewStatusLabels[status] ?? status}`)
           .join(', ')}
@@ -348,53 +474,6 @@ function DecisionReviewToggle(props: {
     <details onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary data-decision-review={props.revision}>Ver parecer (rev. {props.revision})</summary>
       {open ? <DecisionReview {...props} /> : null}
-    </details>
-  );
-}
-
-function SubmissionHistory({
-  calendarId,
-  submissions,
-  current,
-  open,
-}: {
-  calendarId: string;
-  submissions: Submission[];
-  current?: number;
-  /** Starts open when the history is all there is to show. */
-  open: boolean;
-}) {
-  return (
-    <details className="submission-history" id="submission-history" open={open}>
-      <summary>Histórico de envios</summary>
-      <ol reversed>
-        {submissions.map((submission) => (
-          <li key={submission.id} aria-current={submission.sequence === current || undefined}>
-            <strong>Envio {submission.sequence}</strong> ·{' '}
-            {new Date(submission.submittedAt).toLocaleString('pt-BR')} · {submission.submittedBy}
-            <ul>
-              {submission.decisions.map((decision, index) => (
-                <li key={index}>
-                  {decisionLabels[decision.action]} ·{' '}
-                  {new Date(decision.at).toLocaleString('pt-BR')}
-                  {decision.by ? ` · ${decision.by.name}` : ''}
-                  {decision.note ? <p className="return-note-text">{decision.note}</p> : null}
-                  {decision.returnedCriteria?.length ? (
-                    <ReturnedCriteria criteria={decision.returnedCriteria} />
-                  ) : null}
-                  {decision.reviewRevision !== undefined ? (
-                    <DecisionReviewToggle
-                      calendarId={calendarId}
-                      submissionId={submission.id}
-                      revision={decision.reviewRevision}
-                    />
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ol>
     </details>
   );
 }

@@ -143,7 +143,7 @@ export default function ReviewFormView({
               value: 'revisao',
               label: `Revisão ${draft.entries.filter((entry) => entry.reviewed).length}/${opened.criteria.length}`,
             },
-            ...(rounds ? [{ value: 'historico' as const, label: rounds.label }] : []),
+            ...(rounds ? [{ value: 'envios' as const, label: rounds.label }] : []),
             { value: 'exportar', label: 'Exportar para o SEI' },
           ]}
           selected={tab}
@@ -229,7 +229,7 @@ export default function ReviewFormView({
             ) : null}
           </div>
           {rounds ? (
-            <div id="review-comparison-panel" hidden={tab !== 'historico'}>
+            <div id="review-comparison-panel" hidden={tab !== 'envios'}>
               {rounds.content}
             </div>
           ) : null}

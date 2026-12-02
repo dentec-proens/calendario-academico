@@ -24,7 +24,7 @@ import { Notice, type NoticeTone } from '../../components/ui/Notice.tsx';
 import { useAppSession } from '../../app/session.tsx';
 import LifecycleActions, { CalendarStatusBadge } from '../lifecycle/LifecycleActions.tsx';
 import SubmissionComparison, {
-  comparisonHeadline,
+  defaultChanges,
   useSubmissionComparison,
 } from '../lifecycle/SubmissionComparison.tsx';
 import { statusLabels } from '#src/domain/calendar/lifecycle.ts';
@@ -111,17 +111,13 @@ function OpenedReview({
   const { info } = useAppSession();
   const now = useNow();
   const [reviewWork, setReviewWork] = useState<ReviewWork>('');
-  const comparison = useSubmissionComparison(opened.calendar.id, !!opened.submission);
+  const comparison = useSubmissionComparison(opened.calendar.id, opened.submission?.id);
   // The submissions get a tab only with something to compare or a history to tell.
   const rounds = !!opened.submission && roundsHaveDetails(comparison);
-  const headline = comparisonHeadline(comparison);
-  const changes =
-    comparison.base && comparison.base !== comparison.target && comparison.diff && headline.detail
-      ? headline.value
-      : '';
+  const changes = defaultChanges(comparison);
   // The tab is in the address, so a reload or a shared link opens the same part of the parecer.
   const { aba } = useSearch({ strict: false });
-  const tab: ReviewTab = aba === 'exportar' ? aba : aba === 'historico' && rounds ? aba : 'revisao';
+  const tab: ReviewTab = aba === 'exportar' ? aba : aba === 'envios' && rounds ? aba : 'revisao';
   const navigate = useNavigate();
   const selectTab = (next: ReviewTab) =>
     void navigate({
@@ -212,10 +208,14 @@ function OpenedReview({
         rounds={
           rounds
             ? {
-                // What changed since the compared submission is the one figure worth a glance.
-                label: changes ? `Histórico · ${changes}` : 'Histórico',
+                // What changed since the default base is the one figure worth a glance.
+                label: changes ? `Envios · ${changes}` : 'Envios',
                 content: (
-                  <SubmissionComparison calendarId={opened.calendar.id} comparison={comparison} />
+                  <SubmissionComparison
+                    calendarId={opened.calendar.id}
+                    status={opened.status}
+                    comparison={comparison}
+                  />
                 ),
               }
             : undefined

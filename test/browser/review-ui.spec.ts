@@ -1156,21 +1156,52 @@ test('a resubmission says what changed and opens the comparison on request', asy
   const origin = new URL(await fixtureServer('review')).origin;
   await page.goto(origin + '/revisoes/synthetic-review');
   const panel = page.locator('#review-comparison-panel');
-  const history = page.locator('#review-section-tab-historico');
+  const tab = page.locator('#review-section-tab-envios');
   await expect(panel).toBeHidden();
   await page.evaluate(() => window.reviewUiTest.publishResubmission());
   // The changes have a tab of their own, which says how many they are.
-  await expect(history).toHaveText('Histórico · 1 alteração');
+  await expect(tab).toHaveText('Envios · 1 alteração');
   await expect(panel).toBeHidden();
-  await history.click();
-  await expect(page).toHaveURL(/aba=historico/);
+  await tab.click();
+  await expect(page).toHaveURL(/aba=envios/);
   await expect(panel).toBeVisible();
-  await expect(page.locator('#submission-comparison-title')).toHaveText(
-    'Alterações desde o envio 1',
-  );
-  await expect(panel).toContainText('Ajustar a semana letiva.');
+  const title = page.locator('#submission-comparison-title');
+  await expect(title).toHaveText('Alterações desde o envio 1');
+  // The return is told in the submission it was decided on.
+  const returned = panel.locator('[data-submission="1"]');
+  await expect(returned).toContainText('Devolvido');
+  await expect(returned).toContainText('Ajustar a semana letiva.');
+  await expect(panel.locator('[data-submission="2"]')).toContainText('Este envio');
+  // The base is chosen in the list; without one, the tab no longer states a count.
+  const compare = panel.getByRole('button', { name: 'Comparar com o envio 1' });
+  await expect(compare).toHaveAttribute('aria-pressed', 'true');
+  await compare.click();
+  await expect(title).toHaveText('Sem comparação');
+  await expect(title).toBeFocused();
+  await expect(tab).toHaveText('Envios');
+  await compare.click();
+  await expect(title).toHaveText('Alterações desde o envio 1');
+  await expect(tab).toHaveText('Envios · 1 alteração');
   await openReviewTab(page, 'revisao');
   await expect(panel).toBeHidden();
+});
+
+test('a submission after withdrawn ones says why there is nothing to compare', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('review')).origin;
+  await page.goto(origin + '/revisoes/synthetic-review');
+  await page.evaluate(() => window.reviewUiTest.publishAfterWithdrawals());
+  await openReviewTab(page, 'envios');
+  const panel = page.locator('#review-comparison-panel');
+  await expect(page.locator('#submission-comparison-title')).toHaveText('Sem base para comparar');
+  await expect(panel).toContainText('Os envios anteriores foram recolhidos pelo campus');
+  // The withdrawn submissions are gathered, and none is offered as a base.
+  await expect(panel.locator('.submission-run summary')).toHaveText(
+    'Envios 1–2 · recolhidos pelo campus',
+  );
+  await expect(panel.getByRole('button', { name: /^Comparar com/ })).toHaveCount(0);
 });
 
 test('a resubmission marks the criteria of the return it answers and filters by them', async ({
@@ -1183,7 +1214,7 @@ test('a resubmission marks the criteria of the return it answers and filters by 
   await expect(page.locator('#review-items > li').first()).toBeVisible();
   await expect(page.locator('[data-review-filter="returned"]')).toHaveCount(0);
   await page.evaluate(() => window.reviewUiTest.publishAnsweredReturn());
-  await expect(page.locator('#review-section-tab-historico')).toHaveText('Histórico · 1 alteração');
+  await expect(page.locator('#review-section-tab-envios')).toHaveText('Envios · 1 alteração');
   const returned = page.locator('[data-review-filter="returned"]');
   await expect(returned).toHaveText('Devolvidos 2');
   const criterion = page.locator('#review-items > li:has([data-fields="VI"])');
@@ -1193,9 +1224,11 @@ test('a resubmission marks the criteria of the return it answers and filters by 
   );
   await returned.click();
   await expect(page.locator('#review-items > li:visible')).toHaveCount(2);
-  // The comparison names the criteria of that return beside its note.
-  await openReviewTab(page, 'historico');
-  await expect(page.locator('#comparison-return')).toContainText('Atas do CGPC e do Codic');
+  // The submission that was returned names the criteria of that return beside its note.
+  await openReviewTab(page, 'envios');
+  await expect(page.locator('#submission-history [data-submission="1"]')).toContainText(
+    'Atas do CGPC e do Codic',
+  );
 });
 
 test('a failed save can be tried again from the fixed bar along the long list of criteria', async ({
@@ -1268,12 +1301,12 @@ test('the band keeps the calendar in sight beside the sidebar and states what ch
   const origin = new URL(await fixtureServer('review')).origin;
   await page.goto(origin + '/revisoes/synthetic-review');
   await page.evaluate(() => window.reviewUiTest.publishResubmission());
-  await expect(page.locator('#review-section-tab-historico')).toContainText('1 alteração');
+  await expect(page.locator('#review-section-tab-envios')).toContainText('1 alteração');
   await page.locator('#review-items > li').nth(10).scrollIntoViewIfNeeded();
   const band = page.locator('#review-band');
   await expect(band.locator('.review-band__bar')).toBeVisible();
-  // The fixture's resubmission is still its first, compared with the published calendar.
-  await expect(band.locator('.review-band__round')).toHaveText('Primeiro envio · 1 alteração');
+  // The fixture's resubmission is the second, compared with the returned first.
+  await expect(band.locator('.review-band__round')).toHaveText('Envio 2 · 1 alteração');
   // Beside the sidebar the panel is narrow: what changed gives way to the calendar and the count.
   await expect(band.locator('.review-band__round')).toBeHidden();
   await expect(band.locator('.review-band__count')).toHaveText(/^\d+ de \d+ avaliados$/, {

@@ -3,7 +3,7 @@ import { reviewEditable } from '#src/domain/calendar/lifecycle.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
 import {
-  comparisonHeadline,
+  defaultChanges,
   type SubmissionComparisonState,
 } from '../lifecycle/SubmissionComparison.tsx';
 import { reviewTitle, staleReason, type ReviewSupport } from './review-values.ts';
@@ -70,8 +70,8 @@ function ReviewBand({
 export function roundsHaveDetails(comparison: SubmissionComparisonState) {
   return (
     !!comparison.listing &&
-    ((!!comparison.base && comparison.base !== comparison.target) ||
-      comparison.hasDefaultBase ||
+    (!!comparison.base ||
+      !!comparison.defaultBase ||
       comparison.page.length > 1 ||
       comparison.page.some((submission) => submission.decisions.length > 0))
   );
@@ -102,13 +102,11 @@ export default function ReviewSummary({
   const total = opened.criteria.length;
   const conflicts = opened.conflicts.length;
   const editable = reviewEditable(opened.status);
-  const headline = comparison ? comparisonHeadline(comparison) : null;
   const summaryRef = useRef<HTMLDivElement>(null);
   // Which submission comes from the record, so it never blinks while a comparison loads; what
-  // changed since the base joins it once known.
+  // changed since the default base joins it once known.
   const sequence = opened.submission?.sequence;
-  const compared = !!comparison?.base && comparison.base !== comparison.target;
-  const changes = headline && compared && comparison.diff ? headline.value : '';
+  const changes = comparison ? defaultChanges(comparison) : '';
   const round = sequence
     ? [sequence === 1 ? 'Primeiro envio' : `Envio ${sequence}`, changes].filter(Boolean).join(' · ')
     : '';
