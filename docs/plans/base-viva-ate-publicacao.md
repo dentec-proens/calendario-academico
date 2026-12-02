@@ -259,7 +259,7 @@ privada da release. Desvios e detalhes da execução:
 - Ensaio com o backup restaurado num backend local, conferência das exportações antes e depois, e
   `rehearseBackup` sobre a exportação migrada.
 
-**Release B (estreitar), implementada; aguarda publicação.**
+**Release B (estreitar), publicada em 5f2a8920 (2026-12-02).** O schema estreito foi aceito na validação do deploy; o ensaio do backup anterior não achou falhas nem diferenças de formato.
 
 - Schema sem os campos antigos; o `state` do conteúdo deixa de aceitar `rulesetVersion`, que continua
   no envio (validadores separados).
