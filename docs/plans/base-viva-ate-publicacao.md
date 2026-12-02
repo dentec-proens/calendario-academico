@@ -199,18 +199,51 @@ Na execução, cinco pontos mudaram em relação ao plano ou o detalharam:
   a comparação entre envios, que já mostra eventos e dias letivos. Num rascunho sem envio, não há
   referência. O que mudar na base aparece como pendência comum.
 
-### Fase 4: cópia congelada em tabela própria
+### Fase 4: cópia congelada só na publicação
 
-- Nova tabela `calendarPublications` (`calendarId`, `submissionId`, eventos, `catalogueRevision`,
-  `rulesetVersion`, todos obrigatórios), gravada pela publicação. Assim o schema expressa a regra
-  "publicado tem cópia", que não cabe em `calendarContents`, porque a situação fica em `calendars`.
-- `frozenBase`, a impressão, a comparação entre envios e a nova versão (`derivedFrom`) leem a cópia em
-  `calendarPublications`.
-- Migração: criar a publicação dos vigentes e arquivados a partir da cópia atual do conteúdo. Depois,
-  estreitar `calendarContents`, que perde `institutionalSnapshot`, `catalogueRevision`,
-  `documentSnapshot` e `state.rulesetVersion`. Com isso some a etapa de limpar cópias de calendários não
-  publicados.
-- `documentSnapshot` também sai de envios e pareceres.
+Revisada pelo Fable em 2026-12-02. Em vez da tabela `calendarPublications`, um campo opcional em
+`calendarContents`: `publication: { events, catalogueRevision, rulesetVersion }`, com os campos
+internos obrigatórios, gravado só pela publicação e nunca apagado. Uma tabela também não garantiria
+que todo publicado tem linha; o campo evita índice, leitura extra e escrita em duas tabelas, e
+`loadRecord` já carrega o conteúdo. Data, autor e envio publicado continuam em `calendars`.
+
+Contagens no backup de 2026-12-02 (release a070d878): nenhum calendário em análise sem
+`currentSubmissionId`; um publicado, com `state.rulesetVersion` e cópia de eventos; 24 rascunhos
+removidos; `documentSnapshot` não vazio em 25 conteúdos, 15 envios, 2 pareceres e 6 versões de
+parecer, sem tela que o mostre.
+
+É uma operação de nível 2: reescreve a cópia dos publicados e apaga valores sem equivalente. Os
+documentos saem também da evidência dos envios e pareceres (revogação declarada; o backup guarda o que
+havia). Sem manutenção: cada lote é transacional, a publicação nova já grava `publication` e a
+migração não reescreve o que já tem; o salvamento de um rascunho migrado não traz o carimbo de volta.
+
+**Release A (alargar e migrar).**
+
+- Schema: `institutionalSnapshot`, `catalogueRevision` e `documentSnapshot` do conteúdo ficam
+  opcionais; entra `publication` opcional. `documentSnapshot` de envios, pareceres e versões de parecer
+  fica opcional.
+- Ninguém mais grava os campos antigos nem `state.rulesetVersion` no conteúdo: criação, nova versão
+  (que deixa de copiar a base da origem), envio, carimbos e salvamento do parecer. A publicação grava
+  `publication`.
+- `frozenBase` lê `publication` e, só até o fim da migração, os campos antigos. `inspectBase` deixa de
+  ler o conteúdo. O ensaio deixa de usar o conteúdo como reserva do envio.
+- O DTO do calendário continua mandando `institutionalSnapshot` e `catalogueRevision`, com a base
+  efetiva, para abas antigas; o cliente novo não os lê. `documentSnapshot` sai dos DTOs.
+- Migrações, depois das já pendentes: conteúdo (publicado ganha `publication` a partir da cópia
+  antiga, com a versão das regras calculada se faltar; publicado sem cópia é erro; todos perdem os
+  campos antigos e o carimbo), envios, pareceres e, por último, versões de parecer.
+- Ensaio com o backup restaurado num backend local, conferência das exportações antes e depois, e
+  `rehearseBackup` sobre a exportação migrada.
+
+**Release B (estreitar), em qualquer release posterior.**
+
+- Schema sem os campos antigos; o `state` do conteúdo deixa de aceitar `rulesetVersion`, que continua
+  no envio (validadores separados).
+- `frozenBase` falha sem `publication`. Saem a reserva, a preservação do carimbo em `prepare-save`, o
+  validador e o DTO de documentos e as migrações de `pending`.
+- Numa release ainda posterior, `institutionalSnapshot` e `catalogueRevision` saem do DTO do
+  calendário, quando não houver mais abas de antes da release A.
+- Fica para depois: a tabela `documents` e sua referência em `auditTarget`, e o `contentHash` legado.
 
 ### Fase 5: documentação
 
