@@ -577,7 +577,7 @@ function EditorFrame() {
                 params={{ calendarId: record.id }}
                 search={(previous) => previous}
               >
-                <ArrowLeft aria-hidden="true" /> Voltar para conferir e enviar
+                <ArrowLeft aria-hidden="true" /> Voltar
               </Link>
             ) : null}
           </div>

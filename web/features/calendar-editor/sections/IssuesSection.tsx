@@ -16,6 +16,7 @@ import { labelFor, offerIds } from '#src/domain/calendar/offers.ts';
 import { rulesetVersion } from '#src/domain/policies/registry.ts';
 import { isAssessmentStage } from '#src/domain/calendar/activities/activity-ref.ts';
 import { missingCoursesIssue } from '#src/domain/calendar/identity.ts';
+import { isPublished, isUnderReview } from '#src/domain/calendar/lifecycle.ts';
 import { missingLabelIssue } from '#src/domain/calendar/label.ts';
 import { useCalendarEditor } from '../session/CalendarEditorProvider.tsx';
 import { useIdentityPanel } from '../identity/CalendarIdentity.tsx';
@@ -201,6 +202,28 @@ export default function IssuesSection() {
   const groups = pendencyGroupOrder
     .map((group) => ({ group, items: issues.filter((issue) => issue.group === group) }))
     .filter(({ items }) => items.length);
+  // Once sent, the step no longer leads to the submission: it says where the calendar is.
+  const stage = isPublished(record.status)
+    ? 'published'
+    : isUnderReview(record.status)
+      ? 'review'
+      : 'editing';
+  const pendingNext =
+    stage === 'published'
+      ? 'O calendário já foi publicado; correções entram em uma nova versão.'
+      : stage === 'review'
+        ? 'O calendário já foi enviado: a DENTEC/PROENS considera estas pendências na análise e pode devolvê-lo para correção.'
+        : foreign
+          ? 'O campus do calendário corrige as pendências antes do envio.'
+          : 'Corrija as pendências para enviar o calendário; os avisos não impedem o envio.';
+  const clearNext =
+    stage === 'published'
+      ? 'O calendário já passou pela análise da DENTEC/PROENS e foi publicado.'
+      : stage === 'review'
+        ? 'O calendário já foi enviado e está com a DENTEC/PROENS para análise.'
+        : foreign
+          ? 'O conteúdo deste calendário está completo para o envio.'
+          : 'O calendário pode ser enviado para análise. A revisão da DENTEC/PROENS acontece depois do envio.';
   return (
     <section id="issues" className="view review-step">
       <Notice
@@ -215,10 +238,8 @@ export default function IssuesSection() {
       >
         <p>
           {issues.length
-            ? `${groups.map(({ group, items }) => `${items.length} em ${groupTitles[group].toLowerCase()}`).join(' · ')}. ${showOffer ? 'Cada atividade conta uma vez, mesmo que falte em várias ofertas; estrutura e dias letivos contam por item. ' : ''}${foreign ? 'O campus do calendário corrige as pendências antes do envio.' : 'Corrija as pendências para enviar o calendário; os avisos não impedem o envio.'}`
-            : foreign
-              ? 'O conteúdo deste calendário está completo para o envio.'
-              : 'O calendário pode ser enviado para análise. A revisão da DENTEC/PROENS acontece depois do envio.'}
+            ? `${groups.map(({ group, items }) => `${items.length} em ${groupTitles[group].toLowerCase()}`).join(' · ')}. ${showOffer ? 'Cada atividade conta uma vez, mesmo que falte em várias ofertas; estrutura e dias letivos contam por item. ' : ''}${pendingNext}`
+            : clearNext}
         </p>
       </Notice>
       <ScopeForm />
@@ -324,7 +345,7 @@ export default function IssuesSection() {
           </ul>
         </details>
       )}
-      {foreign ? null : (
+      {foreign || stage !== 'editing' ? null : (
         <section className="review-section" aria-labelledby="review-reminders-title">
           <h3 id="review-reminders-title" className="review-heading">
             Antes de enviar, confira

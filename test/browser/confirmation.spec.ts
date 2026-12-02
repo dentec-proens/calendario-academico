@@ -208,6 +208,10 @@ test('TypeScript editor keeps unapplied fields across steps and saves before sub
   await expect(submit).toBeHidden();
   await expect(page.locator('[data-lifecycle-action="withdraw"]')).toBeVisible();
   await expect(page.locator('#editor-locked')).toContainText('Recolha o envio');
+  // Once sent, the step says where the calendar is instead of inviting the submission.
+  await page.locator('[data-view="issues"]').click();
+  await expect(page.locator('#review-summary')).toContainText('O calendário já foi enviado');
+  await expect(page.locator('#review-reminders')).toHaveCount(0);
   expect(await page.evaluate(() => window.editorTest.calls.transitions)).toBe(2);
   expect(errors).toEqual([]);
 });
