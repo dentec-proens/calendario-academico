@@ -4,11 +4,15 @@ import { calendarSchemaVersion } from '#src/domain/calendar/model.ts';
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
   type SetStateAction,
 } from 'react';
+import { useQueries, type RequestForQueries } from 'convex/react';
+import type { Id } from '../../../convex/_generated/dataModel.js';
+import { functions } from '../../shared/convex/client.ts';
 import { equalValues } from '#src/shared/equal.ts';
 import { autosaveDelay } from '../../autosave.ts';
 import { useFormDrafts } from '../../shared/forms/drafts.tsx';
@@ -17,7 +21,6 @@ import { nativeError } from '../../shared/convex/errors.ts';
 import { useDraftForm } from '../../shared/forms/useDraftForm.ts';
 import { updateConclusion } from '#src/domain/reviews/conclusion.ts';
 import { reviewNorm } from '#src/domain/reviews/citation.ts';
-import { scrollIntoView } from '../../scroll.ts';
 import ReviewFormView from './ReviewFormView.tsx';
 import { downloadDocument } from './review-export.tsx';
 import {
@@ -41,6 +44,21 @@ const filled = ({ entries, conclusion, processNumber }: ReviewDraft) => ({
   conclusion,
   processNumber,
 });
+
+/**
+ * The parts of the page: assessing the criteria, what changed between submissions, and the
+ * document that leaves for the SEI.
+ */
+export type ReviewTab = 'revisao' | 'historico' | 'exportar';
+
+/** The saved parecer as a document, or why there is none to export now. */
+export interface ReviewExport {
+  document: ReviewDocument | null;
+  /** The document shown is not the saved parecer yet, or anymore: nothing is copied or downloaded. */
+  waiting: boolean;
+  /** Why nothing can be exported until the reviewer acts. */
+  problem: string;
+}
 
 export type ReviewSaveState = 'saved' | 'saving' | 'scheduled' | 'held' | 'failed';
 
@@ -82,6 +100,10 @@ export default function ReviewEditor({
   onWorkChange,
   renderSummary,
   returned,
+  actions,
+  tab,
+  onTab,
+  rounds,
 }: {
   opened: ReviewSupport;
   userId: string;
@@ -95,18 +117,17 @@ export default function ReviewEditor({
    */
   renderSummary: (reviewedCount: number, confirmReassessment?: () => void) => ReactNode;
   returned?: ReturnedRound;
+  /** The decisions about the calendar, shown in the bar beside the state of the save. */
+  actions?: ReactNode;
+  tab: ReviewTab;
+  onTab: (tab: ReviewTab) => void;
+  /** The comparison and history of the submissions, when there is something to compare. */
+  rounds?: { label: string; content: ReactNode };
 }) {
   const [conclusionEditable, setConclusionEditable] = useState(false);
-  const [previewData, setPreviewData] = useState<{
-    document: ReviewDocument;
-    revision: string;
-  } | null>(null);
-  const [exporting, setExporting] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const protection = useFormDrafts()?.protection;
-  const exportBusy = useRef(false);
   const active = useRef(true);
-  const previewRef = useRef<HTMLDivElement>(null);
   const conclusionRef = useRef<HTMLTextAreaElement>(null);
   const latestOpened = useRef(opened);
   useLayoutEffect(() => {
@@ -217,17 +238,11 @@ export default function ReviewEditor({
       form.setFieldValue('draft', (current) => ({ ...current, held: false }));
   }, [mine, readOnly, form]);
   const held = draft.held && !readOnly;
-  const previewRevision = `${draft.opened.submission?.id ?? ''}:${draft.opened.calendar.version}:${draft.opened.baseIdentity ?? draft.opened.catalogueRevision}:${draft.opened.review?.revision || 0}`;
-  const preview = previewData?.revision === previewRevision ? previewData.document : null;
-  const setPreview = (document: ReviewDocument | null) =>
-    setPreviewData(document ? { document, revision: previewRevision } : null);
-  const busy = pending || exporting || confirming;
-  const setDraft = (update: SetStateAction<ReviewDraft>) => {
+  const busy = pending || confirming;
+  const setDraft = (update: SetStateAction<ReviewDraft>) =>
     form.setFieldValue('draft', (current) =>
       typeof update === 'function' ? update(current) : update,
     );
-    setPreview(null);
-  };
   const remoteChanged =
     !reviewIsCurrent(
       {
@@ -251,10 +266,10 @@ export default function ReviewEditor({
   // Nor is the revision the reviewer's own confirmation creates.
   const remote = remoteChanged && !pending && !confirming;
   useEffect(() => {
-    if (!remoteChanged || dirty || pending || exporting || confirming) return;
+    if (!remoteChanged || dirty || pending || confirming) return;
     form.reset({ draft: initialDraft(opened, draft.round + 1) });
     onMessage('O parecer foi atualizado com as alterações recebidas de outra sessão.');
-  }, [remoteChanged, dirty, pending, exporting, confirming, opened, form, onMessage, draft.round]);
+  }, [remoteChanged, dirty, pending, confirming, opened, form, onMessage, draft.round]);
   // Only what the reviewer did is saved by itself: opening a parecer never marks it changed, so
   // it never assumes it. A refusal waits for the next edit or "Tentar novamente", and a remote
   // change for the reviewer to discard the draft for the current version. A draft kept while the
@@ -312,9 +327,36 @@ export default function ReviewEditor({
       active.current = false;
     };
   }, []);
-  useEffect(() => {
-    if (preview) scrollIntoView(previewRef.current, { behavior: 'smooth' });
-  }, [preview]);
+  // The document of the saved parecer, read while its tab is open and again at each save. The
+  // server refuses one that no longer answers the calendar, and useQueries hands the refusal over
+  // as a value, to be told in the tab instead of offering buttons that would fail.
+  const savedRevision = draft.opened.review?.revision;
+  const exportRequests = useMemo(() => {
+    const requests: RequestForQueries = {};
+    if (tab === 'exportar' && savedRevision)
+      requests.document = {
+        query: functions.reviews.exportReview,
+        args: { id: opened.calendar.id as Id<'calendars'>, revision: savedRevision },
+      };
+    return requests;
+  }, [tab, savedRevision, opened.calendar.id]);
+  const exported = useQueries(exportRequests).document as ReviewDocument | Error | undefined;
+  // While the next revision loads, the last document stays, so the tab never blinks at each save.
+  const [lastDocument, setLastDocument] = useState<ReviewDocument | null>(null);
+  if (exported && !(exported instanceof Error) && exported !== lastDocument)
+    setLastDocument(exported);
+  const exportProblem = !savedRevision
+    ? ''
+    : work === 'held' || work === 'failed' || work === 'remote'
+      ? reviewWorkReason(work, 'exportar')
+      : exported instanceof Error && !work && !remoteChanged
+        ? nativeError(exported).message
+        : '';
+  const reviewExport: ReviewExport = {
+    document: savedRevision && !exportProblem ? lastDocument : null,
+    waiting: !!work || remoteChanged || !exported || exported instanceof Error,
+    problem: exportProblem,
+  };
   useEffect(() => {
     if (conclusionEditable) conclusionRef.current?.focus();
   }, [conclusionEditable]);
@@ -351,53 +393,34 @@ export default function ReviewEditor({
       }),
     );
   }
-  async function exportReview(action: 'preview' | 'copy' | 'html' | 'txt') {
-    if (busy || exportBusy.current || protection?.locked) return;
-    if (work || !draft.opened.review || remoteChanged) {
-      onMessage(reviewWorkReason(work || 'saving', 'visualizar, copiar ou baixar'), 'warning');
+  /** Copies or downloads the document the tab shows, which is the saved parecer. */
+  async function exportReview(action: 'copy' | 'html' | 'txt') {
+    const document = reviewExport.document;
+    if (!document || reviewExport.waiting) return;
+    if (action !== 'copy') {
+      downloadDocument(document, draft, action);
+      onMessage('Download solicitado. Confira a minuta e a formatação antes de inserir no SEI.');
       return;
     }
-    const operation = protection?.begin();
-    exportBusy.current = true;
-    setExporting(true);
     try {
-      const document = await reviews.export(draft.opened.calendar.id, draft.opened.review.revision);
-      if (!active.current) return;
-      if (action === 'preview') {
-        setPreview(document);
-        onMessage('Parecer disponível abaixo para leitura, cópia e download.');
-      } else if (action === 'html' || action === 'txt') {
-        downloadDocument(document, draft, action);
-        onMessage('Download solicitado. Confira a minuta e a formatação antes de inserir no SEI.');
-      } else {
-        // Copying is offered only from the preview, which already shows this document.
-        try {
-          if (window.ClipboardItem && navigator.clipboard?.write) {
-            await navigator.clipboard.write([
-              new window.ClipboardItem({
-                'text/html': new Blob([document.body], { type: 'text/html' }),
-                'text/plain': new Blob([document.text], { type: 'text/plain' }),
-              }),
-            ]);
-          } else await navigator.clipboard.writeText(document.text);
-          if (active.current)
-            onMessage(
-              'Parecer copiado para a área de transferência. Cole no editor do SEI e confira a tabela e o texto.',
-            );
-        } catch {
-          if (active.current)
-            onMessage(
-              'O navegador não permitiu copiar automaticamente. Selecione o parecer exibido abaixo e use Ctrl+C, ou baixe o HTML.',
-              'warning',
-            );
-        }
-      }
-    } catch (cause) {
-      if (active.current) onMessage(nativeError(cause).message, 'danger');
-    } finally {
-      if (operation) protection?.finish(operation);
-      exportBusy.current = false;
-      if (active.current) setExporting(false);
+      if (window.ClipboardItem && navigator.clipboard?.write) {
+        await navigator.clipboard.write([
+          new window.ClipboardItem({
+            'text/html': new Blob([document.body], { type: 'text/html' }),
+            'text/plain': new Blob([document.text], { type: 'text/plain' }),
+          }),
+        ]);
+      } else await navigator.clipboard.writeText(document.text);
+      if (active.current)
+        onMessage(
+          'Parecer copiado para a área de transferência. Cole no editor do SEI e confira a tabela e o texto.',
+        );
+    } catch {
+      if (active.current)
+        onMessage(
+          'O navegador não permitiu copiar automaticamente. Selecione o parecer exibido abaixo e use Ctrl+C, ou baixe o HTML.',
+          'warning',
+        );
     }
   }
   /**
@@ -421,7 +444,6 @@ export default function ReviewEditor({
       if (!active.current) return;
       const latest = form.state.values.draft;
       form.reset({ draft: initialDraft(updated, latest.round, latest.reassessment) });
-      setPreview(null);
       onMessage('Reavaliação confirmada: o parecer vale para a situação atual do calendário.');
     } catch (cause) {
       if (active.current) onMessage(nativeError(cause).message, 'danger');
@@ -445,7 +467,6 @@ export default function ReviewEditor({
         draft: initialDraft(latestOpened.current, form.state.values.draft.round + 1),
       });
       clearDraft();
-      setPreview(null);
       onMessage('O parecer mostra a versão atual.');
     });
   }
@@ -492,10 +513,13 @@ export default function ReviewEditor({
         locked={locked}
         readOnly={readOnly}
         heldBy={heldBy}
-        pending={pending ? 'save' : exporting ? 'export' : confirming ? 'confirm' : ''}
+        pending={pending ? 'save' : confirming ? 'confirm' : ''}
         error={error}
-        preview={preview}
-        previewRef={previewRef}
+        tab={tab}
+        onTab={onTab}
+        rounds={rounds}
+        actions={actions}
+        reviewExport={reviewExport}
         conclusionRef={conclusionRef}
         // Enter in a field saves at once what the autosave would save, and otherwise does nothing:
         // nothing is validated.
@@ -504,14 +528,10 @@ export default function ReviewEditor({
         }}
         retry={saveState === 'failed' && !!error && !remote ? () => submitNow() : undefined}
         conclusionEditable={conclusionEditable}
-        onEditConclusion={() => {
-          setPreview(null);
-          setConclusionEditable(true);
-        }}
+        onEditConclusion={() => setConclusionEditable(true)}
         changeField={changeField}
         changeEntry={changeEntry}
         exportReview={exportReview}
-        closePreview={() => setPreview(null)}
       />
     </>
   );

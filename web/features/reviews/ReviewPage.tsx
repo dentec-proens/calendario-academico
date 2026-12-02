@@ -2,12 +2,17 @@ import { LoadingIndicator } from '../../components/ui/LoadingIndicator.tsx';
 import { ExternalLink } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueries, type RequestForQueries } from 'convex/react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useFeatureRoute } from '../../app/navigation.ts';
 import { functions } from '../../shared/convex/client.ts';
 import type { Id } from '../../../convex/_generated/dataModel.js';
 import { updatedLabel, waitingLabel } from '../../shared/dates.ts';
 import { useNow } from '../../shared/useNow.ts';
-import ReviewEditor, { reviewWorkReason, type ReviewWork } from './ReviewEditor.tsx';
+import ReviewEditor, {
+  reviewWorkReason,
+  type ReviewTab,
+  type ReviewWork,
+} from './ReviewEditor.tsx';
 import {
   reassessmentStatement,
   reassessmentToConfirm,
@@ -19,6 +24,7 @@ import { Notice, type NoticeTone } from '../../components/ui/Notice.tsx';
 import { useAppSession } from '../../app/session.tsx';
 import LifecycleActions, { CalendarStatusBadge } from '../lifecycle/LifecycleActions.tsx';
 import SubmissionComparison, {
+  comparisonHeadline,
   useSubmissionComparison,
 } from '../lifecycle/SubmissionComparison.tsx';
 import { statusLabels } from '#src/domain/calendar/lifecycle.ts';
@@ -26,7 +32,7 @@ import { conclusionBlock } from '#src/domain/reviews/conclusion-block.ts';
 import { criteriaToReturn } from '#src/domain/reviews/returned-criteria.ts';
 import { editorUrl } from '#src/app/routes.ts';
 import ReviewAssignment from './ReviewAssignment.tsx';
-import ReviewSummary from './ReviewSummary.tsx';
+import ReviewSummary, { roundsHaveDetails } from './ReviewSummary.tsx';
 import './reviews.css';
 
 export default function ReviewPage() {
@@ -106,8 +112,23 @@ function OpenedReview({
   const now = useNow();
   const [reviewWork, setReviewWork] = useState<ReviewWork>('');
   const comparison = useSubmissionComparison(opened.calendar.id, !!opened.submission);
-  // Closed until asked for, so the criteria stay right below the context.
-  const [comparisonOpen, setComparisonOpen] = useState(false);
+  // The submissions get a tab only with something to compare or a history to tell.
+  const rounds = !!opened.submission && roundsHaveDetails(comparison);
+  const headline = comparisonHeadline(comparison);
+  const changes =
+    comparison.base && comparison.base !== comparison.target && comparison.diff && headline.detail
+      ? headline.value
+      : '';
+  // The tab is in the address, so a reload or a shared link opens the same part of the parecer.
+  const { aba } = useSearch({ strict: false });
+  const tab: ReviewTab = aba === 'exportar' ? aba : aba === 'historico' && rounds ? aba : 'revisao';
+  const navigate = useNavigate();
+  const selectTab = (next: ReviewTab) =>
+    void navigate({
+      to: '.',
+      search: (current) => ({ ...current, aba: next === 'revisao' ? undefined : next }),
+      replace: true,
+    });
   // A confirmation is about what the reviewer did before: a new edit retires it, rather than leave
   // it over the form while it scrolls.
   useEffect(() => {
@@ -163,62 +184,6 @@ function OpenedReview({
         >
           <ExternalLink size={18} aria-hidden="true" /> Abrir calendário
         </a>
-        <LifecycleActions
-          className="review-lifecycle"
-          calendar={{
-            id: opened.calendar.id,
-            name: opened.calendar.name,
-            status: opened.status,
-            statusRevision: opened.statusRevision,
-          }}
-          role={info.user.role}
-          notify={(text, error) => onMessage(text, error ? 'danger' : 'success')}
-          // Submitting from here states the base this page shows.
-          prepare={() => Promise.resolve({ baseIdentity: opened.baseIdentity })}
-          // Concluding or returning always acts on the saved review, never on unsaved edits.
-          guard={() => reviewWorkReason(reviewWork, 'mudar a situação do calendário') || undefined}
-          unavailable={{
-            conclude:
-              (reviewWorkReason(reviewWork, 'concluir a revisão') ||
-                conclusionBlock({
-                  baseCompatible: opened.baseCompatible,
-                  reviewCurrent: !!opened.review && (!opened.stale || toConfirm),
-                  reassessmentToConfirm: reassessmentToConfirm(opened),
-                  criteria: opened.criteria,
-                  entries: opened.review?.entries ?? [],
-                })) ??
-              undefined,
-          }}
-          returnCriteria={criteriaToReturn(opened.criteria, opened.review, {
-            submissionId: submission?.id,
-            rulesetVersion: opened.rulesetVersion,
-          })}
-          returnCriteriaWait={
-            opened.review && opened.reopenedCriteria !== null && !toConfirm
-              ? 'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com os critérios reabertos avaliados.'
-              : undefined
-          }
-          reassessment={
-            toConfirm && opened.review
-              ? {
-                  statement: reassessmentStatement,
-                  reviewRevision: opened.review.revision,
-                  // As the server, which stamps the parecer before reading them.
-                  returnCriteria: criteriaToReturn(
-                    opened.criteria,
-                    {
-                      ...opened.review,
-                      submissionId: submission?.id,
-                      rulesetVersion: opened.rulesetVersion,
-                    },
-                    { submissionId: submission?.id, rulesetVersion: opened.rulesetVersion },
-                  ),
-                }
-              : undefined
-          }
-          menuActions={['withdraw']}
-          primaryActions={['submit', 'conclude', 'publish']}
-        />
       </div>
       {opened.status === 'rascunho' ? (
         <Notice tone="info" id="review-draft-notice">
@@ -242,14 +207,86 @@ function OpenedReview({
         onMessage={onMessage}
         onWorkChange={setReviewWork}
         returned={returned}
+        tab={tab}
+        onTab={selectTab}
+        rounds={
+          rounds
+            ? {
+                // What changed since the compared submission is the one figure worth a glance.
+                label: changes ? `Histórico · ${changes}` : 'Histórico',
+                content: (
+                  <SubmissionComparison calendarId={opened.calendar.id} comparison={comparison} />
+                ),
+              }
+            : undefined
+        }
+        // The decisions sit in the bar, beside the state of the save they wait for.
+        actions={
+          <LifecycleActions
+            className="review-lifecycle"
+            formsIn="dialog"
+            calendar={{
+              id: opened.calendar.id,
+              name: opened.calendar.name,
+              status: opened.status,
+              statusRevision: opened.statusRevision,
+            }}
+            role={info.user.role}
+            notify={(text, error) => onMessage(text, error ? 'danger' : 'success')}
+            // Submitting from here states the base this page shows.
+            prepare={() => Promise.resolve({ baseIdentity: opened.baseIdentity })}
+            // Concluding or returning always acts on the saved review, never on unsaved edits.
+            guard={() =>
+              reviewWorkReason(reviewWork, 'mudar a situação do calendário') || undefined
+            }
+            unavailable={{
+              conclude:
+                (reviewWorkReason(reviewWork, 'concluir a revisão') ||
+                  conclusionBlock({
+                    baseCompatible: opened.baseCompatible,
+                    reviewCurrent: !!opened.review && (!opened.stale || toConfirm),
+                    reassessmentToConfirm: reassessmentToConfirm(opened),
+                    criteria: opened.criteria,
+                    entries: opened.review?.entries ?? [],
+                  })) ??
+                undefined,
+            }}
+            returnCriteria={criteriaToReturn(opened.criteria, opened.review, {
+              submissionId: submission?.id,
+              rulesetVersion: opened.rulesetVersion,
+            })}
+            returnCriteriaWait={
+              opened.review && opened.reopenedCriteria !== null && !toConfirm
+                ? 'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com os critérios reabertos avaliados.'
+                : undefined
+            }
+            reassessment={
+              toConfirm && opened.review
+                ? {
+                    statement: reassessmentStatement,
+                    reviewRevision: opened.review.revision,
+                    // As the server, which stamps the parecer before reading them.
+                    returnCriteria: criteriaToReturn(
+                      opened.criteria,
+                      {
+                        ...opened.review,
+                        submissionId: submission?.id,
+                        rulesetVersion: opened.rulesetVersion,
+                      },
+                      { submissionId: submission?.id, rulesetVersion: opened.rulesetVersion },
+                    ),
+                  }
+                : undefined
+            }
+            menuActions={['withdraw']}
+            primaryActions={['submit', 'conclude', 'publish']}
+          />
+        }
         renderSummary={(reviewedCount, confirmReassessment) => (
           <>
             <ReviewSummary
               opened={opened}
               reviewedCount={reviewedCount}
-              returned={
-                returned && { submissionId: returned.submissionId, count: returned.criteria.length }
-              }
               assignment={
                 <ReviewAssignment
                   calendarId={opened.calendar.id}
@@ -260,16 +297,8 @@ function OpenedReview({
                 />
               }
               comparison={submission ? comparison : null}
-              comparisonOpen={comparisonOpen}
-              onToggleComparison={() => setComparisonOpen(!comparisonOpen)}
               onConfirmReassessment={confirmReassessment}
-            >
-              <div id="review-comparison-panel" hidden={!submission || !comparisonOpen}>
-                {submission ? (
-                  <SubmissionComparison calendarId={opened.calendar.id} comparison={comparison} />
-                ) : null}
-              </div>
-            </ReviewSummary>
+            />
           </>
         )}
       />

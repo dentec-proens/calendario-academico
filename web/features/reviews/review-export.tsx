@@ -1,19 +1,11 @@
-import type { RefObject } from 'react';
 import type { ReviewDocument, ReviewDraft } from './review-values.ts';
 
-export function ReviewPreview({
-  document,
-  previewRef,
-}: {
-  document: ReviewDocument | null;
-  previewRef: RefObject<HTMLDivElement | null>;
-}) {
-  if (!document) return null;
+export function ReviewPreview({ document }: { document: ReviewDocument }) {
   // Only the server's review export supplies this body. review-export.ts escapes
   // every user field before adding its fixed article/table markup. The preview
   // uses portal.css; inline styles are retained only for downloads/clipboard.
   const body = document.body.replace(/ style="[^"]*"/g, '');
-  return <div id="review-preview" ref={previewRef} dangerouslySetInnerHTML={{ __html: body }} />;
+  return <div id="review-preview" dangerouslySetInnerHTML={{ __html: body }} />;
 }
 
 export function downloadDocument(

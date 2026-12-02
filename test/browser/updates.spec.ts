@@ -610,7 +610,7 @@ test('enabling the conclusion editor without changing content is not pending wor
 }) => {
   const server = await startUpdateServer(cleanup, 'portal-navigation');
   server.selectManifest('b');
-  await page.goto(server.origin + '/revisoes/calendar-a');
+  await page.goto(server.origin + '/revisoes/calendar-a?aba=exportar');
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
   await page.locator('#edit-conclusion').click();
   await expect(page.locator('#review-conclusion')).toBeEnabled();

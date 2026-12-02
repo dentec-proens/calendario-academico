@@ -40,6 +40,12 @@
   border-radius: var(--ui-radius-panel);
   background: var(--ui-surface-subtle);
 }
+/* In a dialog the panel is the frame: the form adds none of its own. */
+.lifecycle-dialog .lifecycle-form {
+  padding: 0;
+  border: 0;
+  background: none;
+}
 .submission-history ol {
   margin: 0;
   padding-left: 20px;

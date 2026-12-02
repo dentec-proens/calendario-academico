@@ -64,8 +64,21 @@ function ReviewBand({
 }
 
 /**
- * What the reviewer needs before the criteria: who holds the parecer and, on a resubmission, what
- * this round answers. The criteria index below is the only score; a problem gets a notice and a
+ * Whether the submissions have more to show than the header already tells: a comparison, or a
+ * history with another submission or a decision. Only then do they get a tab.
+ */
+export function roundsHaveDetails(comparison: SubmissionComparisonState) {
+  return (
+    !!comparison.listing &&
+    ((!!comparison.base && comparison.base !== comparison.target) ||
+      comparison.hasDefaultBase ||
+      comparison.page.length > 1 ||
+      comparison.page.some((submission) => submission.decisions.length > 0))
+  );
+}
+
+/**
+ * What the reviewer needs before the tabs: who holds the parecer. The criteria index below is the only score; a problem gets a notice and a
  * clean state stays quiet.
  */
 export default function ReviewSummary({
@@ -73,28 +86,18 @@ export default function ReviewSummary({
   reviewedCount,
   assignment,
   comparison,
-  returned,
-  comparisonOpen,
-  onToggleComparison,
   onConfirmReassessment,
-  children,
 }: {
   opened: ReviewSupport;
   /** Counted from the form, so it follows what the reviewer confirms before saving. */
   reviewedCount: number;
   assignment: ReactNode;
   comparison: SubmissionComparisonState | null;
-  /** The return this submission answers: its submission and how many unmet criteria it carried. */
-  returned?: { submissionId: string; count: number };
-  comparisonOpen: boolean;
-  onToggleComparison: () => void;
   /**
    * "Confirmo que reavaliei", when only a confirmation keeps the saved parecer outdated and the
    * reviewer may give it now.
    */
   onConfirmReassessment?: () => void;
-  /** The comparison panel, right below the line that opens it. */
-  children?: ReactNode;
 }) {
   const total = opened.criteria.length;
   const conflicts = opened.conflicts.length;
@@ -109,15 +112,6 @@ export default function ReviewSummary({
   const round = sequence
     ? [sequence === 1 ? 'Primeiro envio' : `Envio ${sequence}`, changes].filter(Boolean).join(' · ')
     : '';
-  // The line shows once there is something behind its button: a comparison, or a history with
-  // more than the submission the header already tells.
-  const roundShown =
-    !!comparison?.listing &&
-    (compared ||
-      comparison.hasDefaultBase ||
-      comparison.page.length > 1 ||
-      comparison.page.some((submission) => submission.decisions.length > 0) ||
-      comparisonOpen);
   return (
     <>
       <ReviewBand
@@ -129,34 +123,7 @@ export default function ReviewSummary({
       />
       <div id="review-summary" className="review-summary" ref={summaryRef}>
         {editable ? assignment : null}
-        {roundShown && headline ? (
-          <p id="review-round" className="review-summary__round">
-            <span>
-              <strong id="review-comparison-headline">{headline.value}</strong>
-              {headline.detail ? ` ${headline.detail}` : ''}
-              {/* Only of the base it belongs to: another pair chosen says nothing of that return. */}
-              {returned && comparison.base === returned.submissionId
-                ? `, devolvido com ${returned.count} ${returned.count === 1 ? 'critério não atendido' : 'critérios não atendidos'}`
-                : ''}
-            </span>
-            <button
-              id="toggle-comparison"
-              type="button"
-              className="review-summary__action"
-              aria-expanded={comparisonOpen}
-              aria-controls="review-comparison-panel"
-              onClick={onToggleComparison}
-            >
-              {comparisonOpen
-                ? 'Ocultar detalhes'
-                : comparison.base
-                  ? 'Ver alterações'
-                  : 'Ver histórico'}
-            </button>
-          </p>
-        ) : null}
       </div>
-      {children}
       {opened.stale ? (
         <Notice
           tone="warning"

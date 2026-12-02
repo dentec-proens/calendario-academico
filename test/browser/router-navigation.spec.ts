@@ -1,6 +1,7 @@
 import { test, expect } from './test.ts';
 import type {} from '../fixtures/editor-client.ts';
 import type {} from '../fixtures/portal-router-client.ts';
+import { fillProcess } from './review-tabs.ts';
 
 test('each collection form supports a direct URL and reload', async ({ page, fixtureServer }) => {
   const origin = new URL(await fixtureServer('portal')).origin;
@@ -282,11 +283,11 @@ test('review drafts survive browser navigation between records', async ({
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
   await page.locator('[data-open-review="calendar-a"]').click();
   await expect(page.locator('#review-heading')).toContainText('Calendário de teste');
-  await page.locator('#review-process').fill('23354.000001/2027-01');
+  await fillProcess(page, '23354.000001/2027-01');
   await page.goBack();
   await page.goBack();
   await expect(page.locator('#review-heading')).toContainText('Calendário calendar-b');
-  await page.locator('#review-process').fill('23354.000002/2027-02');
+  await fillProcess(page, '23354.000002/2027-02');
   await page.goForward();
   await page.goForward();
   await expect(page.locator('#review-heading')).toContainText('Calendário de teste');

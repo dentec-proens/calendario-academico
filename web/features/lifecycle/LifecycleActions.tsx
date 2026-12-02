@@ -26,6 +26,7 @@ import { ActionMenu, ActionMenuItem } from '../../components/ui/ActionMenu.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { TextAreaField, TextField } from '../../components/ui/Field.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
+import { PanelDialog, PanelHeader } from '../../components/ui/Panel.tsx';
 import { confirmAction } from '../../components/confirmation.ts';
 import { calendars } from '../../shared/convex/calendars.ts';
 import { functions } from '../../shared/convex/client.ts';
@@ -111,6 +112,7 @@ export default function LifecycleActions({
   placement = 'header',
   menuActions = [],
   primaryActions,
+  formsIn = 'page',
   returnCriteria,
   returnCriteriaWait,
   reassessment,
@@ -135,6 +137,8 @@ export default function LifecycleActions({
   menuActions?: readonly LifecycleAction[];
   /** The actions shown as primary; by default, all but returning and withdrawing. */
   primaryActions?: readonly LifecycleAction[];
+  /** Where returning and publishing are filled in: below the buttons, or in a dialog over a bar. */
+  formsIn?: 'page' | 'dialog';
   /** The unmet criteria of the saved parecer, to fill the note; only the parecer's page has them. */
   returnCriteria?: readonly ReturnedCriterion[];
   /** Why the saved parecer gives no criteria yet, such as rules adopted since it was saved. */
@@ -253,6 +257,36 @@ export default function LifecycleActions({
     }
   }
 
+  const forms = (
+    <>
+      {form === 'return' ? (
+        <ReturnForm
+          criteria={reassessed && reassessment ? reassessment.returnCriteria : returnCriteria}
+          criteriaWait={reassessed ? undefined : returnCriteriaWait}
+          pending={pending}
+          onCancel={() => setForm(null)}
+          onSubmit={(note) =>
+            void run(() =>
+              perform('return', {
+                note,
+                ...(reassessed && reassessment
+                  ? { reassessed, reviewRevision: reassessment.reviewRevision }
+                  : {}),
+              }),
+            )
+          }
+        />
+      ) : null}
+      {form === 'publish' ? (
+        <PublishForm
+          calendarId={calendar.id}
+          pending={pending}
+          onCancel={() => setForm(null)}
+          onSubmit={(sei, replaces) => void run(() => perform('publish', { sei, replaces }))}
+        />
+      ) : null}
+    </>
+  );
   return (
     <div className={`lifecycle-actions ${className}`}>
       <div className="actions">
@@ -275,8 +309,15 @@ export default function LifecycleActions({
                 }
                 disabled={pending || !!reason}
                 aria-describedby={reason ? `${idPrefix}lifecycle-${action}-unavailable` : undefined}
+                aria-haspopup={
+                  formsIn === 'dialog' && (action === 'return' || action === 'publish')
+                    ? 'dialog'
+                    : undefined
+                }
                 aria-expanded={
-                  action === 'return' || action === 'publish' ? form === action : undefined
+                  formsIn === 'page' && (action === 'return' || action === 'publish')
+                    ? form === action
+                    : undefined
                 }
                 onClick={() => start(action)}
               >
@@ -317,31 +358,27 @@ export default function LifecycleActions({
           </p>
         ) : null,
       )}
-      {form === 'return' ? (
-        <ReturnForm
-          criteria={reassessed && reassessment ? reassessment.returnCriteria : returnCriteria}
-          criteriaWait={reassessed ? undefined : returnCriteriaWait}
-          pending={pending}
-          onCancel={() => setForm(null)}
-          onSubmit={(note) =>
-            void run(() =>
-              perform('return', {
-                note,
-                ...(reassessed && reassessment
-                  ? { reassessed, reviewRevision: reassessment.reviewRevision }
-                  : {}),
-              }),
-            )
-          }
-        />
-      ) : null}
-      {form === 'publish' ? (
-        <PublishForm
-          calendarId={calendar.id}
-          pending={pending}
-          onCancel={() => setForm(null)}
-          onSubmit={(sei, replaces) => void run(() => perform('publish', { sei, replaces }))}
-        />
+      {formsIn === 'page' ? (
+        forms
+      ) : form ? (
+        <PanelDialog
+          open
+          id="lifecycle-dialog"
+          className="ui-panel-dialog--side lifecycle-dialog"
+          aria-labelledby="lifecycle-dialog-title"
+          onClose={() => {
+            if (!pending) setForm(null);
+          }}
+        >
+          <PanelHeader
+            title={form === 'return' ? actionLabels.return : 'Publicar calendário'}
+            titleId="lifecycle-dialog-title"
+            closeId="lifecycle-dialog-close"
+            disabled={pending}
+            onClose={() => setForm(null)}
+          />
+          {forms}
+        </PanelDialog>
       ) : null}
     </div>
   );

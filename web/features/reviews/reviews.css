@@ -115,18 +115,13 @@
 #review-editor {
   text-decoration: none;
 }
-/* The lifecycle's buttons sit beside the link, while its forms take a line of their own. */
+/* The decisions sit in the bar beside the save they wait for; why one is unavailable takes a line
+   of its own under them. */
 .review-lifecycle {
   display: contents;
 }
-.review-lifecycle > .actions {
-  margin-inline-start: auto;
-}
-.review-lifecycle > .lifecycle-form,
 .review-lifecycle > .lifecycle-unavailable {
   flex: 1 0 100%;
-}
-.review-lifecycle > .lifecycle-unavailable {
   margin: 0;
   color: var(--ui-muted);
   font-size: 0.875rem;
@@ -146,8 +141,7 @@
 .review-summary > .ui-notice {
   margin: 0;
 }
-.review-summary__holder,
-.review-summary__round {
+.review-summary__holder {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -155,15 +149,7 @@
   margin: 0;
   color: var(--ui-muted);
 }
-.review-summary__holder strong,
-.review-summary__round strong {
-  color: var(--ui-text);
-}
-/* What this round answers is the one line of context the reviewer acts on. */
-.review-summary__round {
-  padding: var(--ui-space-1) var(--ui-space-3);
-  border-radius: var(--ui-radius);
-  background: var(--ui-surface-muted);
+.review-summary__holder strong {
   color: var(--ui-text);
 }
 #root .review-summary__action {
@@ -190,6 +176,12 @@
   margin-block: var(--ui-space-4) var(--ui-space-3);
   padding-top: var(--ui-space-4);
   border-top: 1px solid var(--ui-border-soft);
+}
+/* First in its tab, under the rule of the tabs, it needs none of its own. */
+#review-criteria > .review-criteria-heading {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 .review-criteria-heading__title {
   display: flex;
@@ -247,6 +239,12 @@
   margin-top: var(--ui-space-4);
   padding-top: var(--ui-space-4);
   border-top: 1px solid var(--ui-border-soft);
+}
+/* First in its tab, it needs no rule to part it from the criteria. */
+#review-export > .review-conclusion {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 .review-conclusion__heading {
   display: flex;
@@ -395,6 +393,10 @@
 .review-preview-panel {
   margin-top: var(--ui-space-5);
 }
+/* Dimmed while a save is on its way: what is shown is about to be replaced. */
+.review-preview-document[aria-busy='true'] {
+  opacity: 0.6;
+}
 .review-preview-toolbar {
   position: sticky;
   top: calc(var(--scroll-inset-top, 0px) + var(--review-band-offset, 0px));
@@ -463,9 +465,6 @@ html:has(.review-bar) {
   }
 }
 @media (max-width: 600px) {
-  .review-lifecycle > .actions {
-    margin-inline-start: 0;
-  }
   .review-lifecycle > .lifecycle-unavailable {
     text-align: start;
   }

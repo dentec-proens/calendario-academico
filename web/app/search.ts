@@ -61,8 +61,14 @@ export function applicationSearch(input: Record<string, unknown>) {
     ...(input.aviso === 'acesso-negado' ? { aviso: 'acesso-negado' } : {}),
     // Operations log: the tab the administration reads; absent means the operations.
     // Review panel: `meus` lists the person's pareceres in every situation.
-    ...(input.aba === 'feedback' || input.aba === 'falhas' || input.aba === 'meus'
-      ? { aba: input.aba as 'feedback' | 'falhas' | 'meus' }
+    // Parecer: `historico` compares the submissions and `exportar` shows the document that goes to
+    // the SEI; absent means the review of the criteria.
+    ...(input.aba === 'feedback' ||
+    input.aba === 'falhas' ||
+    input.aba === 'meus' ||
+    input.aba === 'historico' ||
+    input.aba === 'exportar'
+      ? { aba: input.aba as 'feedback' | 'falhas' | 'meus' | 'historico' | 'exportar' }
       : {}),
     ...(typeof input.atividadeBusca === 'string' && input.atividadeBusca.trim()
       ? { atividadeBusca: input.atividadeBusca.slice(0, 200) }

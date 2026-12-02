@@ -348,7 +348,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
     await page.locator('#review-confirm-reassessment').click();
     await expect(page.locator('#review-stale-notice')).toHaveCount(0);
   }
-  await page.locator('#preview-review').click();
+  await page.locator('#review-section-tab-exportar').click();
   await expect(page.locator('#review-preview table')).toBeVisible();
   await expect(page.locator('#review-preview')).toContainText(
     'Observação sintética preservada no Convex.',
