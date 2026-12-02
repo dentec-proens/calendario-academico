@@ -43,7 +43,7 @@ async function stored(item: StoredCase) {
       },
     })
     .then(calendarRecordDates);
-  const frozen = item.content as unknown as Pick<Doc<'calendarContents'>, 'state'>;
+  const frozen = item.content as unknown as Pick<Doc<'calendarSubmissions'>, 'state'>;
   const content = await fixture.client.run(async (ctx) => {
     const row = (await ctx.db
       .query('calendarContents')

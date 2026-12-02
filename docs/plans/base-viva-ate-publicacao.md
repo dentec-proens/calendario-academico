@@ -259,12 +259,23 @@ privada da release. Desvios e detalhes da execução:
 - Ensaio com o backup restaurado num backend local, conferência das exportações antes e depois, e
   `rehearseBackup` sobre a exportação migrada.
 
-**Release B (estreitar), em qualquer release posterior.**
+**Release B (estreitar), implementada; aguarda publicação.**
 
 - Schema sem os campos antigos; o `state` do conteúdo deixa de aceitar `rulesetVersion`, que continua
   no envio (validadores separados).
 - `frozenBase` falha sem `publication`. Saem a reserva, a preservação do carimbo em `prepare-save`, o
   validador e o DTO de documentos e as migrações de `pending`.
+
+Desvios e detalhes da implementação:
+
+- `offerCalendarContent` deixou de levar `rulesetVersion`: é a definição do que o campus escreveu, e
+  criação, salvamento e ensaio não precisam mais tirar o carimbo um a um.
+- `contentHash` continua aceitando `documentSnapshot` opcional, para que o hash dos envios antigos,
+  que incluía a lista, se reproduza; um envio novo não tem a chave.
+- A publicação compara o `state` do conteúdo com o do envio sem `rulesetVersion`, que só o envio
+  guarda.
+- As migrações da release A saíram do código: o schema estreito, aceito no deploy, é a prova de que
+  terminaram.
 - Numa release ainda posterior, `institutionalSnapshot` e `catalogueRevision` saem do DTO do
   calendário, quando não houver mais abas de antes da release A.
 - Fica para depois: a tabela `documents` e sua referência em `auditTarget`, e o `contentHash` legado.

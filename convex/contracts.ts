@@ -208,6 +208,8 @@ export const identityInput = v.object({
 });
 export const saveState = v.object({
   ...contentState.fields,
+  /** The rules the editor applied, which must be those in force. */
+  rulesetVersion: v.optional(v.string()),
   year: v.number(),
   campus: v.string(),
 });

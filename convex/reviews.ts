@@ -243,14 +243,12 @@ export const reviewHistory = query({
       .paginate(paginationOpts);
     return {
       page: result.page.map(
-        // `processNumber` and `documentSnapshot` stay only until the contraction of their
-        // migrations.
+        // `processNumber` stays only until the contraction of its migration.
         ({
           _id,
           _creationTime,
           reviewId: _reviewId,
           processNumber: _processNumber,
-          documentSnapshot: _documents,
           ...fields
         }) => ({
           ...fields,
@@ -433,8 +431,7 @@ export const saveReview = mutation({
       ...(reassessment ? { reassessment } : {}),
     };
     if (prior) {
-      // The documents a parecer kept leave its archived revisions too (`clearReviewDocuments`).
-      const { _id, _creationTime: _creation, documentSnapshot: _documents, ...fields } = prior;
+      const { _id, _creationTime: _creation, ...fields } = prior;
       await ctx.db.insert('reviewVersions', { reviewId: _id, ...fields });
       await ctx.db.replace(_id, next);
     } else await ctx.db.insert('reviews', next);
@@ -624,13 +621,12 @@ export const submissionReview = query({
       )
       .unique();
     if (!archived) fail('Parecer não encontrado.', 404);
-    // `processNumber` and `documentSnapshot` stay only until the contraction of their migrations.
+    // `processNumber` stays only until the contraction of its migration.
     const {
       _id,
       _creationTime,
       reviewId: _reviewId,
       processNumber: _processNumber,
-      documentSnapshot: _documents,
       ...fields
     } = archived;
     return {

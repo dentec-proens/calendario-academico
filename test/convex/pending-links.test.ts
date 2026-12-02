@@ -14,7 +14,6 @@ import {
   offerOrganizationDraft,
   organizationDraftStages,
 } from '../../src/domain/calendar/organization/offers.ts';
-import { rulesetVersion } from '../../src/domain/policies/registry.ts';
 import {
   auditedToReview,
   cascavelDraft,
@@ -48,7 +47,7 @@ async function stored(fixture: PendingLinksFixture) {
       .withIndex('by_calendarId', (q) => q.eq('calendarId', created.id))
       .unique();
     if (!content) throw Error('Conteúdo esperado.');
-    const state = offerCalendarContent({ ...fixture, rulesetVersion: rulesetVersion(fixture) });
+    const state = offerCalendarContent(fixture);
     await ctx.db.patch(content._id, { state: state as ContentState });
   });
   const record = await actor

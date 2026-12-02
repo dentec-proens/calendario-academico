@@ -18,20 +18,14 @@ export interface RehearsalCalendar {
   status: CalendarStatus;
   year: number;
   campus: string;
-  /**
-   * What the campus wrote. A content stored before the base was frozen only on publication may
-   * still carry the rules stamp, which a save keeps.
-   */
+  /** What the campus wrote. */
   state: Record<string, unknown>;
   /**
    * The current submission, whose copy of the base the parecer was made against. A calendar keeps
    * no copy of its own until the publication freezes one.
    */
   submitted?: RehearsalSubmission;
-  /**
-   * Whether a published calendar keeps the copy of the base it was published under, in
-   * `publication` or, until the migration ends, in its own fields.
-   */
+  /** Whether a published calendar keeps, in `publication`, the base it was published under. */
   frozen?: boolean;
 }
 export interface RehearsalBase {

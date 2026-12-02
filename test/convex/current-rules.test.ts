@@ -10,7 +10,7 @@ import type { Id } from '../../convex/_generated/dataModel';
 
 const previousRules = 'consup-292-2027-v6';
 
-async function draftUnderOldRules() {
+async function newDraft() {
   const fixture = await createNativeFixture({
     catalogue: {
       revision: 1,
@@ -41,7 +41,6 @@ async function draftUnderOldRules() {
     })
     .then(calendarRecordDates);
   await seedCourses(fixture, record.id);
-  await stampRules(fixture, record.id as Id<'calendars'>, previousRules);
   const current = rulesetVersion(record.state);
   return { ...fixture, account, record, current };
 }
@@ -58,24 +57,8 @@ async function storedContent(
   );
 }
 
-async function stampRules(
-  { client }: Awaited<ReturnType<typeof createNativeFixture>>,
-  id: Id<'calendars'>,
-  version: string,
-) {
-  await client.run(async (ctx) => {
-    const content = await ctx.db
-      .query('calendarContents')
-      .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
-      .unique();
-    await ctx.db.patch(content!._id, {
-      state: { ...content!.state, rulesetVersion: version },
-    });
-  });
-}
-
-test('a draft under older rules follows the rules in force and saves without any acceptance', async () => {
-  const fixture = await draftUnderOldRules();
+test('a draft follows the rules in force, and only what the campus writes makes a version', async () => {
+  const fixture = await newDraft();
   const { account, record, current } = fixture;
   const id = record.id as Id<'calendars'>;
   const fresh = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
@@ -97,11 +80,10 @@ test('a draft under older rules follows the rules in force and saves without any
     .then(calendarSaveDates);
   expect(saved.version).toBe(fresh.version + 1);
   expect(saved.state.rulesetVersion).toBe(current);
-  expect((await storedContent(fixture, id))!.state.rulesetVersion).toBe(previousRules);
 });
 
 test('submitting records the rules in force in the submission, and the review can go on', async () => {
-  const fixture = await draftUnderOldRules();
+  const fixture = await newDraft();
   const { account, record, current, client } = fixture;
   const id = record.id as Id<'calendars'>;
   await act(account, id, 'submit');
@@ -114,7 +96,7 @@ test('submitting records the rules in force in the submission, and the review ca
   expect(submission!.state.rulesetVersion).toBe(current);
   await saveReview(account, id);
   expect((await account.query(api.reviews.review, { id })).stale).toBe(false);
-  // The content still stores the older stamp: the publication compares what the campus wrote.
+  // The publication compares what the campus wrote, apart from the rules the submission recorded.
   await act(account, id, 'conclude');
   await act(account, id, 'publish', { sei: '23411.000001/2027-11' });
   const published = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
@@ -123,12 +105,11 @@ test('submitting records the rules in force in the submission, and the review ca
   const stored = (await storedContent(fixture, id))!;
   expect(stored.publication).toMatchObject({ rulesetVersion: current, catalogueRevision: 1 });
   expect(stored.publication!.events.map(({ name }) => name)).toEqual(['Feriado']);
-  expect(stored.state.rulesetVersion).toBe(previousRules);
   expect(published.state.rulesetVersion).toBe(current);
 });
 
 test('the publication refuses content that differs from the submission reviewed', async () => {
-  const fixture = await draftUnderOldRules();
+  const fixture = await newDraft();
   const { account, record, client } = fixture;
   const id = record.id as Id<'calendars'>;
   await act(account, id, 'submit');
@@ -146,7 +127,7 @@ test('the publication refuses content that differs from the submission reviewed'
 });
 
 test('the parecer of a published calendar answers the rules it was published under', async () => {
-  const fixture = await draftUnderOldRules();
+  const fixture = await newDraft();
   const { account, record, client } = fixture;
   const id = record.id as Id<'calendars'>;
   await act(account, id, 'submit');
@@ -175,24 +156,20 @@ test('the parecer of a published calendar answers the rules it was published und
 });
 
 test('rules changed during the review are reassessed in the parecer, without a return', async () => {
-  const fixture = await draftUnderOldRules();
+  const fixture = await newDraft();
   const { account, record, client, current } = fixture;
   const id = record.id as Id<'calendars'>;
   await act(account, id, 'submit');
-  // As if submitted while the previous rules were in force: content and submission carry them.
+  // As if submitted while the previous rules were in force: the submission recorded them.
   await client.run(async (ctx) => {
     await ctx.db.patch(id, { status: 'em_revisao' });
-    const content = await ctx.db
-      .query('calendarContents')
-      .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
-      .unique();
     const submission = await ctx.db
       .query('calendarSubmissions')
       .withIndex('by_calendarId_and_sequence', (q) => q.eq('calendarId', id))
       .unique();
-    const state = { ...content!.state, rulesetVersion: previousRules };
-    await ctx.db.patch(content!._id, { state });
-    await ctx.db.patch(submission!._id, { state });
+    await ctx.db.patch(submission!._id, {
+      state: { ...submission!.state, rulesetVersion: previousRules },
+    });
   });
   const locked = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
   expect(locked.state.rulesetVersion, 'assessed under the rules in force').toBe(current);
@@ -233,11 +210,10 @@ test('creating a calendar stores only what the campus wrote', async () => {
   });
   const stored = (await storedContent(fixture, created.id as Id<'calendars'>))!;
   expect(Object.keys(stored).sort()).toEqual(['_creationTime', '_id', 'calendarId', 'state']);
-  expect(stored.state).not.toHaveProperty('rulesetVersion');
 });
 
 test('a new version follows the base and the rules in force, not the copy its origin froze', async () => {
-  const fixture = await draftUnderOldRules();
+  const fixture = await newDraft();
   const { account, record, current } = fixture;
   const id = record.id as Id<'calendars'>;
   await act(account, id, 'submit');
@@ -256,11 +232,10 @@ test('a new version follows the base and the rules in force, not the copy its or
   // A draft stores what the campus wrote and nothing of the base its origin froze.
   const stored = (await storedContent(fixture, copy.id as Id<'calendars'>))!;
   expect(Object.keys(stored).sort()).toEqual(['_creationTime', '_id', 'calendarId', 'state']);
-  expect(stored.state).not.toHaveProperty('rulesetVersion');
 });
 
 async function withNewEvent() {
-  const context = await draftUnderOldRules();
+  const context = await newDraft();
   await context.account.mutation(api.catalogue.saveCatalogue, { body: newHoliday });
   return context;
 }
@@ -277,7 +252,7 @@ test('a catalogue change makes no version and no copy, even when a person saves'
     body: { version: fresh.version, state: fresh.state },
   });
   expect(saved.version).toBe(fresh.version);
-  // The rules stamp an earlier save left stays; no copy of the base is written.
+  // No copy of the base is written.
   const stored = (await storedContent(fixture, id))!;
   expect(Object.keys(stored).sort()).toEqual(['_creationTime', '_id', 'calendarId', 'state']);
 });
@@ -298,7 +273,7 @@ test('a changed base that leaves no pendency is submitted, and only the submissi
 });
 
 test('a submission with a pendency under the base in force is refused without writing', async () => {
-  const fixture = await draftUnderOldRules();
+  const fixture = await newDraft();
   const { account, record, client } = fixture;
   const id = record.id as Id<'calendars'>;
   await account.run((ctx) => seedSubmittable(ctx, id));
@@ -330,7 +305,7 @@ test('a submission with a pendency under the base in force is refused without wr
 });
 
 test('the administration sees the reach of a catalogue change, in editing and under review, before saving', async () => {
-  const { account, record } = await draftUnderOldRules();
+  const { account, record } = await newDraft();
   const body = {
     revision: 1,
     name: 'Feriado novo',
@@ -394,7 +369,7 @@ test('the audit says what changed in the catalogue', async () => {
 });
 
 test('a returned calendar can be submitted again from the review page', async () => {
-  const { account, record } = await draftUnderOldRules();
+  const { account, record } = await newDraft();
   await act(account, record.id, 'submit');
   await act(account, record.id, 'return', { note: 'Ajustar.' });
   await act(account, record.id, 'submit');

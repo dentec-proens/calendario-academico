@@ -500,7 +500,7 @@ test('backend rejects a newly moved stage in the wrong semester but preserves un
       .query('calendarContents')
       .withIndex('by_calendarId', (q) => q.eq('calendarId', record.id))
       .unique())!;
-    const { year: _year, campus: _campus, ...state } = bad;
+    const { year: _year, campus: _campus, rulesetVersion: _rules, ...state } = bad;
     await ctx.db.patch(content._id, { state });
   });
   const migrated = await actor

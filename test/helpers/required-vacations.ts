@@ -62,7 +62,10 @@ export function submittableState<S extends CalendarContent>(
     !contentIssues({ ...candidate, year } as never, institutionalSnapshot as never).length;
   const vacations = withRequiredVacations(state);
   if (clean(vacations)) return vacations;
-  const ready = { ...readyContent(state.offers), rulesetVersion: state.rulesetVersion };
+  const ready = {
+    ...readyContent(state.offers),
+    ...(state.rulesetVersion ? { rulesetVersion: state.rulesetVersion } : {}),
+  };
   const own = new Set(state.events.map((event) => event.id));
   const merged = {
     ...state,

@@ -70,27 +70,16 @@ test('a stored difference is told in the terminal, and its values stay with the 
   const directory = backup({
     calendars: [draft],
     campuses: [campus],
-    // As stored before the migration that left the base and the stamp out of contents.
-    calendarContents: [
-      row({
-        calendarId: 'c',
-        catalogueRevision: 1,
-        institutionalSnapshot: [],
-        documentSnapshot: [],
-        state: {
-          ...readyContent(),
-          rulesetVersion: 'consup-292-2027-v1',
-          observanceDates: {},
-        },
-      }),
-    ],
+    // An empty list of observances, which a save no longer writes.
+    calendarContents: [row({ calendarId: 'c', state: { ...readyContent(), observanceDates: {} } })],
   });
   const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   assertRehearsal(directory, false);
   const printed = log.mock.calls.flat().join('\n');
   expect(printed).toContain('Conteúdo gravado difere');
   expect(printed).toContain('observanceDates: muda em 1.');
-  expect(printed).not.toContain('consup-292-2027-v1');
+  // The example is only in the file.
+  expect(printed).not.toContain('ausente');
   const saved = JSON.parse(readFileSync(join(directory, 'rehearsal.json'), 'utf8')) as {
     changes: Record<string, number>;
     examples: Record<string, unknown>;

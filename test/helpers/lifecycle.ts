@@ -95,8 +95,9 @@ export function readyContent(given: readonly CalendarOffer[] = [integrado]): Cal
     if (stage) event.start = event.end = civilDate(`2027-0${Number(stage[1]) + 1}-01`);
     state.events.push(event);
   }
+  // What the campus writes: until publication the calendar follows the rules in force.
   const { year: _year, ...content } = state;
-  return { ...content, rulesetVersion: rulesetVersion(state) };
+  return content;
 }
 
 export async function calendarStatus(client: Client, id: Id<'calendars'>) {

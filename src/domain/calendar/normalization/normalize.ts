@@ -209,21 +209,15 @@ export function normalizeOfferCalendar(
   };
 }
 
-export function offerCalendarContent(state: CalendarContent): CalendarContent {
-  const {
-    schemaVersion,
-    rulesetVersion,
-    offers,
-    weekdays,
-    weekConfirmed,
-    periods,
-    events,
-    observanceDates,
-  } = state;
+/** What the campus wrote, never the rules in force: only the publication freezes those, apart. */
+export function offerCalendarContent(
+  state: CalendarContent,
+): Omit<CalendarContent, 'rulesetVersion'> {
+  const { schemaVersion, offers, weekdays, weekConfirmed, periods, events, observanceDates } =
+    state;
   return JSON.parse(
     JSON.stringify({
       schemaVersion,
-      rulesetVersion,
       offers,
       weekdays,
       weekConfirmed,
@@ -231,5 +225,5 @@ export function offerCalendarContent(state: CalendarContent): CalendarContent {
       events,
       observanceDates,
     }),
-  ) as CalendarContent;
+  ) as Omit<CalendarContent, 'rulesetVersion'>;
 }

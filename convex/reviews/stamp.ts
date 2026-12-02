@@ -77,8 +77,7 @@ export async function confirmReassessment(
   const adoptsRules = fresh !== null && fresh !== 'all' && !fresh.length;
   if (stampsCurrent(review, loaded) && !adoptsRules) return review;
   const stamps = currentStamps(loaded);
-  // The documents a parecer kept leave it and its archived revisions (`clearReviewDocuments`).
-  const { _id, _creationTime, reassessment, documentSnapshot: _documents, ...fields } = review;
+  const { _id, _creationTime, reassessment, ...fields } = review;
   const kept =
     review.submissionId === stamps.submissionId
       ? reassessment

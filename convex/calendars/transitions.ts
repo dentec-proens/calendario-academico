@@ -74,7 +74,8 @@ export interface TransitionRequest {
 
 const actor = (user: Member) => ({ id: user.id, name: user.name });
 
-function withoutRules({ rulesetVersion: _rules, ...state }: Doc<'calendarContents'>['state']) {
+/** What the campus sent, apart from the rules in force then, which its content never stores. */
+function withoutRules({ rulesetVersion: _rules, ...state }: Doc<'calendarSubmissions'>['state']) {
   return state;
 }
 
@@ -262,7 +263,7 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       // made under, and the content stores none.
       if (
         row.version !== submission.contentVersion ||
-        !equalValues(withoutRules(content.state), withoutRules(submission.state))
+        !equalValues(content.state, withoutRules(submission.state))
       )
         fail('O conteúdo do calendário difere do envio revisado.', 409);
       if (!readiness.ready) fail('Resolva as pendências da conferência antes de publicar.', 409);

@@ -191,10 +191,9 @@ export const createCalendar = mutation({
     // Checked against the inserted row, which the rule leaves out; a refusal rolls back the insert.
     await assertLabel(ctx, (await ctx.db.get(id))!);
     // Only what the campus wrote: the base and the rules are read live until the publication.
-    const { rulesetVersion: _inForce, ...written } = offerCalendarContent(state);
     await ctx.db.insert('calendarContents', {
       calendarId: id,
-      state: written as validators.ContentState,
+      state: offerCalendarContent(state) as validators.ContentState,
     });
     await appendAudit(
       ctx,
@@ -539,10 +538,9 @@ export const createCalendarVersion = mutation({
     });
     // The review and the base frozen by the publication belong to the published calendar and are
     // not copied: the new draft follows the base and the rules in force, like any other.
-    // A published content may predate a merge or a retirement of activities, or still carry the
-    // rules stamp contents used to keep; the new draft starts merged, without dates of retired
-    // activities and with no stamp.
-    const { rulesetVersion: _published, ...written } = withRetiredActivitiesDropped(
+    // A published content may predate a merge or a retirement of activities; the new draft starts
+    // merged and without dates of retired activities.
+    const written = withRetiredActivitiesDropped(
       withPedagogicalMeetingsMerged(content.state, policyFor(row.year)),
       policyFor(row.year),
     );

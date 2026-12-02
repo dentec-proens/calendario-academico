@@ -13,7 +13,6 @@ import {
   type DateInput,
 } from '../../src/domain/calendar/commands/events.ts';
 import { linksToReview } from '../../src/domain/calendar/activities/links.ts';
-import { rulesetVersion } from '../../src/domain/policies/registry.ts';
 import { ivaiporaDraft } from '../fixtures/pending-links-2027.ts';
 
 /**
@@ -44,7 +43,7 @@ async function stored() {
       .withIndex('by_calendarId', (q) => q.eq('calendarId', created.id))
       .unique();
     if (!content) throw Error('Conteúdo esperado.');
-    const state = offerCalendarContent({ ...fixture, rulesetVersion: rulesetVersion(fixture) });
+    const state = offerCalendarContent(fixture);
     await ctx.db.patch(content._id, { state: state as ContentState });
   });
   const current = () =>

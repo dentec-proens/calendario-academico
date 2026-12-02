@@ -9,7 +9,6 @@ import { createNativeFixture } from '../helpers/native-database.ts';
 import { act, actAsIs, calendarStatus, readyContent, saveReview } from '../helpers/lifecycle.ts';
 import { cycleLink, definedStage } from '../helpers/activity-links.ts';
 import { offerCalendarContent } from '../../src/domain/calendar/normalization/normalize.ts';
-import { rulesetVersion } from '../../src/domain/policies/registry.ts';
 import {
   activityChangeOptions,
   changeActivity,
@@ -54,7 +53,7 @@ async function stored(content: CalendarContent & { year: number }, kinds: string
       .withIndex('by_calendarId', (q) => q.eq('calendarId', created.id))
       .unique();
     if (!row) throw Error('Conteúdo esperado.');
-    const state = offerCalendarContent({ ...content, rulesetVersion: rulesetVersion(content) });
+    const state = offerCalendarContent(content);
     await ctx.db.patch(row._id, { state: state as ContentState });
   });
   const current = () =>

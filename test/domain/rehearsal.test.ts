@@ -7,14 +7,14 @@ import {
 import { readyContent } from '../helpers/lifecycle.ts';
 
 const base: RehearsalBase = { revision: 1, events: [] };
-/** A content as stored: with the rules stamp before the migration that removes it, without after. */
-const calendar = (status: 'rascunho' | 'enviado', rulesetVersion?: string): RehearsalCalendar => {
+/** A content as stored: what the campus wrote, without the rules in force. */
+const calendar = (status: 'rascunho' | 'enviado'): RehearsalCalendar => {
   const content = readyContent();
   return {
     status,
     year: 2027,
     campus: 'Campus',
-    state: JSON.parse(JSON.stringify({ ...content, rulesetVersion })) as Record<string, unknown>,
+    state: JSON.parse(JSON.stringify(content)) as Record<string, unknown>,
     // The copy of the base the submission keeps.
     ...(status === 'enviado'
       ? { submitted: { catalogueRevision: 1, institutionalSnapshot: [] } }
@@ -22,10 +22,10 @@ const calendar = (status: 'rascunho' | 'enviado', rulesetVersion?: string): Rehe
   };
 };
 
-test('a content without the rules stamp, as the migration leaves it, saves without gaining one', () => {
+test('a draft saves without moving its dates', () => {
   const result = rehearseCalendar(calendar('rascunho'), base);
   if (result.outcome !== 'saves') throw new Error(result.outcome);
-  expect(result.changed.filter(({ path }) => path === 'rulesetVersion')).toEqual([]);
+  expect(result.changed.filter(({ path }) => /start|end/i.test(path))).toEqual([]);
 });
 
 test('a calendar under review without its current submission is a failure', () => {
@@ -36,28 +36,20 @@ test('a calendar under review without its current submission is a failure', () =
   });
 });
 
-test('a calendar under older rules saves, keeping its stored stamp and its dates', () => {
-  const result = rehearseCalendar(calendar('rascunho', 'consup-292-2027-v6'), base);
-  if (result.outcome !== 'saves') throw new Error(result.outcome);
-  // Until publication the rules in force apply without being stored.
-  expect(result.changed.filter(({ path }) => path === 'rulesetVersion')).toEqual([]);
-  expect(result.changed.filter(({ path }) => /start|end/i.test(path))).toEqual([]);
-});
-
 test('a calendar that the checks of a save refuse is reported, not hidden', () => {
   const broken = calendar('rascunho');
   broken.state = { ...broken.state, periods: 'inválido' };
   expect(rehearseCalendar(broken, base).outcome).toBe('fails');
 });
 
-test('a calendar under review keeps its course under newer rules it meets', () => {
-  expect(rehearseCalendar(calendar('enviado', 'consup-292-2027-v6'), base)).toEqual({
+test('a calendar under review that meets the rules in force keeps its course', () => {
+  expect(rehearseCalendar(calendar('enviado'), base)).toEqual({
     outcome: 'unaffected',
   });
 });
 
-test('a calendar under review needs a return when newer rules leave it a pendency', () => {
-  const sent = calendar('enviado', 'consup-292-2027-v6');
+test('a calendar under review needs a return when the rules in force leave it a pendency', () => {
+  const sent = calendar('enviado');
   const events = (sent.state.events as { activity?: { activityId: string } }[]).filter(
     (event) => event.activity?.activityId !== 'school-vacation',
   );
@@ -68,12 +60,12 @@ test('a calendar under review needs a return when newer rules leave it a pendenc
 
 test('a published calendar reads only its frozen base and has nothing to return', () => {
   const published = {
-    ...calendar('enviado', 'consup-292-2027-v6'),
+    ...calendar('enviado'),
     status: 'vigente' as const,
     frozen: true,
   };
   expect(rehearseCalendar(published, base)).toEqual({ outcome: 'unaffected' });
-  // The migration refuses a published calendar without the copy, so the release stops here first.
+  // Without the copy nothing says what the calendar was published under: the release stops here.
   expect(rehearseCalendar({ ...published, frozen: false }, base)).toEqual({
     outcome: 'fails',
     error: 'Calendário publicado sem a cópia da base.',

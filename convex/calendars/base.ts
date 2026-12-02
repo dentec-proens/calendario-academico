@@ -1,7 +1,7 @@
 import { readActivityDates } from '../../src/domain/calendar/civil-dates.ts';
 import { applicableEvents, baseIdentity } from '../../src/domain/calendar/base';
 import { rulesetVersion } from '../../src/domain/policies/registry';
-import type { DomainState, contentPublication, institutionalEventSnapshot } from '../validators';
+import type { DomainState, institutionalEventSnapshot } from '../validators';
 import type { Infer } from 'convex/values';
 import type { Doc } from '../_generated/dataModel';
 import type { catalogue } from '../catalogue/model';
@@ -35,30 +35,12 @@ export function inspectBase(state: DomainState, base: Awaited<ReturnType<typeof 
   });
 }
 
-type Published = Pick<
-  Doc<'calendarContents'>,
-  'publication' | 'catalogueRevision' | 'institutionalSnapshot'
->;
-/**
- * The copy a content published before `publication` existed kept in its own fields. Only until
- * `migrateContentPublication` finishes: it leaves in release B, when `frozenBase` requires
- * `publication`.
- */
-function legacyPublication(
-  state: DomainState,
-  content: Published,
-): Infer<typeof contentPublication> | undefined {
-  if (content.institutionalSnapshot === undefined || content.catalogueRevision === undefined)
-    return undefined;
-  return {
-    events: content.institutionalSnapshot,
-    catalogueRevision: content.catalogueRevision,
-    rulesetVersion: state.rulesetVersion ?? rulesetVersion(state),
-  };
-}
 /** A published calendar reads only the base and the rules frozen by its publication. */
-export function frozenBase(state: DomainState, content: Published) {
-  const publication = content.publication ?? legacyPublication(state, content);
+export function frozenBase(
+  state: DomainState,
+  content: Pick<Doc<'calendarContents'>, 'publication'>,
+) {
+  const { publication } = content;
   if (!publication) return fail('O calendário publicado não guarda a base da publicação.', 500);
   return assess(state, {
     rulesetVersion: publication.rulesetVersion,

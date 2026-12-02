@@ -83,10 +83,9 @@ test.each([
       .unique();
     const state = change(content!.state as never);
     await ctx.db.patch(content!._id, { state } as never);
-    const next = { ...content!, state };
     await ctx.db.patch(submission!._id, {
       state,
-      contentHash: contentHash(next as never),
+      contentHash: contentHash({ ...submission!, state } as never),
     } as never);
   });
   await expect(act(f.admin, f.id, 'publish', { sei })).rejects.toThrow(/pendências/);
@@ -135,14 +134,12 @@ test('a calendar submitted before v10 without school vacations needs a return', 
       .query('calendarSubmissions')
       .withIndex('by_calendarId_and_sequence', (q) => q.eq('calendarId', f.id))
       .unique();
-    const state = {
-      ...without('school-vacation')(content!.state as never),
-      rulesetVersion: 'consup-292-2027-v9',
-    };
-    await ctx.db.patch(content!._id, { state } as never);
+    const written = without('school-vacation')(content!.state as never);
+    const state = { ...written, rulesetVersion: 'consup-292-2027-v9' };
+    await ctx.db.patch(content!._id, { state: written } as never);
     await ctx.db.patch(submission!._id, {
       state,
-      contentHash: contentHash({ ...content!, state } as never),
+      contentHash: contentHash({ ...submission!, state } as never),
     } as never);
   });
   expect((await f.admin.query(api.reviews.review, { id: f.id })).contentIssues.join(' ')).toMatch(

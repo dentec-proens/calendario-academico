@@ -24,12 +24,18 @@ function canonical(value: unknown): unknown {
   return value;
 }
 
-/** Legacy: kept because the submission's schema asks for it, and nothing reads it. */
+/**
+ * Legacy: kept because the submission's schema asks for it, and nothing reads it. Submissions made
+ * before the documents left the evidence hashed their list too, which the migration erased: only a
+ * copy that still has the list, as a backup, reproduces their hash.
+ */
 export function contentHash(
   content: Pick<
     Doc<'calendarSubmissions'>,
-    'state' | 'catalogueRevision' | 'institutionalSnapshot' | 'documentSnapshot'
-  >,
+    'state' | 'catalogueRevision' | 'institutionalSnapshot'
+  > & {
+    documentSnapshot?: unknown[];
+  },
 ) {
   const { state, catalogueRevision, institutionalSnapshot, documentSnapshot } = content;
   return bytesToHex(

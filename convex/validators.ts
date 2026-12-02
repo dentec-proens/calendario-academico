@@ -122,9 +122,9 @@ export const calendarOffer = v.object({
   ),
   intake: v.optional(v.record(v.string(), v.literal(true))),
 });
+/** What the campus wrote. Until publication the calendar follows the rules in force. */
 export const contentState = v.object({
   schemaVersion: v.literal(7),
-  rulesetVersion: v.optional(v.string()),
   offers: v.array(calendarOffer),
   weekdays: v.array(v.number()),
   weekConfirmed: v.boolean(),
@@ -132,8 +132,15 @@ export const contentState = v.object({
   events: v.array(event),
   observanceDates: v.optional(v.record(v.string(), v.string())),
 });
+/**
+ * The rules a calendar is assessed under: the ones in force, those a submission was made under or
+ * those its publication froze.
+ */
+const rulesStamp = { rulesetVersion: v.optional(v.string()) };
+/** The content with the rules it is read under. */
 export const domainState = v.object({
   ...contentState.fields,
+  ...rulesStamp,
   year: v.number(),
   campus: v.string(),
 });
@@ -157,22 +164,6 @@ export const documentStatus = v.union(
   v.literal('vigente'),
   v.literal('arquivado'),
 );
-export const documentSnapshot = v.object({
-  id: v.id('documents'),
-  year: v.number(),
-  type: documentType,
-  title: v.string(),
-  source: v.string(),
-  ...fileFields,
-  size: v.optional(v.number()),
-  status: documentStatus,
-  version: v.number(),
-  createdAt: v.number(),
-  createdBy: v.optional(v.id('users')),
-  publishedAt: v.optional(v.number()),
-  publishedBy: v.optional(v.id('users')),
-  archivedAt: v.optional(v.number()),
-});
 export const reviewEntry = v.object({
   id: v.string(),
   status: v.union(
@@ -241,25 +232,11 @@ export const contentPublication = v.object({
   catalogueRevision: v.number(),
   rulesetVersion: v.string(),
 });
-/**
- * A legacy list of reference documents, copied into contents, submissions and pareceres. Nothing
- * reads it anymore.
- */
-export const legacyDocumentSnapshot = v.optional(v.array(documentSnapshot));
 export const contentFields = {
   calendarId: v.id('calendars'),
-  /**
-   * What the campus wrote. `rulesetVersion` is a legacy stamp only `migrateContentPublication`
-   * removes; it stays accepted here because the submission shares this validator.
-   */
   state: contentState,
   /** Present exactly when the calendar was published. */
   publication: v.optional(contentPublication),
-  // Contraction pending: the copy of the base each content used to keep. `migrateContentPublication`
-  // moves it into `publication` when published and removes it from every content.
-  catalogueRevision: v.optional(v.number()),
-  institutionalSnapshot: v.optional(v.array(institutionalEventSnapshot)),
-  documentSnapshot: legacyDocumentSnapshot,
 };
 export const submissionFields = {
   calendarId: v.id('calendars'),
@@ -271,7 +248,8 @@ export const submissionFields = {
   previousSubmissionId: v.optional(v.id('calendarSubmissions')),
   contentVersion: v.number(),
   contentHash: v.string(),
-  state: contentState,
+  /** What the campus sent, with the rules in force then. */
+  state: v.object({ ...contentState.fields, ...rulesStamp }),
   catalogueRevision: v.number(),
   institutionalSnapshot: v.array(institutionalEventSnapshot),
   offerKinds: v.array(modality),

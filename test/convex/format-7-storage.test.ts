@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import { api } from '../../convex/_generated/api.js';
 import type { Id } from '../../convex/_generated/dataModel.js';
-import type { MutationCtx } from '../../convex/_generated/server.js';
 import { createNativeFixture } from '../helpers/native-database.ts';
 import {
   storedCases,
@@ -36,50 +35,23 @@ async function calendar() {
 }
 
 /**
- * The stored documents use synthetic names where the schema holds native IDs (users, documents,
- * files, the calendar). Those references become rows of the test database; everything else is the
- * stored value, unchanged.
+ * The stored documents use synthetic names where the schema holds native IDs (users, the calendar).
+ * Those references become rows of the test database. The fixtures predate the base frozen only on
+ * publication: as the migration of release 1d2b5481 did, the contents lose the copy of the base and
+ * the rules stamp, and every row loses the reference documents. Everything else is the stored value.
  */
-async function nativeReferences(
-  ctx: MutationCtx,
-  calendarId: Id<'calendars'>,
-  userId: Id<'users'>,
-  item: StoredCase,
-) {
-  const documentSnapshot = async (rows: Record<string, unknown>[]) => {
-    const result = [];
-    for (const { id: _id, storageId, createdBy, publishedBy, ...row } of rows) {
-      const id = await ctx.db.insert('documents', {
-        year: row.year,
-        type: row.type,
-        title: row.title,
-        source: row.source,
-        hash: row.hash,
-        filename: row.filename,
-        status: row.status,
-        version: row.version,
-        createdAt: row.createdAt,
-      } as never);
-      result.push({
-        ...row,
-        id,
-        ...(storageId ? { storageId: await ctx.storage.store(new Blob(['pdf'])) } : {}),
-        ...(createdBy ? { createdBy: userId } : {}),
-        ...(publishedBy ? { publishedBy: userId } : {}),
-      });
-    }
-    return result;
-  };
-  const submission = async ({ calendarId: _calendar, ...stored }: StoredSubmission) => ({
+function nativeReferences(calendarId: Id<'calendars'>, userId: Id<'users'>, item: StoredCase) {
+  const submission = ({
+    calendarId: _calendar,
+    documentSnapshot: _documents,
+    ...stored
+  }: StoredSubmission) => ({
     ...stored,
     calendarId,
     submittedBy: { ...(stored.submittedBy as object), id: userId },
-    documentSnapshot: await documentSnapshot(stored.documentSnapshot),
   });
-  return {
-    documentSnapshot: await documentSnapshot(item.content.documentSnapshot),
-    submissions: await Promise.all(item.submissions.map(submission)),
-  };
+  const { rulesetVersion: _stamp, ...state } = item.content.state as Record<string, unknown>;
+  return { state, submissions: item.submissions.map(submission) };
 }
 
 test('the stored fixtures are accepted by the schema', async () => {
@@ -89,13 +61,8 @@ test('the stored fixtures are accepted by the schema', async () => {
   const submissions = await fixture.client.run(async (ctx) => {
     let count = 0;
     for (const item of storedCases()) {
-      const native = await nativeReferences(ctx, calendarId, userId, item);
-      await ctx.db.patch(contentId, {
-        state: item.content.state as never,
-        catalogueRevision: item.content.catalogueRevision,
-        institutionalSnapshot: item.content.institutionalSnapshot as never,
-        documentSnapshot: native.documentSnapshot as never,
-      });
+      const native = nativeReferences(calendarId, userId, item);
+      await ctx.db.patch(contentId, { state: native.state as never });
       for (const submission of native.submissions) {
         await ctx.db.insert('calendarSubmissions', submission as never);
         count += 1;
