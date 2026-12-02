@@ -300,7 +300,6 @@ export const review = query({
         !!prior &&
         (!reviewForSubmission(prior, row) ||
           !reviewIsCurrent(prior, record.version, {
-            revision: compatibility.snapshot.revision,
             identity: compatibility.identity,
             rulesetVersion: currentRules,
           })),
@@ -342,7 +341,6 @@ export const saveReview = mutation({
       );
     if (
       !reviewIsCurrent(body, record.version, {
-        revision: base.revision,
         identity: compatibility.identity,
         rulesetVersion: currentRules,
       })
@@ -576,7 +574,6 @@ export const exportReview = query({
       prior.revision !== revision ||
       !reviewForSubmission(prior, row) ||
       !reviewIsCurrent(prior, record.version, {
-        revision: compatibility.snapshot.revision,
         identity: compatibility.identity,
         rulesetVersion: rulesetVersion(record.state),
       })

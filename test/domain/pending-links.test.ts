@@ -271,7 +271,7 @@ test('readings of a kept link without activity do not fail; review blocks the co
   const record = { id: 'c', name: 'Ivaiporã', version: 1, catalogueRevision: 1, state };
   const readiness = releaseReadiness(
     { ...record, institutionalSnapshot: [] },
-    { catalogue: { revision: 1 } },
+    { base: { identity: 'base-v3:test' } },
   );
   // The link can be corrected (`changeActivity`), so a date to review blocks the conclusion.
   const blocking = readiness.issues.filter((issue) => issue.startsWith('Vínculo a conferir'));
@@ -311,7 +311,7 @@ describe('links kept without generated activity', () => {
     const state = conflictingLinks();
     const readiness = releaseReadiness(
       { id: 'c', version: 1, state, institutionalSnapshot: [] },
-      { catalogue: { revision: 1 } },
+      { base: { identity: 'base-v3:test' } },
     );
     const blocking = readiness.issues.filter((issue) => issue.startsWith('Vínculo a conferir'));
     expect(blocking).toHaveLength(linksToReview(state).size);

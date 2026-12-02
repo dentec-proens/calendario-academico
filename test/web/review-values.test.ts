@@ -21,6 +21,7 @@ const opened = (
     source: { norm: 'Norma' },
     calendar: { year: 2027, version: 1 },
     catalogueRevision: 1,
+    baseIdentity: 'base-v3:abc',
     submission: { id: 'envio' },
     initialConclusion: 'Inicial',
     criteria: ['a', 'b', 'c'].map((id) => ({
@@ -33,6 +34,7 @@ const opened = (
       submissionId: 'envio',
       calendarVersion: 1,
       catalogueRevision: 1,
+      baseIdentity: 'base-v3:abc',
       conclusion: 'Conclusão escrita pelo parecerista.',
       entries,
     },

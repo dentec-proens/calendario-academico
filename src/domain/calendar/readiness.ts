@@ -424,8 +424,8 @@ export function submitRefusal(issues: readonly ContentIssue[]): string | undefin
  * after it. The rules come with it, so a calendar in force answers those it was approved under.
  */
 type BaseReference = {
-  catalogue: { revision: number };
-  base?: { identity: string; rulesetVersion?: string };
+  /** The base the calendar is assessed against; its identity outdates a parecer of other events. */
+  base: { identity: string; rulesetVersion?: string };
 };
 
 /** The content pendencies, without the review: what any campus may see of a calendar. */
@@ -451,9 +451,8 @@ export function releaseReadiness(
   const review = (db.reviews || []).find((r) => r.calendarId === record.id);
   const current =
     reviewIsCurrent(review, record.version, {
-      revision: db.catalogue.revision,
-      identity: db.base?.identity,
-      rulesetVersion: db.base?.rulesetVersion ?? policy.rulesetVersion(record.state),
+      identity: db.base.identity,
+      rulesetVersion: db.base.rulesetVersion ?? policy.rulesetVersion(record.state),
     }) &&
     (db.submissionId === undefined ||
       (db.submissionId !== null && review?.submissionId === db.submissionId));

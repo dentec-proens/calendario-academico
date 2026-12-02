@@ -44,11 +44,11 @@ test('equivalent revisions ignore ordering, operational metadata and offers outs
   expect(result.kind).toBe('equivalent');
   expect(result.identity).toBe(inspect(snapshot, snapshot, scope).identity);
 });
-test('a calendar is never compared with the documents in force, only identified by its own', () => {
+test('documents never make a calendar differ nor change its identity', () => {
   const result = inspect(snapshot, { revision: 2, events: [event] }, scope);
   expect(result.kind).toBe('equivalent');
   const other = { ...snapshot, documents: [{ ...document, hash: 'new' }] };
-  expect(inspect(other, other, scope).identity).not.toBe(result.identity);
+  expect(inspect(other, other, scope).identity).toBe(result.identity);
 });
 test('event changes are identified even at the same revision and change the identity', () => {
   const result = inspect(
@@ -74,23 +74,26 @@ test('campus adjustments do not manufacture institutional changes', () => {
   };
   expect(inspect(previous, snapshot, scope).kind).toBe('current');
 });
-test('human reviews follow evidenced content; legacy reviews conservatively follow their original revision', () => {
+test('a parecer follows the base events and the calendar version it was saved against', () => {
   const identity = inspect(snapshot, snapshot, scope).identity;
-  expect(
-    reviewIsCurrent({ calendarVersion: 1, catalogueRevision: 1, baseIdentity: identity }, 1, {
-      revision: 3,
-      identity,
-    }),
-  ).toBe(true);
-  expect(
-    reviewIsCurrent({ calendarVersion: 1, catalogueRevision: 1 }, 1, { revision: 3, identity }),
-  ).toBe(false);
-  expect(
-    reviewIsCurrent({ calendarVersion: 1, catalogueRevision: 1, baseIdentity: identity }, 2, {
-      revision: 3,
-      identity,
-    }),
-  ).toBe(false);
+  const current = { identity, rulesetVersion: undefined };
+  expect(reviewIsCurrent({ calendarVersion: 1, baseIdentity: identity }, 1, current)).toBe(true);
+  expect(reviewIsCurrent({ calendarVersion: 1, baseIdentity: identity }, 2, current)).toBe(false);
+  expect(reviewIsCurrent({ calendarVersion: 1 }, 1, current)).toBe(false);
+});
+
+test('identities recorded in earlier formats keep matching the same events', () => {
+  // Computed by the code of 546b5d39 for this snapshot, with an empty document list.
+  const hash = '4d011da12c8e2eac92776b52e839d73ec352219e8ab27ae384934201095248fe';
+  const rulesetVersion = 'consup-292-2027-v18';
+  const { identity } = inspect(snapshot, { ...snapshot, rulesetVersion }, scope);
+  for (const baseIdentity of [`base-v1:${hash}`, `base-v2:consup-292-2027-v17:${hash}`])
+    expect(
+      reviewIsCurrent({ calendarVersion: 1, baseIdentity, rulesetVersion }, 1, {
+        identity,
+        rulesetVersion,
+      }),
+    ).toBe(true);
 });
 
 test('2027 rules invalidate reviews without changing dates', () => {
@@ -99,9 +102,9 @@ test('2027 rules invalidate reviews without changing dates', () => {
   expect(result.kind).toBe('rules');
   expect(result.rules).toMatchObject({ before: undefined, after: rulesetVersion, changed: true });
   expect(result.rules.changes.map((change) => change.version)).toEqual([rulesetVersion]);
-  expect(result.identity).toMatch(/^base-v2:consup-292-2027-v1:/);
-  const current = { revision: 1, identity: result.identity, rulesetVersion };
-  const old = { calendarVersion: 1, catalogueRevision: 1, baseIdentity: result.identity };
+  expect(result.identity).toBe(inspect(snapshot, snapshot, scope).identity);
+  const current = { identity: result.identity, rulesetVersion };
+  const old = { calendarVersion: 1, baseIdentity: result.identity };
   expect(reviewIsCurrent(old, 1, current)).toBe(false);
   expect(reviewIsCurrent({ ...old, rulesetVersion }, 1, current)).toBe(true);
   expect(
@@ -121,22 +124,12 @@ test('a relaxing ruleset version keeps base identity and reviews made under the 
   expect(result.rules.changed).toBe(false);
   expect(result.rules.changes).toMatchObject([{ version: after, effect: 'relaxes' }]);
   expect(result.identity).toBe(previous.identity);
-  const review = {
-    calendarVersion: 1,
-    catalogueRevision: 1,
-    baseIdentity: previous.identity,
-    rulesetVersion: before,
-  };
-  expect(
-    reviewIsCurrent(review, 1, { revision: 1, identity: result.identity, rulesetVersion: after }),
-  ).toBe(true);
-  expect(
-    reviewIsCurrent({ ...review, rulesetVersion: 'consup-292-2027-v0' }, 1, {
-      revision: 1,
-      identity: result.identity,
-      rulesetVersion: after,
-    }),
-  ).toBe(false);
+  const review = { calendarVersion: 1, baseIdentity: previous.identity, rulesetVersion: before };
+  const current = { identity: result.identity, rulesetVersion: after };
+  expect(reviewIsCurrent(review, 1, current)).toBe(true);
+  expect(reviewIsCurrent({ ...review, rulesetVersion: 'consup-292-2027-v0' }, 1, current)).toBe(
+    false,
+  );
 });
 
 test('a version that binds no ruleset, as with every offer outside the norm, keeps the base identity', () => {
@@ -161,12 +154,9 @@ test('only what a campus needs to hear about is announced', () => {
   expect(announced(undefined, '2026-10-30T12:00:00.000Z')).toEqual(['v4']);
 });
 
-test('a review stamped against the same base content holds whatever rules the identity binds', () => {
-  const review = { calendarVersion: 3, catalogueRevision: 1, baseIdentity: 'base-v2:v16:abc' };
-  expect(reviewStampsCurrent(review, 3, { revision: 2, identity: 'base-v2:v17:abc' })).toBe(true);
-  expect(reviewStampsCurrent(review, 3, { revision: 1, identity: 'base-v2:v16:def' })).toBe(false);
-  expect(reviewStampsCurrent(review, 4, { revision: 1, identity: 'base-v2:v16:abc' })).toBe(false);
-  expect(
-    reviewStampsCurrent({ calendarVersion: 3, catalogueRevision: 1 }, 3, { revision: 1 }),
-  ).toBe(true);
+test('a review stamped against the same base events holds whatever rules are in force', () => {
+  const review = { calendarVersion: 3, baseIdentity: 'base-v2:v16:abc' };
+  expect(reviewStampsCurrent(review, 3, 'base-v3:abc')).toBe(true);
+  expect(reviewStampsCurrent(review, 3, 'base-v3:def')).toBe(false);
+  expect(reviewStampsCurrent(review, 4, 'base-v3:abc')).toBe(false);
 });

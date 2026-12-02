@@ -18,7 +18,7 @@ const source = structuredClone(
 const readiness = (state: ActivityState) =>
   releaseReadiness(
     { id: 'synthetic', version: 1, institutionalSnapshot: [], state },
-    { catalogue: { revision: 1 }, reviews: [] },
+    { base: { identity: 'base-v3:test' }, reviews: [] },
   );
 for (const status of [undefined, 'covered', 'own-regulation'] as const)
   test(`postgraduate scope does not suppress other findings (${String(status)})`, () => {

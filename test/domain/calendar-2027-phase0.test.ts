@@ -27,7 +27,7 @@ const state: ActivityState = {
 test('2027 integrated calendar is not blocked by veteran enrolment under article 11 V', () => {
   const result = releaseReadiness(
     { id: 'synthetic', state, institutionalSnapshot: [] },
-    { catalogue: { revision: 1 }, reviews: [] },
+    { base: { identity: 'base-v3:test' }, reviews: [] },
   );
   expect(result.issues.filter((issue) => /Rematrícula|Ajuste de matrículas/.test(issue))).toEqual(
     [],
@@ -57,7 +57,7 @@ test('2027 family meeting is pending only for the integrated offer', () => {
         },
         institutionalSnapshot: [],
       },
-      { catalogue: { revision: 1 }, reviews: [] },
+      { base: { identity: 'base-v3:test' }, reviews: [] },
     ).issues.filter((issue) => issue.includes('Reunião com familiares'));
   expect(familyIssues(['subsequente', 'graduacao'])).toEqual([]);
   expect(familyIssues(['integrado', 'subsequente'])).toEqual([

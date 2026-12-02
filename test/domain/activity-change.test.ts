@@ -324,7 +324,7 @@ describe('readiness', () => {
     const readiness = (content: PendingLinksFixture) =>
       releaseReadiness(
         { id: 'c', version: 1, institutionalSnapshot: [], state: content },
-        { catalogue: { revision: 1 } },
+        { base: { identity: 'base-v3:test' } },
       ).issues.filter((issue) => issue.startsWith('Vínculo a conferir'));
     const toReview = auditedToReview(state);
     expect(readiness(state)).toHaveLength(toReview.length);

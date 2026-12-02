@@ -55,7 +55,6 @@ async function loadRecord(ctx: Context, row: Doc<'calendars'>, own: boolean) {
             identity: compatibility.identity,
             rulesetVersion: compatibility.snapshot.rulesetVersion,
           },
-          catalogue: { revision: compatibility.snapshot.revision },
           reviews: review ? [reviewDto(review)] : [],
           submissionId: row.currentSubmissionId ?? null,
         })

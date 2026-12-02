@@ -8,7 +8,6 @@ import { kinds } from './offers.ts';
 import {
   bindsRuleset,
   equivalentRulesets,
-  reviewBoundary,
   rulesetChangesBetween,
   rulesetVersion,
 } from '../policies/registry.ts';
@@ -66,10 +65,6 @@ function eventContent(event: InstitutionalEventSnapshot, scope: BaseScope) {
     ].sort(),
   };
 }
-function documentContent(document: BaseDocument) {
-  const { id, year, type, title, source, hash, filename } = document;
-  return { id, year, type, title, source, hash, filename };
-}
 function ordered<T extends { id: string }>(items: T[]) {
   return [...items].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
@@ -88,19 +83,23 @@ function changes<T extends { id: string }>(before: T[], after: T[], content: (it
 function hasChanges(diff: { added: unknown[]; removed: unknown[]; changed: unknown[] }) {
   return diff.added.length + diff.removed.length + diff.changed.length > 0;
 }
-function identity(snapshot: BaseSnapshot, scope: BaseScope) {
+/**
+ * Identity of the base events a parecer was saved against. Rules are not part of it: they live in
+ * `review.rulesetVersion`. The hash keeps an empty `documents` key so that identities recorded by
+ * existing reviews (formats `base-v1:` and `base-v2:<rules>:`, whose stored document lists were
+ * empty) keep matching; comparisons use only the hash after the prefix.
+ */
+function identity(events: InstitutionalEventSnapshot[], scope: BaseScope) {
   return (
-    (bindsRuleset(snapshot.rulesetVersion)
-      ? `base-v2:${reviewBoundary(snapshot.rulesetVersion)}:`
-      : 'base-v1:') +
+    'base-v3:' +
     bytesToHex(
       sha256(
         new TextEncoder().encode(
           JSON.stringify({
             year: scope.year,
             modalities: [...new Set(scopeKinds(scope))].sort(),
-            events: ordered(snapshot.events).map((event) => eventContent(event, scope)),
-            documents: ordered(snapshot.documents).map(documentContent),
+            events: ordered(events).map((event) => eventContent(event, scope)),
+            documents: [],
           }),
         ),
       ),
@@ -116,8 +115,7 @@ function identity(snapshot: BaseSnapshot, scope: BaseScope) {
  * outdates the parecer, whose identity is this one, and the reviewer reassesses it; new rules reopen
  * the criteria they reach. Only a pendency they leave, which the campus corrects, asks for a return.
  *
- * Documents are reference material and never make a calendar differ. Each calendar's stored list
- * stays in the identity only so that the identities recorded by existing reviews keep matching.
+ * Documents are reference material and never make a calendar differ.
  */
 export function inspect<E extends InstitutionalEventSnapshot, D extends BaseDocument>(
   previous: BaseSnapshot<E, D>,
@@ -137,57 +135,45 @@ export function inspect<E extends InstitutionalEventSnapshot, D extends BaseDocu
   const kind = hasChanges(events) ? 'events' : rules.changed ? 'rules' : unchanged;
   return {
     kind,
-    identity: identity({ ...current, documents: previous.documents }, scope),
+    identity: identity(current.events, scope),
     rules,
     events,
   };
 }
 
-/** The base content an identity stands for, apart from the ruleset `base-v2` binds to it. */
+/** The hash an identity stands for, apart from the prefix of its format. */
 const identityContent = (identity: string) => identity.slice(identity.lastIndexOf(':') + 1);
 
 /**
- * Whether a review still applies to the calendar version and base content it was saved against,
- * rules aside: a new ruleset changes the identity's prefix, never its content, and the criteria it
- * reopened are reassessed one by one instead.
+ * Whether a review still applies to the calendar version and base events it was saved against,
+ * rules aside: the criteria a new ruleset reopened are reassessed one by one instead.
  */
 export function reviewStampsCurrent(
-  review: { calendarVersion: number; catalogueRevision: number; baseIdentity?: string },
+  review: { calendarVersion: number; baseIdentity?: string },
   calendarVersion: number | undefined,
-  current: { revision: number; identity?: string },
+  identity: string,
 ) {
   return (
     review.calendarVersion === calendarVersion &&
-    (review.baseIdentity && current.identity
-      ? identityContent(review.baseIdentity) === identityContent(current.identity)
-      : review.catalogueRevision === current.revision)
+    !!review.baseIdentity &&
+    identityContent(review.baseIdentity) === identityContent(identity)
   );
 }
 
+/** Whether a review applies to the calendar version, the base events and the rules in force. */
 export function reviewIsCurrent(
   review:
-    | {
-        calendarVersion: number;
-        catalogueRevision: number;
-        baseIdentity?: string;
-        rulesetVersion?: string;
-      }
+    | { calendarVersion: number; baseIdentity?: string; rulesetVersion?: string }
     | null
     | undefined,
   calendarVersion: number | undefined,
-  current: { revision: number; identity?: string; rulesetVersion?: string },
+  current: { identity: string; rulesetVersion: string | undefined },
 ) {
-  const declaredRules =
-    current.rulesetVersion ??
-    (current.identity?.startsWith('base-v2:') ? current.identity.split(':')[1] : undefined);
-  const requiredRules = bindsRuleset(declaredRules) ? declaredRules : undefined;
   return Boolean(
     review &&
-    (!requiredRules || equivalentRulesets(review.rulesetVersion, requiredRules)) &&
-    review.calendarVersion === calendarVersion &&
-    (review.baseIdentity && current.identity
-      ? review.baseIdentity === current.identity
-      : review.catalogueRevision === current.revision),
+    (!bindsRuleset(current.rulesetVersion) ||
+      equivalentRulesets(review.rulesetVersion, current.rulesetVersion)) &&
+    reviewStampsCurrent(review, calendarVersion, current.identity),
   );
 }
 

@@ -14,7 +14,7 @@
           "equalToContent": true
         }
       ],
-      "baseIdentity": "base-v2:consup-292-2027-v1:4d8df7f3d46d8d66c801bdd37673811d9d20963803f04eea3e948db7d9aff59a",
+      "baseIdentity": "4d8df7f3d46d8d66c801bdd37673811d9d20963803f04eea3e948db7d9aff59a",
       "linksToReview": {},
       "coverage": [
         {
@@ -859,7 +859,7 @@
       "name": "Rascunho Cascavel (seção 11)",
       "contentHash": "24cbad1f20642a91c873d795e86eb11facfad512400a62f7e85667c7a5349245",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
+      "baseIdentity": "ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
       "linksToReview": {},
       "coverage": [
         {
@@ -1674,7 +1674,7 @@
       "name": "Vínculos em conflito (fase 1)",
       "contentHash": "a3a447d588ec6e9ba1f249f5dea72cf16d93319a035232f6f2fb3a157fb76222",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:4d8df7f3d46d8d66c801bdd37673811d9d20963803f04eea3e948db7d9aff59a",
+      "baseIdentity": "4d8df7f3d46d8d66c801bdd37673811d9d20963803f04eea3e948db7d9aff59a",
       "linksToReview": {
         "teacher-vacation-january": "not-generated",
         "stage-twice-a": "duplicate-stage",
@@ -2556,7 +2556,7 @@
       "name": "Ofertas independentes com base institucional",
       "contentHash": "e580c7e538ac219b9afddc2ab45f223d515130cedf95aecdb66ca7e4cfc50b0d",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:cdfeb9f4315f1082c06f479b00e684e48aa62f9890614e5fe51d49f83e2f1f4b",
+      "baseIdentity": "cdfeb9f4315f1082c06f479b00e684e48aa62f9890614e5fe51d49f83e2f1f4b",
       "linksToReview": {},
       "coverage": [
         {
@@ -4313,7 +4313,7 @@
       "name": "v3 anual integrado, quatro etapas",
       "contentHash": "f7fc0ab7a11c2257037fa7a9714db1b9edcb8768b0c65b2e68a31c2e4156801e",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
+      "baseIdentity": "871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
       "linksToReview": {},
       "coverage": [
         {
@@ -4925,7 +4925,7 @@
       "name": "v3 graduação anual, 2 etapas",
       "contentHash": "9444c157294dcf7aa7a71e52fe02c7771acf9259340076990b69a3f95912951e",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
+      "baseIdentity": "e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
       "linksToReview": {},
       "coverage": [
         {
@@ -5437,7 +5437,7 @@
       "name": "v3 graduação anual, 3 etapas",
       "contentHash": "604b207c1dcd30616f772ec2faef19a7ee6915d8bccc8b8b265d6a1098dcb44a",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
+      "baseIdentity": "e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
       "linksToReview": {},
       "coverage": [
         {
@@ -5999,7 +5999,7 @@
       "name": "v3 graduação anual, 4 etapas",
       "contentHash": "5db2b2d398be76ff2877d207dd8f1194c8fdeaaa69d16f46ce79d53475bde10e",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
+      "baseIdentity": "e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
       "linksToReview": {},
       "coverage": [
         {
@@ -6611,7 +6611,7 @@
       "name": "v3 graduação semestral, 2 etapas anuais",
       "contentHash": "ee738d1862b4c0c6e81582be6430b4a32cd5d8b78c5166eb71ce6ebae62475ce",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
+      "baseIdentity": "e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
       "linksToReview": {},
       "coverage": [
         {
@@ -7194,7 +7194,7 @@
       "name": "v3 graduação semestral, 4 etapas anuais",
       "contentHash": "b6df41a757c24f0970067cba473949e6cec727f3aa965dd5a8b79ec348034310",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
+      "baseIdentity": "e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
       "linksToReview": {},
       "coverage": [
         {
@@ -7877,7 +7877,7 @@
       "name": "v3 misto com técnico, graduação e pós-graduação",
       "contentHash": "9e9642e76b37e1b4d0683d67fff6d3ec615c574914717718b78b19e6642a4fe0",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:a78130eeef95b3fe074d955ebda99b12d6a486f9f1182677edc6967b1133e169",
+      "baseIdentity": "a78130eeef95b3fe074d955ebda99b12d6a486f9f1182677edc6967b1133e169",
       "linksToReview": {},
       "coverage": [
         {
@@ -10131,7 +10131,7 @@
       "name": "v3 pós-graduação excluída da norma",
       "contentHash": "1c91e03803718fefe35424ab9ee281b778f01447a30e012c86dba1c9fcea6311",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:cd7aeb638d9b144872c5d4a403e7fcfca9824e102065f346bf1fb91df99bfb8e",
+      "baseIdentity": "cd7aeb638d9b144872c5d4a403e7fcfca9824e102065f346bf1fb91df99bfb8e",
       "linksToReview": {},
       "coverage": [
         {
@@ -10839,7 +10839,7 @@
       "name": "v3 norma própria uniforme",
       "contentHash": "87d460930a0fab712f6177a8159aac7700bb30898887f3333ff99736971acb90",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
+      "baseIdentity": "ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
       "linksToReview": {},
       "coverage": [
         {
@@ -12976,7 +12976,7 @@
       "name": "v3 escopo sem confirmação",
       "contentHash": "2900159d653e896fdb32cf671d016d09dd183b35aa2fcf597d1817ff9ed8248b",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
+      "baseIdentity": "e7e5bdac1c12c75df1e0ae1875ba9195febb5ab3602653fe53e098492e3ea2ec",
       "linksToReview": {},
       "coverage": [
         {
@@ -13488,7 +13488,7 @@
       "name": "v3 sem etapas definidas",
       "contentHash": "b9427a1faef8107fb6f0cb8dae28baba7eb62c8902857a54e9adb2aa0ead3165",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
+      "baseIdentity": "ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
       "linksToReview": {},
       "coverage": [
         {
@@ -14193,7 +14193,7 @@
       "name": "v3 organização a classificar",
       "contentHash": "048ff57c985f8a80fba9b671fb857fdb5d45b5031644584969e0571ceba884ed",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
+      "baseIdentity": "871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
       "linksToReview": {},
       "coverage": [
         {
@@ -14597,7 +14597,7 @@
       "name": "v3 mapa de organização ausente não herda regime",
       "contentHash": "627d0f59313de2fcee966d980d3f3fed2863c41e0d02097d4d22578dace6b923",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
+      "baseIdentity": "871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
       "linksToReview": {},
       "coverage": [
         {
@@ -14822,7 +14822,7 @@
       "name": "v2 organização ambígua pendente",
       "contentHash": "5e2c64904bac748d93f0b8f7e42f61413edd69bf17cdbc77d8cd96d81853b8c6",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
+      "baseIdentity": "ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
       "linksToReview": {},
       "coverage": [
         {
@@ -15067,7 +15067,7 @@
       "name": "v2 combinado, ingresso legado do segundo semestre",
       "contentHash": "1b1fd145a8949aea665188eae55a16c56227e83bd5ca3bb007477a997a7c18ed",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
+      "baseIdentity": "ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
       "linksToReview": {},
       "coverage": [
         {
@@ -15969,7 +15969,7 @@
       "name": "Quantidade anterior de 2 etapas",
       "contentHash": "9dc8b5051922d691e0734314cb0b23b52b425f83db38d6b473d4fa0d254f9a1b",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
+      "baseIdentity": "871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
       "linksToReview": {},
       "coverage": [
         {
@@ -16242,7 +16242,7 @@
       "name": "Quantidade anterior de 3 etapas",
       "contentHash": "aedc8caf118ffdeb8ecc867766f2db77caeda16422a95ee235062cc6bad069cb",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
+      "baseIdentity": "871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
       "linksToReview": {},
       "coverage": [
         {
@@ -16539,7 +16539,7 @@
       "name": "Quantidade anterior de 4 etapas",
       "contentHash": "f43f11b9a2ee1b8042daff7bfe0ec9aa9ef5b5239150b00c808f71e821939462",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
+      "baseIdentity": "871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
       "linksToReview": {},
       "coverage": [
         {
@@ -16867,7 +16867,7 @@
           "equalToContent": false
         }
       ],
-      "baseIdentity": "base-v2:consup-292-2027-v1:cdfeb9f4315f1082c06f479b00e684e48aa62f9890614e5fe51d49f83e2f1f4b",
+      "baseIdentity": "cdfeb9f4315f1082c06f479b00e684e48aa62f9890614e5fe51d49f83e2f1f4b",
       "linksToReview": {},
       "coverage": [
         {
@@ -18624,7 +18624,7 @@
       "name": "Formas adicionais do inventário",
       "contentHash": "2149e86300cf12b6e5abee66fb2837ad242a2c26d1093c96b4f671f170d54a10",
       "submissions": [],
-      "baseIdentity": "base-v2:consup-292-2027-v1:ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
+      "baseIdentity": "ebfdefd7da9a8cfc4a04608ecb764073efc6c63687f1d0abd6bcb36b9b0ded94",
       "linksToReview": {
         "forms-stage": "not-generated",
         "forms-results": "not-generated",
@@ -19390,7 +19390,7 @@
           "equalToContent": true
         }
       ],
-      "baseIdentity": "base-v2:consup-292-2027-v1:5c64be2f395662a4f6fbeb469c84d50a0f65322cd1ccd7a5a0e7b9c51493862f",
+      "baseIdentity": "871674fecc0ec857c1340436224f1fa9679ebb175233accbcad4c1326d30131e",
       "linksToReview": {},
       "coverage": [
         {

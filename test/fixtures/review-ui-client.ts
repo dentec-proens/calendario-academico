@@ -45,6 +45,7 @@ const initial = {
     campus: support.calendar.campus ?? '',
   },
   catalogueRevision: 1,
+  baseIdentity: 'base-v3:synthetic',
   baseChanges: [],
   contentIssues: [],
   initialConclusion: initialConclusion(support),
@@ -206,7 +207,7 @@ function stampsCurrent() {
     !!review &&
     review.submissionId === snapshot.submission?.id &&
     review.calendarVersion === snapshot.calendar.version &&
-    review.catalogueRevision === snapshot.catalogueRevision
+    review.baseIdentity === snapshot.baseIdentity
   );
 }
 
@@ -370,6 +371,7 @@ export const convex = {
         submissionId: snapshot.submission?.id,
         calendarVersion: snapshot.calendar.version,
         catalogueRevision: snapshot.catalogueRevision,
+        baseIdentity: snapshot.baseIdentity,
         revision: snapshot.review.revision + 1,
       };
       snapshot.stale = snapshot.reopenedCriteria !== null;
@@ -400,7 +402,7 @@ export const convex = {
     calls.lastSave = structuredClone(body);
     if (
       body.calendarVersion !== snapshot.calendar.version ||
-      body.catalogueRevision !== snapshot.catalogueRevision
+      body.baseIdentity !== snapshot.baseIdentity
     )
       throw new Error('O calendário ou a base mudou. Reabra a revisão.');
     if (body.revision !== (snapshot.review?.revision ?? 0))
@@ -415,11 +417,13 @@ export const convex = {
           submissionId: body.submissionId,
           calendarVersion: body.calendarVersion,
           catalogueRevision: body.catalogueRevision,
+          baseIdentity: body.baseIdentity,
         }
       : {
           submissionId: prior.submissionId,
           calendarVersion: prior.calendarVersion,
           catalogueRevision: prior.catalogueRevision,
+          baseIdentity: prior.baseIdentity,
         };
     const reassessment =
       prior &&
@@ -581,6 +585,7 @@ window.reviewUiTest = {
       calendarId: snapshot.calendar.id,
       calendarVersion: snapshot.calendar.version,
       catalogueRevision: snapshot.catalogueRevision,
+      baseIdentity: snapshot.baseIdentity,
       revision: 1,
       entries: snapshot.criteria.map((criterion) => ({
         id: criterion.id,
@@ -617,6 +622,7 @@ window.reviewUiTest = {
       submissionId: 'synthetic-submission' as Id<'calendarSubmissions'>,
       calendarVersion: snapshot.calendar.version,
       catalogueRevision: snapshot.catalogueRevision,
+      baseIdentity: snapshot.baseIdentity,
       rulesetVersion: 'consup-292-2027-v16',
       revision: 1,
       entries: snapshot.criteria.map((criterion) => ({

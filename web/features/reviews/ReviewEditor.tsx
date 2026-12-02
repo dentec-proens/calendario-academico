@@ -241,16 +241,11 @@ export default function ReviewEditor({
     !reviewIsCurrent(
       {
         calendarVersion: draft.opened.calendar.version,
-        catalogueRevision: draft.opened.catalogueRevision,
         baseIdentity: draft.opened.baseIdentity,
         rulesetVersion: draft.opened.rulesetVersion,
       },
       opened.calendar.version,
-      {
-        revision: opened.catalogueRevision,
-        identity: opened.baseIdentity,
-        rulesetVersion: opened.rulesetVersion,
-      },
+      { identity: opened.baseIdentity, rulesetVersion: opened.rulesetVersion },
     ) ||
     (opened.review?.revision || 0) !== (draft.opened.review?.revision || 0) ||
     // A round opened before a withdrawal or resubmission never writes to the new one.

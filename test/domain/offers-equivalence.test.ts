@@ -110,7 +110,7 @@ function semanticProjection(
       institutionalSnapshot: institutional,
       state,
     },
-    { catalogue, base, reviews: [] },
+    { base, reviews: [] },
   );
   return JSON.parse(
     JSON.stringify({
@@ -247,6 +247,7 @@ test('retains the immutable pre-v4 oracle and all independently captured v4 inpu
 });
 
 interface Projection {
+  baseIdentity: string;
   requirements: object[];
   diagnostics: { structure: unknown; teaching: unknown; coverage: object[] };
   readiness: { issues: string[]; warnings: string[] };
@@ -292,13 +293,15 @@ const teachingDaysAsCaptured = (readiness: Projection['readiness']) => {
 
 /**
  * The paths the v3 oracle keeps frozen: periods, dates, minimums, counting, base identity, window,
- * the structural and teaching diagnostics, and the readiness that does not cite an activity.
+ * the structural and teaching diagnostics, and the readiness that does not cite an activity. Of the
+ * base identity only the hash counts, as in reviews; its prefix names the format.
  */
 const frozenOf = (projection: Projection) => {
   const { requirements: _requirements, diagnostics, ...rest } = projection;
   const readiness = teachingDaysAsCaptured(projection.readiness);
   return {
     ...rest,
+    baseIdentity: projection.baseIdentity.replace(/^.*:/, ''),
     diagnostics: { structure: diagnostics.structure, teaching: diagnostics.teaching },
     readiness: {
       ...readiness,

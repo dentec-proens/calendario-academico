@@ -73,7 +73,7 @@ test('definitive release requires every reviewed criterion, current versions and
     })),
   );
   const db = {
-    catalogue: { revision: 1 },
+    base: { identity: 'base-v3:test' },
     reviews: [] as {
       calendarId: string;
       calendarVersion: number;
@@ -88,6 +88,7 @@ test('definitive release requires every reviewed criterion, current versions and
     calendarId: 'c',
     calendarVersion: 1,
     catalogueRevision: 1,
+    baseIdentity: 'base-v3:test',
     applicableNorm: 'Synthetic normative reference',
     entries: reviewCriteria.map((c) => ({
       id: c.id,

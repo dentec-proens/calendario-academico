@@ -149,7 +149,6 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
     !!review && !!submissionId && review.submissionId === submissionId;
   const reviewCurrent = () =>
     reviewIsCurrent(review, row.version, {
-      revision: compatibility.snapshot.revision,
       identity: compatibility.identity,
       rulesetVersion: rulesetVersion(record.state),
     });

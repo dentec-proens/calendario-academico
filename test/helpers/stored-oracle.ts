@@ -77,7 +77,8 @@ export function oracleValues(item: StoredCase) {
       storedContentHash: submission.contentHash,
       equalToContent: hashOf(submission) === hashOf(content),
     })),
-    baseIdentity: inspect(base, base, state).identity,
+    // Only the hash: reviews compare it apart from the prefix of the identity format.
+    baseIdentity: inspect(base, base, state).identity.replace(/^.*:/, ''),
     linksToReview: Object.fromEntries(linksToReview(state)),
     coverage: coverage.filter(isNotable).map((row) => ({
       activity: row.requirement.id,

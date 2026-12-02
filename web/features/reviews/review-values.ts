@@ -149,10 +149,7 @@ export function calendarChanged(opened: ReviewSupport) {
   return (
     !!review &&
     (review.submissionId !== opened.submission?.id ||
-      !reviewStampsCurrent(review, opened.calendar.version, {
-        revision: opened.catalogueRevision,
-        identity: opened.baseIdentity,
-      }))
+      !reviewStampsCurrent(review, opened.calendar.version, opened.baseIdentity))
   );
 }
 

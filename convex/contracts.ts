@@ -405,7 +405,7 @@ export const reviewSupportDto = v.object({
    */
   reopenedCriteria: v.union(v.null(), v.literal('all'), v.array(v.string())),
   stale: v.boolean(),
-  baseIdentity: v.optional(v.string()),
+  baseIdentity: v.string(),
 });
 export const exportDto = v.object({
   html: v.string(),

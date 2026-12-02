@@ -136,7 +136,18 @@ Interface:
 - Impressão de calendário não publicado: **descartado.** As marcas de situação (`printMark`) já dizem
   "sem validade" do rascunho ao em revisão, e "aguardando publicação" no revisado.
 
-### Fase 3: identidade só de eventos no parecer
+### Fase 3: identidade só de eventos no parecer (feita)
+
+Feita com estes desvios do texto abaixo:
+
+- Em produção, 25 de 67 conteúdos têm `documentSnapshot` com documentos, e dois pareceres foram
+  carimbados com uma identidade que os incluía. Os dois já estavam desatualizados (envio anterior e
+  regras v13). Não houve migração: a identidade nova (`base-v3:`) mantém `documents: []` no hash, e
+  os dois pareceres pedem "Confirmo que reavaliei", como já pediam. Todo parecer tem `baseIdentity`.
+- `documentSnapshot` e `catalogueRevision` continuam gravados por `currentStamps`, porque o schema
+  os exige no parecer. Saem na fase 4, com o estreitamento do schema.
+- Os oráculos congelados passam a comparar só o hash da identidade; o de v3, imutável, continua
+  igual, e só o caso com documentos do oráculo gravado mudou de hash.
 
 - `reviewIsCurrent` compara a identidade sem o prefixo, como `reviewStampsCurrent` já faz com
   `identityContent` (`base.ts:~150`). As regras ficam só em `review.rulesetVersion`.

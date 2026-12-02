@@ -164,7 +164,7 @@ describe('dates under “Vínculo a conferir”', () => {
     for (const state of drafts) {
       const readiness = releaseReadiness(
         { id: 'draft', version: 1, institutionalSnapshot: [], state },
-        { catalogue: { revision: 1 }, reviews: [] },
+        { base: { identity: 'base-v3:test' }, reviews: [] },
       );
       expect(
         readiness.issues.filter((issue) => issue.startsWith('Vínculo a conferir')),

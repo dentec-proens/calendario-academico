@@ -33,16 +33,10 @@ export function reviewForSubmission(
  * content, rules aside. Otherwise a save keeps the parecer's own stamps: the work is kept, but it
  * only counts again once the reviewer confirms the reassessment.
  */
-export function stampsCurrent(
-  review: Doc<'reviews'>,
-  { row, record, base, compatibility }: Loaded,
-) {
+export function stampsCurrent(review: Doc<'reviews'>, { row, record, compatibility }: Loaded) {
   return (
     reviewForSubmission(review, row) &&
-    reviewStampsCurrent(review, record.version, {
-      revision: base.revision,
-      identity: compatibility.identity,
-    })
+    reviewStampsCurrent(review, record.version, compatibility.identity)
   );
 }
 
