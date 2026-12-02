@@ -36,11 +36,10 @@ import { Button } from '../../components/ui/Button.tsx';
 import { confirmAction } from '../../components/confirmation.ts';
 
 /** What the reviewer fills in; `opened` is where it came from, never part of what was typed. */
-const filled = ({ entries, conclusion, processNumber, applicableNorm }: ReviewDraft) => ({
+const filled = ({ entries, conclusion, processNumber }: ReviewDraft) => ({
   entries,
   conclusion,
   processNumber,
-  applicableNorm,
 });
 
 export type ReviewSaveState = 'saved' | 'saving' | 'scheduled' | 'held' | 'failed';
@@ -123,7 +122,6 @@ export default function ReviewEditor({
         entries: draft.entries,
         conclusion: draft.conclusion,
         processNumber: draft.processNumber,
-        applicableNorm: draft.applicableNorm,
         revision: base.review?.revision || 0,
         calendarVersion: base.calendar.version,
         catalogueRevision: base.catalogueRevision,

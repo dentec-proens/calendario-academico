@@ -85,10 +85,7 @@ export function reassessmentNotice(
  */
 export function assumeSaved(
   base: ReviewSupport,
-  sent: Pick<
-    ReviewDraft,
-    'entries' | 'conclusion' | 'processNumber' | 'applicableNorm' | 'reassessment'
-  >,
+  sent: Pick<ReviewDraft, 'entries' | 'conclusion' | 'processNumber' | 'reassessment'>,
   revision: number,
 ): ReviewSupport | null {
   if (!base.review) return null;
@@ -112,7 +109,8 @@ export function assumeSaved(
       entries: sent.entries,
       conclusion: sent.conclusion,
       processNumber: sent.processNumber,
-      applicableNorm: sent.applicableNorm,
+      // As the server writes it: the norm of the year, which no screen edits.
+      applicableNorm: reviewNorm(base.calendar.year, base.source.norm),
       ...(sent.reassessment ? { reassessment: sent.reassessment } : {}),
     },
     reopenedCriteria: null,
@@ -256,8 +254,6 @@ export function initialDraft(
     entries,
     conclusion,
     processNumber: opened.review?.processNumber || '',
-    applicableNorm:
-      opened.review?.applicableNorm || reviewNorm(opened.calendar.year, opened.source.norm),
     reassessment: reassessmentOnOpening(opened) ?? kept,
     changed: {} as Record<string, boolean>,
     round,

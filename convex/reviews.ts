@@ -357,11 +357,7 @@ export const saveReview = mutation({
       entries,
       reviewNorm(record.state.year, support.source.norm),
     );
-    if (
-      conclusion.length > 8000 ||
-      (body.processNumber ?? '').length > 100 ||
-      (body.applicableNorm ?? '').length > 1000
-    )
+    if (conclusion.length > 8000 || (body.processNumber ?? '').length > 100)
       fail('Síntese ou identificação muito longa.');
     const loaded = { row, record, base, compatibility };
     // The work is always saved. After the calendar, its base or its submission changed, it keeps
@@ -401,7 +397,8 @@ export const saveReview = mutation({
       entries,
       conclusion,
       processNumber: body.processNumber ?? '',
-      applicableNorm: body.applicableNorm || reviewNorm(record.state.year),
+      // The norm is the one of the year, never what a client states: no screen edits it.
+      applicableNorm: reviewNorm(record.state.year, support.source.norm),
       reviewer: { id: user.id, name: user.name },
       updatedAt: Date.now(),
       ...(reassessment ? { reassessment } : {}),

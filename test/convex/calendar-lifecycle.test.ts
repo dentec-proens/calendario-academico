@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { api } from '../../convex/_generated/api.js';
 import type { Id } from '../../convex/_generated/dataModel.js';
 import { reviewCriteriaFor } from '../../src/domain/reviews/criteria.ts';
+import { reviewNorm } from '../../src/domain/reviews/citation.ts';
 import { createNativeFixture } from '../helpers/native-database.ts';
 import {
   act,
@@ -186,6 +187,8 @@ test('reviews are bound to the submission and the first save starts the review',
   expect(review.status).toBe('em_revisao');
   expect(review.stale).toBe(false);
   expect(review.review?.submissionId).toBe(review.submission?.id);
+  // The norm is the one of the year, whatever the client states: the helper sends another.
+  expect(review.review?.applicableNorm).toBe(reviewNorm(2027));
   const queue = await f.reviewer.query(api.reviews.reviewQueue, {
     status: 'em_revisao',
     paginationOpts: { numItems: 10, cursor: null },

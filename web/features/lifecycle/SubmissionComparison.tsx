@@ -66,11 +66,15 @@ function useSubmissionSide(calendarId: string, submissionId: string | undefined)
 
 const outcome = (submission: Submission) => submission.decisions.at(-1)?.action;
 
-/** One line for the resubmission dialog. */
+/** What the base changed that the campus reads: its events, never its references. */
+const baseEventChanges = (diff: CalendarDiff) => diff.base.events.length;
+
+/** One line for the resubmission dialog, counting what the comparison in the editor lists. */
 export function diffSummary(diff: CalendarDiff | null | undefined) {
   if (!diff) return '';
-  if (diff.unchanged) return 'Nenhuma alteração desde a devolução.';
-  return `Desde a devolução: ${diff.campusChanges} alteração(ões) do campus${diff.baseChanges ? ` e ${diff.baseChanges} da base institucional` : ''}.`;
+  const base = baseEventChanges(diff);
+  if (!diff.campusChanges && !base) return 'Nenhuma alteração desde a devolução.';
+  return `Desde a devolução: ${diff.campusChanges} alteração(ões) do campus${base ? ` e ${base} da base institucional` : ''}.`;
 }
 
 /**
@@ -103,7 +107,7 @@ export function ReturnComparison({
   diff: CalendarDiff | null;
 }) {
   // Counts what is listed below: the calendar's changes and the base's events, never its references.
-  const changes = diff ? diff.campusChanges + diff.base.events.length : 0;
+  const changes = diff ? diff.campusChanges + baseEventChanges(diff) : 0;
   if (!diff || !changes) return null;
   return (
     <details
