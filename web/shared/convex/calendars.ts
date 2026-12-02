@@ -38,6 +38,16 @@ export const calendars = {
     request(() =>
       convex.mutation(functions.calendars.renameCalendar, { id: id as Id<'calendars'>, ...args }),
     ),
+  updateSei: (
+    id: string,
+    args: Omit<FunctionArgs<typeof functions.calendars.updateCalendarSei>, 'id'>,
+  ) =>
+    request(() =>
+      convex.mutation(functions.calendars.updateCalendarSei, {
+        id: id as Id<'calendars'>,
+        ...args,
+      }),
+    ),
   remove: (id: string, version: number) =>
     request(() =>
       convex.mutation(functions.calendars.deleteCalendar, { id: id as Id<'calendars'>, version }),

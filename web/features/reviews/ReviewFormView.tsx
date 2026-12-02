@@ -2,7 +2,6 @@ import { useState, type ReactNode, type RefObject } from 'react';
 import { Copy, FileCode2, FileText, Pencil } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
 import { assessmentCounts, assessmentSituation } from '#src/domain/reviews/criteria.ts';
-import { TextField } from '../../components/ui/Field.tsx';
 import { Tabs } from '../../components/ui/Tabs.tsx';
 import ReviewCriterion from './ReviewCriterion.tsx';
 import ReviewIndex, { reviewFilterLabel, type ReviewFilter } from './ReviewIndex.tsx';
@@ -43,13 +42,13 @@ interface Props {
   error: string;
   reviewExport: ReviewExport;
   conclusionRef: RefObject<HTMLTextAreaElement | null>;
-  /** Enter in a text field: saves at once what the autosave would save. */
-  saveNow: () => void;
   /** Saves again after a failed save; absent when there is nothing to retry. */
   retry?: () => void;
   conclusionEditable: boolean;
   onEditConclusion: () => void;
-  changeField: <K extends 'conclusion' | 'processNumber'>(field: K, value: ReviewDraft[K]) => void;
+  changeConclusion: (conclusion: string) => void;
+  /** The calendar's SEI process, which identifies the document that leaves here. */
+  sei: ReactNode;
   changeEntry: <K extends 'status' | 'notes'>(id: string, field: K, value: ReviewEntry[K]) => void;
   exportReview: (format: 'copy' | 'html' | 'txt') => Promise<void>;
 }
@@ -71,11 +70,11 @@ export default function ReviewFormView({
   error,
   reviewExport,
   conclusionRef,
-  saveNow,
   retry,
   conclusionEditable,
   onEditConclusion,
-  changeField,
+  changeConclusion,
+  sei,
   changeEntry,
   exportReview,
 }: Props) {
@@ -117,26 +116,12 @@ export default function ReviewFormView({
   return (
     <div id="review-content">
       {summary}
-      {/* The bar stays outside the form: its decisions open forms of their own. */}
+      {/*
+       * Not a form: the parecer saves by itself and has no text field to submit, while the bar and
+       * the SEI process open forms of their own.
+       */}
       <div className="panel review-work">
-        <form
-          id="review-form"
-          onSubmit={(event) => event.preventDefault()}
-          // With two text fields and no submit button, the browser submits nothing on Enter; nor is
-          // the form submitted.
-          onKeyDown={(event) => {
-            const field = event.target;
-            if (
-              event.key === 'Enter' &&
-              !event.nativeEvent.isComposing &&
-              field instanceof HTMLInputElement &&
-              field.type === 'text'
-            ) {
-              event.preventDefault();
-              saveNow();
-            }
-          }}
-        >
+        <div id="review-form">
           <Tabs
             id="review-section"
             label="Partes do parecer"
@@ -268,19 +253,13 @@ export default function ReviewFormView({
                     maxLength={8000}
                     rows={5}
                     value={draft.conclusion}
-                    onChange={(event) => changeField('conclusion', event.target.value)}
+                    onChange={(event) => changeConclusion(event.target.value)}
                   />
                 </label>
                 {/* The process identifies the document that leaves here, so it sits with its text. */}
-                <TextField
-                  label="Processo SEI nº"
-                  id="review-process"
-                  maxLength={100}
-                  placeholder="Informe o número do processo"
-                  disabled={fieldsDisabled}
-                  value={draft.processNumber}
-                  onValueChange={(value) => changeField('processNumber', value)}
-                />
+                <div id="review-process" className="review-process">
+                  {sei}
+                </div>
               </section>
               {/* What is exported is what is read: the saved parecer, never what is still being typed. */}
               <section className="review-preview-panel" aria-labelledby="review-preview-title">
@@ -347,7 +326,7 @@ export default function ReviewFormView({
               </section>
             </div>
           </Tabs>
-        </form>
+        </div>
         <FormFeedback error={error} />
         <div className="review-bar">
           <div className="review-save-status" role="status">

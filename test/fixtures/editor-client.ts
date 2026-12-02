@@ -9,6 +9,7 @@ import { getFunctionName, type FunctionReference } from 'convex/server';
 import { teacherDayId } from './observances.ts';
 import { kinds } from '../../src/domain/calendar/offers.ts';
 import { missingLabelIssue } from '../../src/domain/calendar/label.ts';
+import { seiPattern } from '../../src/domain/calendar/lifecycle.ts';
 import { rulesetChangesBetween, rulesetVersion } from '../../src/domain/policies/registry.ts';
 
 export const record: WireCalendarRecord = {
@@ -66,10 +67,11 @@ export const calls = {
   transitions: 0,
   failTransition: false,
   lastTransition: null as Record<string, unknown> | null,
+  lastSei: null as string | null,
 };
 type ReplacementPreview = FunctionReturnType<typeof api.calendars.replacementPreview>;
 /** What the publication dialog shows; tests set the origin and the other calendars in force. */
-const replacement: ReplacementPreview = { origin: null, others: [], suggestedSei: '' };
+const replacement: ReplacementPreview = { origin: null, others: [], seiProcess: '' };
 /** Every query the screen watched, to tell which reads a profile never asks for. */
 const watched = new Set<string>();
 /** Feedback requests, apart from `calls`; no invitation unless a test asks for one. */
@@ -208,6 +210,20 @@ export const convex = {
           return Promise.reject(Object.assign(new Error(missingLabelIssue), { status: 409 }));
         const base = record.name.split(' — ').slice(0, 2).join(' — ');
         Object.assign(record, { label, name: `${base} — ${label}` });
+        publish();
+        return Promise.resolve({ ok: true });
+      }
+      case 'calendars:updateCalendarSei': {
+        const seiProcess = (args.seiProcess as string).trim();
+        calls.lastSei = seiProcess;
+        // As the server, the format is checked; this fixture does not model who may change it.
+        if (seiProcess && !seiPattern.test(seiProcess))
+          return Promise.reject(
+            Object.assign(new Error('Informe o processo SEI no formato 00000.000000/0000-00.'), {
+              status: 400,
+            }),
+          );
+        record.seiProcess = seiProcess || undefined;
         publish();
         return Promise.resolve({ ok: true });
       }

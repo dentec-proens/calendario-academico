@@ -206,7 +206,6 @@ export const reviewFields = {
   documentSnapshot: v.array(documentSnapshot),
   entries: v.array(reviewEntry),
   conclusion: v.string(),
-  processNumber: v.string(),
   applicableNorm: v.string(),
   reviewer: v.object({ id: v.id('users'), name: v.string() }),
   updatedAt: v.number(),

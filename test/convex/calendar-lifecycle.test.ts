@@ -530,7 +530,8 @@ test('sibling versions go through review together; the later one leaves the repl
   expect(await f.admin.query(api.calendars.replacementPreview, { id: bimestral })).toEqual({
     origin: { id: origin, name: name('Todos os cursos'), status: 'vigente' },
     others: [],
-    suggestedSei: sei,
+    // A new version keeps the process of the calendar it came from.
+    seiProcess: sei,
   });
   await act(f.admin, bimestral, 'publish', { sei });
   expect((await calendarStatus(f.campus, origin)).record).toMatchObject({
@@ -559,7 +560,7 @@ test('sibling versions go through review together; the later one leaves the repl
         courses: 'Curso sintético',
       },
     ],
-    suggestedSei: sei,
+    seiProcess: sei,
   });
   await act(f.admin, trimestral, 'publish', { sei });
   for (const id of [bimestral, trimestral])
@@ -835,7 +836,7 @@ test('publication replaces the calendars in force that the administration chose,
       other(subsequent, 'Subsequentes', 'subsequente'),
       other(kept, 'Integrados noturnos', 'integrado'),
     ],
-    suggestedSei: '',
+    seiProcess: '',
   });
   await saveReview(f.reviewer, combined);
   await act(f.reviewer, combined, 'conclude');
@@ -1149,4 +1150,110 @@ test('a return is refused whole when its criteria do not fit, never cut', async 
   await f.client.run((ctx) => ctx.db.patch(stored._id, { campusName: stored.campusName }));
   await act(f.reviewer, id, 'return', { note: 'Ajuste.' });
   expect((await calendarStatus(f.campus, id)).record.lastReturn?.returnedCriteria).toHaveLength(1);
+});
+
+/** Changes the SEI process from the number stored now, as a panel opened at this moment would. */
+async function changeSei(
+  f: Awaited<ReturnType<typeof fixture>>,
+  client: (typeof f)['campus'],
+  id: Id<'calendars'>,
+  seiProcess: string,
+) {
+  const row = await f.client.run((ctx) => ctx.db.get(id));
+  return client.mutation(api.calendars.updateCalendarSei, {
+    id,
+    expected: row!.seiProcess ?? '',
+    seiProcess,
+  });
+}
+
+const seiChanges = (f: Awaited<ReturnType<typeof fixture>>, id: Id<'calendars'>) =>
+  f.client.run((ctx) =>
+    ctx.db
+      .query('audit')
+      .withIndex('by_calendarId_and_action_and_at', (q) =>
+        q.eq('calendarId', id).eq('action', 'UPDATE_CALENDAR_SEI'),
+      )
+      .collect(),
+  );
+
+test('the campus informs the SEI process at creation or later, outside the submitted content', async () => {
+  const f = await fixture();
+  const body = {
+    campusId: f.ids.campuses.a,
+    year: 2027,
+    offers: [{ kind: 'integrado' as const, organization: 'anual' as const }],
+  };
+  const informed = await f.campus.mutation(api.calendars.createCalendar, {
+    body: { ...body, label: 'Com processo', seiProcess: ' 23411.000002/2027-12 ' },
+  });
+  expect(informed.seiProcess).toBe('23411.000002/2027-12');
+  await expect(
+    f.campus.mutation(api.calendars.createCalendar, {
+      body: { ...body, label: 'Processo inválido', seiProcess: '23411/2027' },
+    }),
+  ).rejects.toThrow(/formato 00000\.000000\/0000-00/);
+
+  const id = await f.create(['integrado'], { ready: true });
+  const before = (await calendarStatus(f.campus, id)).record;
+  expect(before.seiProcess).toBeUndefined();
+  await changeSei(f, f.campus, id, sei);
+  const after = (await calendarStatus(f.campus, id)).record;
+  expect(after.seiProcess).toBe(sei);
+  // Neither a new content version nor a change of "Última alteração".
+  expect(after.version).toBe(before.version);
+  expect(after.updatedAt).toBe(before.updatedAt);
+  expect((await seiChanges(f, id)).map((row) => row.details)).toEqual([sei]);
+  await changeSei(f, f.campus, id, sei);
+  expect(await seiChanges(f, id), 'an unchanged number writes nothing').toHaveLength(1);
+  await expect(changeSei(f, f.otherCampus, id, '23411.000003/2027-13')).rejects.toThrow(
+    'Registro não encontrado',
+  );
+  await expect(changeSei(f, f.reviewer, id, '23411.000003/2027-13')).rejects.toThrow(
+    /enquanto o calendário está em análise/,
+  );
+
+  // Submitted, the campus and the reviewers still change it, and the parecer reads it.
+  await act(f.campus, id, 'submit');
+  await changeSei(f, f.campus, id, '23411.000003/2027-13');
+  await saveReview(f.reviewer, id);
+  await changeSei(f, f.reviewer, id, '23411.000004/2027-14');
+  expect((await f.reviewer.query(api.reviews.review, { id })).calendar.seiProcess).toBe(
+    '23411.000004/2027-14',
+  );
+  expect((await f.reviewer.query(api.reviews.exportReview, { id, revision: 1 })).text).toContain(
+    '23411.000004/2027-14',
+  );
+  await expect(
+    f.campus.mutation(api.calendars.updateCalendarSei, {
+      id,
+      expected: '23411.000003/2027-13',
+      seiProcess: '23411.000005/2027-15',
+    }),
+  ).rejects.toThrow(/alterado em outra sessão/);
+  // Optional until the publication: the campus may clear it.
+  await changeSei(f, f.campus, id, '');
+  const cleared = await calendarStatus(f.campus, id);
+  expect(cleared.status).toBe('em_revisao');
+  expect(cleared.record.seiProcess).toBeUndefined();
+  expect((await seiChanges(f, id)).at(-1)?.details).toBe('');
+  expect((await f.admin.query(api.calendars.replacementPreview, { id })).seiProcess).toBe('');
+});
+
+test('a published SEI process is corrected only by the administration, never cleared, and passes to a new version', async () => {
+  const f = await fixture();
+  const id = await f.create(['integrado'], { ready: true });
+  await publish(f, id);
+  await expect(changeSei(f, f.campus, id, '23411.000002/2027-12')).rejects.toThrow(
+    /só a administração corrige/,
+  );
+  await expect(changeSei(f, f.reviewer, id, '23411.000002/2027-12')).rejects.toThrow(
+    /só a administração corrige/,
+  );
+  await expect(changeSei(f, f.admin, id, '')).rejects.toThrow(/mantém o processo SEI/);
+  await changeSei(f, f.admin, id, '23411.000002/2027-12');
+  expect((await calendarStatus(f.campus, id)).record.seiProcess).toBe('23411.000002/2027-12');
+  const version = await f.campus.mutation(api.calendars.createCalendarVersion, { id });
+  expect(version.status).toBe('rascunho');
+  expect(version.seiProcess).toBe('23411.000002/2027-12');
 });

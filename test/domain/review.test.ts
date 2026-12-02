@@ -97,16 +97,18 @@ test('initial analysis identifies a measurable deficit without assuming document
   // A suggestion stays apart: nothing starts assessed.
   assert(result.criteria.every((c) => c.initial.status === 'PENDENTE' && !c.initial.reviewed));
   assert.equal(result.criteria.find((c) => c.id === 'minutes')!.suggestion, null);
-  const doc = reviewDocument(record, {
-    entries: result.criteria.map((c) => c.initial),
-    reviewer: { name: 'Revisor <teste>' },
-    revision: 1,
-    calendarVersion: 1,
-    catalogueRevision: 1,
-    conclusion: 'Texto humano <script>alert(1)</script>',
-    processNumber: '23411.000001/2026-00',
-    applicableNorm: 'Norma confirmada pelo revisor',
-  });
+  const doc = reviewDocument(
+    { ...record, seiProcess: '23411.000001/2026-00' },
+    {
+      entries: result.criteria.map((c) => c.initial),
+      reviewer: { name: 'Revisor <teste>' },
+      revision: 1,
+      calendarVersion: 1,
+      catalogueRevision: 1,
+      conclusion: 'Texto humano <script>alert(1)</script>',
+      applicableNorm: 'Norma confirmada pelo revisor',
+    },
+  );
   assert.equal((doc.html.match(/<tr>/g) || []).length, 31);
   assert(doc.html.includes('Fonte: Arts. 4º e 5º.'));
   assert(!doc.html.includes('Referência do modelo'));

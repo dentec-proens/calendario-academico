@@ -286,7 +286,6 @@ test('a legacy review without submission cannot certify current rules or export 
         notes: 'Conferência antiga preservada',
       })),
     conclusion: 'Conclusão antiga preservada',
-    processNumber: '',
     applicableNorm: 'Norma anterior',
     reviewer: { id: ids.users.admin, name: 'Admin' },
     updatedAt: 1,

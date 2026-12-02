@@ -45,6 +45,7 @@ import { useFormDrafts } from '../../shared/forms/drafts.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
 import { IdentityPanelProvider, IdentitySummary } from './identity/CalendarIdentity.tsx';
 import { CalendarTitle, NamePanelProvider } from './identity/CalendarName.tsx';
+import { SeiProcess } from '../lifecycle/SeiProcess.tsx';
 import { missingCoursesIssue } from '#src/domain/calendar/identity.ts';
 import { missingLabelIssue } from '#src/domain/calendar/label.ts';
 
@@ -257,7 +258,12 @@ function EditorFrame() {
           <CalendarTitle />
           <div id="record-heading" className="editor-meta">
             <CalendarStatusBadge status={record.status} />
-            {record.seiProcess ? <span>Processo SEI nº {record.seiProcess}</span> : null}
+            <SeiProcess
+              calendarId={record.id}
+              status={record.status}
+              seiProcess={record.seiProcess}
+              foreign={foreign}
+            />
             {record.supersededByName ? (
               <span>Substituído por {record.supersededByName}</span>
             ) : null}

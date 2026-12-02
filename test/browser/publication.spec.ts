@@ -13,7 +13,7 @@ test('publishing asks about each other calendar in force and replaces only the c
     (names) => {
       const { record, replacement } = window.editorTest;
       record.status = 'revisado';
-      replacement.suggestedSei = '23411.000001/2026-11';
+      replacement.seiProcess = '23411.000001/2026-11';
       replacement.origin = { id: 'annual' as never, name: names.annual, status: 'vigente' };
       replacement.others = [
         {
@@ -73,7 +73,7 @@ test('publishing a version whose origin was already replaced says by which calen
     (names) => {
       const { record, replacement } = window.editorTest;
       record.status = 'revisado';
-      replacement.suggestedSei = '23411.000001/2026-11';
+      replacement.seiProcess = '23411.000001/2026-11';
       replacement.origin = {
         id: 'annual' as never,
         name: names.annual,

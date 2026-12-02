@@ -4,9 +4,14 @@ import type { Page } from '@playwright/test';
 export const openReviewTab = (page: Page, tab: 'revisao' | 'envios' | 'exportar') =>
   page.locator(`#review-section-tab-${tab}`).click();
 
-/** The process number is with the document it identifies: fills it and comes back to the review. */
-export async function fillProcess(page: Page, value: string) {
-  await openReviewTab(page, 'exportar');
-  await page.locator('#review-process').fill(value);
-  await openReviewTab(page, 'revisao');
+/** The observation of the first criterion: a text the parecer saves, as any edit. */
+export const firstNote = (page: Page) =>
+  page.locator('#review-items > li:first-child [data-notes]');
+
+/** Fills the first criterion's observation, opening it when closed. */
+export async function fillNote(page: Page, value: string) {
+  const notes = page.locator('#review-items > li:first-child .review-item__notes');
+  if (!(await notes.evaluate((element) => (element as HTMLDetailsElement).open)))
+    await notes.locator('summary').click();
+  await firstNote(page).fill(value);
 }

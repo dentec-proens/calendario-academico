@@ -53,6 +53,41 @@ for (const width of [1440, 390]) {
     await expect(edit).toBeFocused();
     expect(await page.evaluate(() => window.editorTest.calls.saves)).toBe(0);
   });
+
+  test(`the SEI process is informed and corrected from the header at ${width}px`, async ({
+    page,
+    fixtureServer,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(await fixtureServer('editor'));
+    const inform = page.getByRole('button', { name: 'Informar processo SEI' });
+    await inform.click();
+    const panel = page.getByRole('dialog', { name: 'Processo SEI' });
+    await expect(panel).toContainText('Não é exigido para enviar o calendário à PROENS.');
+    const field = panel.getByLabel('Processo SEI nº (opcional)');
+    await field.fill('23411.000001');
+    await panel.getByRole('button', { name: 'Salvar processo' }).click();
+    await expect(field).toHaveJSProperty('validity.patternMismatch', true);
+    expect(await page.evaluate(() => window.editorTest.calls.lastSei)).toBeNull();
+    await field.fill('23411.000001/2027-11');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await panel.getByRole('button', { name: 'Salvar processo' }).click();
+    await expect(panel).toBeHidden();
+    await expect(page.locator('#calendar-sei')).toHaveText('Processo SEI nº 23411.000001/2027-11');
+    const edit = page.getByRole('button', { name: 'Editar processo SEI' });
+    await expect(edit).toBeFocused();
+    // Outside the submitted content: the calendar itself is not saved.
+    expect(await page.evaluate(() => window.editorTest.calls.saves)).toBe(0);
+    // Optional until the publication: emptied, the header offers to inform it again.
+    await edit.click();
+    await panel.getByLabel('Processo SEI nº (opcional)').fill('');
+    await panel.getByRole('button', { name: 'Salvar processo' }).click();
+    await expect(panel).toBeHidden();
+    await expect(inform).toBeVisible();
+    expect(await page.evaluate(() => window.editorTest.calls.lastSei)).toBe('');
+  });
 }
 
 test('missing courses block the submission and are filled from the review issues', async ({

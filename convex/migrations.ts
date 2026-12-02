@@ -2,7 +2,7 @@ import { Migrations } from '@convex-dev/migrations';
 import type { MigrationFunctionReference } from '@convex-dev/migrations';
 import { getFunctionName } from 'convex/server';
 import { v } from 'convex/values';
-import { components } from './_generated/api';
+import { components, internal } from './_generated/api';
 import { internalMutation, internalQuery } from './_generated/server';
 import schema from './schema';
 
@@ -11,7 +11,30 @@ export const migrations = new Migrations(components.migrations, { schema, intern
 /** CLI entry for one migration, including `dryRun` (docs/implantacao-convex-vercel.md, Comandos). */
 export const run = migrations.runner();
 
-const pending: MigrationFunctionReference[] = [];
+/**
+ * The patch that removes the SEI process a parecer kept, or `undefined` when it has none. The
+ * process lives in `calendars.seiProcess`; the inventory of the production data before the change
+ * found every filled value repeating the calendar's, so nothing is lost.
+ */
+export function withoutReviewProcess(row: { processNumber?: string }) {
+  return row.processNumber === undefined ? undefined : { processNumber: undefined };
+}
+
+export const clearReviewProcess = migrations.define({
+  table: 'reviews',
+  migrateOne: (_ctx, row) => withoutReviewProcess(row),
+});
+
+/** After `clearReviewProcess`, so no save copies the field back into an archived revision. */
+export const clearReviewVersionProcess = migrations.define({
+  table: 'reviewVersions',
+  migrateOne: (_ctx, row) => withoutReviewProcess(row),
+});
+
+const pending: MigrationFunctionReference[] = [
+  internal.migrations.clearReviewProcess,
+  internal.migrations.clearReviewVersionProcess,
+];
 
 export const start = internalMutation({
   args: {},

@@ -22,6 +22,7 @@ import { useDraftForm } from '../../shared/forms/useDraftForm.ts';
 import { updateConclusion } from '#src/domain/reviews/conclusion.ts';
 import { reviewNorm } from '#src/domain/reviews/citation.ts';
 import ReviewFormView from './ReviewFormView.tsx';
+import { SeiProcess } from '../lifecycle/SeiProcess.tsx';
 import { downloadDocument } from './review-export.tsx';
 import {
   adoptWithEdits,
@@ -39,11 +40,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { confirmAction } from '../../components/confirmation.ts';
 
 /** What the reviewer fills in; `opened` is where it came from, never part of what was typed. */
-const filled = ({ entries, conclusion, processNumber }: ReviewDraft) => ({
-  entries,
-  conclusion,
-  processNumber,
-});
+const filled = ({ entries, conclusion }: ReviewDraft) => ({ entries, conclusion });
 
 /**
  * The parts of the page: assessing the criteria, what changed between submissions, and the
@@ -149,7 +146,6 @@ export default function ReviewEditor({
         schemaVersion: calendarSchemaVersion,
         entries: draft.entries,
         conclusion: draft.conclusion,
-        processNumber: draft.processNumber,
         revision: base.review?.revision || 0,
         calendarVersion: base.calendar.version,
         catalogueRevision: base.catalogueRevision,
@@ -263,9 +259,8 @@ export default function ReviewEditor({
   // refusal waits for the next edit or "Tentar novamente", and a remote change for the reviewer to
   // discard the draft for the current version. A draft kept while the parecer is read only, not
   // held by the reviewer or out of review, waits for it to become editable again. An outdated
-  // parecer is saved all the same: its stamps tell what it still answers.
-  const autosave = dirty && !readOnly;
-  // A draft kept while the parecer is read only waits without asking for a retry it cannot offer.
+  // parecer is saved all the same: its stamps tell what it still answers. A draft kept while the
+  // parecer is read only waits without asking for a retry it cannot offer.
   const saveState: ReviewSaveState = pending
     ? 'saving'
     : !dirty || readOnly
@@ -358,8 +353,8 @@ export default function ReviewEditor({
       ),
     };
   }
-  function changeField<K extends 'conclusion' | 'processNumber'>(field: K, value: ReviewDraft[K]) {
-    setDraft((current) => withConclusion(current, { [field]: value }));
+  function changeConclusion(conclusion: string) {
+    setDraft((current) => withConclusion(current, { conclusion }));
   }
   function changeEntry<K extends 'status' | 'notes'>(id: string, field: K, value: ReviewEntry[K]) {
     setDraft((current) =>
@@ -508,15 +503,18 @@ export default function ReviewEditor({
       actions={actions}
       reviewExport={reviewExport}
       conclusionRef={conclusionRef}
-      // Enter in a field saves at once what the autosave would save, and otherwise does nothing:
-      // nothing is validated.
-      saveNow={() => {
-        if (autosave && !remoteChanged) submitNow();
-      }}
       retry={saveState === 'failed' && !!error && !remote ? () => submitNow() : undefined}
       conclusionEditable={conclusionEditable}
       onEditConclusion={() => setConclusionEditable(true)}
-      changeField={changeField}
+      changeConclusion={changeConclusion}
+      // The calendar's process, live: changing it touches neither the parecer nor its draft.
+      sei={
+        <SeiProcess
+          calendarId={opened.calendar.id}
+          status={opened.status}
+          seiProcess={opened.calendar.seiProcess}
+        />
+      }
       changeEntry={changeEntry}
       exportReview={exportReview}
     />

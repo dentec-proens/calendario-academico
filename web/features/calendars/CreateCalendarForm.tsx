@@ -2,6 +2,7 @@ import { calendarYears, defaultCalendarYear } from '#src/domain/policies/registr
 import { useNavigate } from '@tanstack/react-router';
 import { CalendarDays, MapPin } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
+import { TextField } from '../../components/ui/Field.tsx';
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup.tsx';
 import type { Bootstrap } from '../../shared/convex/types.ts';
 import { calendars as calendarClient } from '../../shared/convex/calendars.ts';
@@ -18,8 +19,8 @@ const yearOptions = calendarYears.map((year) => ({ value: String(year), label: S
 
 /**
  * Creation asks what opens the editor and names the calendar: campus, year, label and one offer per
- * kind. Courses, classes, shifts and repeated kinds are filled in the editor, where everything
- * remains editable.
+ * kind, and the SEI process when the campus already has it. Courses, classes, shifts and repeated
+ * kinds are filled in the editor, where everything remains editable.
  */
 export default function CreateCalendarForm({
   info,
@@ -34,11 +35,13 @@ export default function CreateCalendarForm({
     campusId: string;
     year: string;
     label: string;
+    seiProcess: string;
     offers: CreationOffer[];
   } = {
     campusId: '',
     year: String(defaultCalendarYear),
     label: '',
+    seiProcess: '',
     offers: [],
   };
   const { form, values, submit, pending, error, clearDraft } = useDraftForm({
@@ -58,6 +61,7 @@ export default function CreateCalendarForm({
         year: Number(value.year),
         label: value.label,
         offers: value.offers,
+        seiProcess: value.seiProcess,
       });
       if (!isCurrent()) return;
       clearDraft();
@@ -123,6 +127,21 @@ export default function CreateCalendarForm({
           value={values.label}
           onChange={(label) => form.setFieldValue('label', label)}
         />
+        <div className="calendar-create-sei">
+          <TextField
+            id="calendar-create-sei"
+            name="seiProcess"
+            label={
+              <>
+                Processo SEI nº <span className="field-optional">(opcional)</span>
+              </>
+            }
+            description="Formato 00000.000000/0000-00. Sem o número agora, informe depois no próprio calendário."
+            pattern="\d{5}\.\d{6}/\d{4}-\d{2}"
+            value={values.seiProcess}
+            onValueChange={(value) => form.setFieldValue('seiProcess', String(value))}
+          />
+        </div>
         <OfferChoices
           offers={values.offers}
           onChange={(offers) => form.setFieldValue('offers', offers)}

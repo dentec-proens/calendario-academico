@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './test.ts';
 import type {} from '../fixtures/review-ui-client.ts';
-import { fillProcess, openReviewTab } from './review-tabs.ts';
+import { fillNote, firstNote, openReviewTab } from './review-tabs.ts';
 
 /**
  * Stops the page's timers, the autosave's among them: from here on only `page.clock.runFor` moves
@@ -143,7 +143,7 @@ test('a reassessment in progress keeps its reopened criteria when the parecer is
   await page.locator('[data-open-review="synthetic-review"]').click();
   const transfer = page.locator('#review-items > li:has([data-fields="VIII"])');
   // Any other edit saves the parecer under the new rules, with the transfer still to assess.
-  await fillProcess(page, '23354.000021/2027-21');
+  await fillNote(page, 'Observação 21 completa');
   await expect.poll(() => saves(page)).toBe(1);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   expect(
@@ -157,7 +157,7 @@ test('a reassessment in progress keeps its reopened criteria when the parecer is
     page.locator('#review-calendars > li').first().locator('[data-review-label]'),
   ).toHaveText('1 critério reaberto a reavaliar');
   await page.locator('[data-open-review="synthetic-review"]').click();
-  await expect(page.locator('#review-process')).toHaveValue('23354.000021/2027-21');
+  await expect(firstNote(page)).toHaveValue('Observação 21 completa');
   await expect(transfer.locator('[data-reopened]')).toHaveText('Regra alterada');
   await expect(transfer.locator('[data-choice="PENDENTE"]')).toHaveAttribute(
     'aria-checked',
@@ -194,7 +194,7 @@ test('a new calendar version is confirmed in the notice, never typed again', asy
     'o calendário ou a base institucional mudou depois do último registro',
   );
   // An edit is saved at once, and the parecer stays outdated until confirmed.
-  await fillProcess(page, '23354.000031/2027-31');
+  await fillNote(page, 'Observação 31 completa');
   await expect.poll(() => saves(page)).toBe(1);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await expect(page.locator('#review-stale-notice')).toBeVisible();
@@ -203,7 +203,7 @@ test('a new calendar version is confirmed in the notice, never typed again', asy
   await expect(page.locator('#review-stale-notice')).toHaveCount(0);
   await expect(page.locator('#review-message')).toContainText('Reavaliação confirmada');
   await expect(page.locator('#review-remote-notice')).toHaveCount(0);
-  await expect(page.locator('#review-process')).toHaveValue('23354.000031/2027-31');
+  await expect(firstNote(page)).toHaveValue('Observação 31 completa');
   expect(await saves(page)).toBe(1);
 });
 
@@ -447,17 +447,17 @@ test('an autosave in flight stays attached to its form while navigating away and
   await page.evaluate(() => {
     window.reviewUiTest.calls.deferNextSave = true;
   });
-  await fillProcess(page, '23354.000004/2027-04');
+  await fillNote(page, 'Observação 04 completa');
   await expect.poll(() => page.evaluate(() => window.reviewUiTest.calls.pendingSave)).toBe(true);
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
   await expect(page.locator('#review-content')).toHaveCount(0);
   await page.locator('[data-open-review]').first().click();
-  await expect(page.locator('#review-process')).toHaveValue('23354.000004/2027-04');
+  await expect(firstNote(page)).toHaveValue('Observação 04 completa');
   await expect(page.locator('.review-save-status')).toHaveText('Salvando…');
   expect(await page.evaluate(() => window.reviewUiTest.calls.saves)).toBe(1);
   await page.evaluate(() => window.reviewUiTest.resolvePendingSave());
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
-  await expect(page.locator('#review-process')).toHaveValue('23354.000004/2027-04');
+  await expect(firstNote(page)).toHaveValue('Observação 04 completa');
   expect(await page.evaluate(() => window.reviewUiTest.calls.saves)).toBe(1);
 });
 
@@ -470,7 +470,7 @@ test('a failure after a review remount retains values and permits an explicit re
   await page.evaluate(() => {
     window.reviewUiTest.calls.deferNextSave = true;
   });
-  await fillProcess(page, '23354.000005/2027-05');
+  await fillNote(page, 'Observação 05 completa');
   await expect.poll(() => page.evaluate(() => window.reviewUiTest.calls.pendingSave)).toBe(true);
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
   await page.locator('[data-open-review]').first().click();
@@ -481,7 +481,7 @@ test('a failure after a review remount retains values and permits an explicit re
     window.reviewUiTest.resolvePendingSave();
   });
   await expect(page.locator('#review-message')).toContainText('Falha sintética ao salvar');
-  await expect(page.locator('#review-process')).toHaveValue('23354.000005/2027-05');
+  await expect(firstNote(page)).toHaveValue('Observação 05 completa');
   await expect(page.locator('.review-save-status')).toHaveText('Alterações não salvas.');
   // A failure waits for the reviewer: nothing is tried again by itself.
   await page.clock.runFor(2000);
@@ -518,17 +518,17 @@ test('what is typed while an autosave is in flight stays and goes in the next sa
   await page.evaluate(() => {
     window.reviewUiTest.calls.deferNextSave = true;
   });
-  await fillProcess(page, '23354.000007');
+  await fillNote(page, 'Observação 07');
   await expect.poll(() => page.evaluate(() => window.reviewUiTest.calls.pendingSave)).toBe(true);
   await expect(page.locator('.review-save-status')).toHaveText('Salvando…');
-  await expect(page.locator('#review-process')).toBeEnabled();
-  await fillProcess(page, '23354.000007/2027-07');
+  await expect(firstNote(page)).toBeEnabled();
+  await fillNote(page, 'Observação 07 completa');
   await page.evaluate(() => window.reviewUiTest.resolvePendingSave());
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
-  await expect(page.locator('#review-process')).toHaveValue('23354.000007/2027-07');
+  await expect(firstNote(page)).toHaveValue('Observação 07 completa');
   expect(await page.evaluate(() => window.reviewUiTest.calls.saves)).toBe(2);
-  expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.processNumber)).toBe(
-    '23354.000007/2027-07',
+  expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.entries[0]?.notes)).toBe(
+    'Observação 07 completa',
   );
   expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.revision)).toBe(1);
 });
@@ -542,21 +542,23 @@ test('typing after leaving and coming back during a save goes in the next save, 
   await page.evaluate(() => {
     window.reviewUiTest.calls.deferNextSave = true;
   });
-  await fillProcess(page, '23354.000008');
+  await fillNote(page, 'Observação 08');
   await expect.poll(() => page.evaluate(() => window.reviewUiTest.calls.pendingSave)).toBe(true);
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
   await page.locator('[data-open-review]').first().click();
   await expect(page.locator('.review-save-status')).toHaveText('Salvando…');
-  await fillProcess(page, '23354.000008/2027-08');
+  await fillNote(page, 'Observação 08 completa');
   await page.evaluate(() => window.reviewUiTest.resolvePendingSave());
   // The save started before leaving is this draft's own: the next one goes against its revision.
   await expect.poll(() => saves(page)).toBe(2);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await expect(page.locator('#review-remote-notice')).toHaveCount(0);
   expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave)).toMatchObject({
-    processNumber: '23354.000008/2027-08',
     revision: 1,
   });
+  expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.entries[0]?.notes)).toBe(
+    'Observação 08 completa',
+  );
 });
 
 test('typing during a save, leaving and coming back after it ended goes in the next save, without a conflict', async ({
@@ -568,9 +570,9 @@ test('typing during a save, leaving and coming back after it ended goes in the n
   await page.evaluate(() => {
     window.reviewUiTest.calls.deferNextSave = true;
   });
-  await fillProcess(page, '23354.000012');
+  await fillNote(page, 'Observação 12');
   await expect.poll(() => page.evaluate(() => window.reviewUiTest.calls.pendingSave)).toBe(true);
-  await fillProcess(page, '23354.000012/2027-12');
+  await fillNote(page, 'Observação 12 completa');
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
   await expect(page.locator('#review-content')).toHaveCount(0);
   // The save ends with no form of the parecer on the page: it is read back and left for the next.
@@ -578,14 +580,16 @@ test('typing during a save, leaving and coming back after it ended goes in the n
   await expect.poll(() => page.evaluate(() => window.reviewUiTest.calls.reads)).toBe(1);
   await page.getByRole('tab', { name: 'Em análise' }).click();
   await page.locator('[data-open-review="synthetic-review"]').click();
-  await expect(page.locator('#review-process')).toHaveValue('23354.000012/2027-12');
+  await expect(firstNote(page)).toHaveValue('Observação 12 completa');
   await expect.poll(() => saves(page)).toBe(2);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await expect(page.locator('#review-remote-notice')).toHaveCount(0);
   expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave)).toMatchObject({
-    processNumber: '23354.000012/2027-12',
     revision: 1,
   });
+  expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.entries[0]?.notes)).toBe(
+    'Observação 12 completa',
+  );
 });
 
 test('a save never shows itself as a change from another session', async ({
@@ -594,7 +598,7 @@ test('a save never shows itself as a change from another session', async ({
 }) => {
   await page.goto(await fixtureServer('review'));
   await page.locator('[data-open-review]').first().click();
-  await expect(page.locator('#review-process')).toBeEnabled();
+  await expect(firstNote(page)).toBeEnabled();
   // Any appearance counts, even one gone before the next check.
   await page.evaluate(() => {
     new MutationObserver((records) => {
@@ -607,8 +611,8 @@ test('a save never shows itself as a change from another session', async ({
             document.documentElement.dataset.remoteNotice = 'shown';
     }).observe(document.body, { childList: true, subtree: true });
   });
-  for (const [index, value] of ['23354.000014', '23354.000014/2027-14'].entries()) {
-    await fillProcess(page, value);
+  for (const [index, value] of ['Observação 14', 'Observação 14 completa'].entries()) {
+    await fillNote(page, value);
     await expect.poll(() => saves(page)).toBe(index + 1);
     await expect(page.locator('.review-save-status')).toHaveText(
       'Todas as alterações foram salvas.',
@@ -620,39 +624,24 @@ test('a save never shows itself as a change from another session', async ({
   expect(await page.evaluate(() => document.documentElement.dataset.remoteNotice)).toBeUndefined();
 });
 
-test('Enter in a field saves at once what the autosave would save', async ({
-  page,
-  fixtureServer,
-}) => {
-  await page.goto(await fixtureServer('review'));
-  await page.locator('[data-open-review]').first().click();
-  await holdTimers(page);
-  await openReviewTab(page, 'exportar');
-  await page.locator('#review-process').fill('23354.000009/2027-09');
-  expect(await saves(page)).toBe(0);
-  await page.locator('#review-process').press('Enter');
-  await expect.poll(() => saves(page)).toBe(1);
-  await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
-});
-
 test('a save neither read back nor shown live goes on from the revision it created', async ({
   page,
   fixtureServer,
 }) => {
   await page.goto(await fixtureServer('review'));
   await page.locator('[data-open-review]').first().click();
-  await fillProcess(page, '23354.000010');
+  await fillNote(page, 'Observação 10');
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   // The read fails before the live query shows the save: what was sent stands for the parecer.
   await page.evaluate(() => {
     window.reviewUiTest.calls.failReads = 1;
     window.reviewUiTest.calls.deferLiveAfterSave = true;
   });
-  await fillProcess(page, '23354.000010/2027');
+  await fillNote(page, '23354.000010/2027');
   await expect.poll(() => saves(page)).toBe(2);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   expect(await page.evaluate(() => window.reviewUiTest.calls.reads)).toBe(1);
-  await fillProcess(page, '23354.000010/2027-10');
+  await fillNote(page, 'Observação 10 completa');
   await expect.poll(() => saves(page)).toBe(3);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.revision)).toBe(2);
@@ -671,11 +660,11 @@ test('a first save not read back nor shown live is read once more', async ({
     window.reviewUiTest.calls.failReads = 1;
     window.reviewUiTest.calls.deferLiveAfterSave = true;
   });
-  await fillProcess(page, '23354.000015');
+  await fillNote(page, 'Observação 15');
   await expect.poll(() => saves(page)).toBe(1);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   expect(await page.evaluate(() => window.reviewUiTest.calls.reads)).toBe(2);
-  await fillProcess(page, '23354.000015/2027-15');
+  await fillNote(page, 'Observação 15 completa');
   await expect.poll(() => saves(page)).toBe(2);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.revision)).toBe(1);
@@ -693,9 +682,9 @@ test('a calendar changed while saving goes on saving and asks for the reassessme
     window.reviewUiTest.calls.deferNextSave = true;
     window.reviewUiTest.calls.changeAfterSave = true;
   });
-  await fillProcess(page, '23354.000011');
+  await fillNote(page, 'Observação 11');
   await expect.poll(() => page.evaluate(() => window.reviewUiTest.calls.pendingSave)).toBe(true);
-  await fillProcess(page, '23354.000011/2027-11');
+  await fillNote(page, 'Observação 11 completa');
   await holdTimers(page);
   await page.evaluate(() => window.reviewUiTest.resolvePendingSave());
   await expect(page.locator('#review-message')).toContainText(
@@ -704,9 +693,11 @@ test('a calendar changed while saving goes on saving and asks for the reassessme
   await page.clock.runFor(2000);
   await expect.poll(() => saves(page)).toBe(2);
   expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave)).toMatchObject({
-    processNumber: '23354.000011/2027-11',
     calendarVersion: 2,
   });
+  expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.entries[0]?.notes)).toBe(
+    'Observação 11 completa',
+  );
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await expect(page.locator('#review-stale-notice')).toBeVisible();
   await expect(page.locator('#review-confirm-reassessment')).toBeVisible();
@@ -721,14 +712,14 @@ test('a failed save of a parecer a colleague then takes waits without offering a
   await page.evaluate(() => {
     window.reviewUiTest.calls.failSave = true;
   });
-  await fillProcess(page, 'Processo do rascunho local');
+  await fillNote(page, 'Observação do rascunho local');
   await expect(page.getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
   await page.evaluate(() => window.reviewUiTest.publishAssignee('Fulana'));
   await expect(page.locator('.review-save-status')).toHaveText(
     'Parecer com Fulana: assuma-o para salvar as alterações guardadas.',
   );
   await expect(page.getByRole('button', { name: 'Tentar novamente' })).toHaveCount(0);
-  await expect(page.locator('#review-process')).toHaveValue('Processo do rascunho local');
+  await expect(firstNote(page)).toHaveValue('Observação do rascunho local');
 });
 
 test('after new rules, an assessment saves by itself without a confirmation', async ({
@@ -755,22 +746,26 @@ test('review refreshes a pristine snapshot and saves nothing over a remote chang
   // The application's wait leaves room for the remote change to arrive before the autosave.
   await page.goto(await fixtureServer('review', { autosave: 'real' }));
   await page.locator('[data-open-review]').first().click();
-  await fillProcess(page, 'Processo inicial');
+  await fillNote(page, 'Observação inicial');
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   expect(await page.evaluate(() => window.reviewUiTest.calls.saves)).toBe(1);
-  await page.evaluate(() => window.reviewUiTest.publishReview('Processo atualizado na revisão 2'));
-  await expect(page.locator('#review-process')).toHaveValue('Processo atualizado na revisão 2');
+  await page.evaluate(() =>
+    window.reviewUiTest.publishReview('Observação atualizado na revisão 2'),
+  );
+  await expect(firstNote(page)).toHaveValue('Observação atualizado na revisão 2');
   // The remote change arrives inside the autosave's wait.
   await holdTimers(page);
-  await fillProcess(page, 'Processo do rascunho local');
-  await page.evaluate(() => window.reviewUiTest.publishReview('Processo atualizado na revisão 3'));
-  await expect(page.locator('#review-process')).toHaveValue('Processo do rascunho local');
+  await fillNote(page, 'Observação do rascunho local');
+  await page.evaluate(() =>
+    window.reviewUiTest.publishReview('Observação atualizado na revisão 3'),
+  );
+  await expect(firstNote(page)).toHaveValue('Observação do rascunho local');
   await expect(page.locator('#review-remote-notice')).toContainText('mudou em outra sessão');
   await expect(page.locator('.review-save-status')).toHaveText('Alterações não salvas.');
   // More than the autosave's wait goes by: the draft is never written over the newer revision.
   await page.clock.runFor(3000);
   expect(await saves(page)).toBe(1);
-  await expect(page.locator('#review-process')).toHaveValue('Processo do rascunho local');
+  await expect(firstNote(page)).toHaveValue('Observação do rascunho local');
   // Changing the calendar's situation points to the way out.
   await page.locator('[data-lifecycle-action="return"]').click();
   await expect(page.locator('#review-message')).toHaveText(
@@ -782,7 +777,7 @@ test('review refreshes a pristine snapshot and saves nothing over a remote chang
     .getByRole('alertdialog')
     .getByRole('button', { name: 'Descartar e usar a versão atual' })
     .click();
-  await expect(page.locator('#review-process')).toHaveValue('Processo atualizado na revisão 3');
+  await expect(firstNote(page)).toHaveValue('Observação atualizado na revisão 3');
   await expect(page.locator('#review-remote-notice')).toHaveCount(0);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await page.clock.runFor(3000);
@@ -791,7 +786,7 @@ test('review refreshes a pristine snapshot and saves nothing over a remote chang
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
   await page.getByRole('tab', { name: 'Em análise' }).click();
   await page.locator('[data-open-review="synthetic-review"]').click();
-  await expect(page.locator('#review-process')).toHaveValue('Processo atualizado na revisão 3');
+  await expect(firstNote(page)).toHaveValue('Observação atualizado na revisão 3');
 });
 
 test('the review list states each parecer and names the next step', async ({
@@ -880,14 +875,14 @@ test('a parecer held by a colleague is read only until assumed, and keeps the dr
   // The application's wait leaves the draft unsaved when the colleague takes the parecer.
   const origin = new URL(await fixtureServer('review', { autosave: 'real' })).origin;
   await page.goto(origin + '/revisoes/synthetic-review');
-  const process = page.locator('#review-process');
-  await expect(process).toBeEnabled();
+  const note = firstNote(page);
+  await expect(note).toBeEnabled();
   // The colleague takes the parecer inside the autosave's wait.
   await holdTimers(page);
-  await fillProcess(page, 'Processo do rascunho local');
+  await fillNote(page, 'Observação do rascunho local');
   await page.evaluate(() => window.reviewUiTest.publishAssignee('Fulana'));
   await expect(page.locator('#review-assignee')).toHaveText('Fulana');
-  await expect(process).toBeDisabled();
+  await expect(note).toBeDisabled();
   await expect(page.locator('.review-save-status')).toHaveText(
     'Parecer com Fulana: assuma-o para salvar as alterações guardadas.',
   );
@@ -897,12 +892,12 @@ test('a parecer held by a colleague is read only until assumed, and keeps the dr
   await page.locator('#assume-review').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Assumir parecer' }).click();
   await expect(page.locator('#review-assignee')).toHaveText('você');
-  await expect(process).toBeEnabled();
-  await expect(process).toHaveValue('Processo do rascunho local');
+  await expect(note).toBeEnabled();
+  await expect(note).toHaveValue('Observação do rascunho local');
   await page.clock.runFor(2000);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
-  expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.processNumber)).toBe(
-    'Processo do rascunho local',
+  expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.entries[0]?.notes)).toBe(
+    'Observação do rascunho local',
   );
 });
 
@@ -913,18 +908,18 @@ test('changes kept while a colleague held the parecer wait, once released, to be
   // The application's wait leaves the draft unsaved when the colleague takes the parecer.
   const origin = new URL(await fixtureServer('review', { autosave: 'real' })).origin;
   await page.goto(origin + '/revisoes/synthetic-review');
-  const process = page.locator('#review-process');
-  await expect(process).toBeEnabled();
+  const note = firstNote(page);
+  await expect(note).toBeEnabled();
   await holdTimers(page);
-  await fillProcess(page, 'Processo guardado durante a consulta');
+  await fillNote(page, 'Observação guardado durante a consulta');
   await page.evaluate(() => window.reviewUiTest.publishAssignee('Fulana'));
-  await expect(process).toBeDisabled();
+  await expect(note).toBeDisabled();
   await page.clock.runFor(3000);
   // Released, the parecer is nobody's: still read only, with what was typed kept for assuming it.
   await page.evaluate(() => window.reviewUiTest.publishRelease());
   await expect(page.locator('#review-assignee')).toHaveText('Sem responsável');
-  await expect(process).toBeDisabled();
-  await expect(process).toHaveValue('Processo guardado durante a consulta');
+  await expect(note).toBeDisabled();
+  await expect(note).toHaveValue('Observação guardado durante a consulta');
   await expect(page.locator('.review-save-status')).toHaveText(
     'Parecer sem responsável: assuma-o para salvar as alterações guardadas.',
   );
@@ -932,11 +927,11 @@ test('changes kept while a colleague held the parecer wait, once released, to be
   expect(await saves(page)).toBe(0);
   await page.locator('#assume-review').click();
   await expect(page.locator('#review-assignee')).toHaveText('você');
-  await expect(process).toBeEnabled();
+  await expect(note).toBeEnabled();
   await page.clock.runFor(2000);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
-  expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.processNumber)).toBe(
-    'Processo guardado durante a consulta',
+  expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.entries[0]?.notes)).toBe(
+    'Observação guardado durante a consulta',
   );
 });
 
@@ -1157,7 +1152,9 @@ test('the parecer opens with its state and offers exporting once a review is sav
   const panel = page.getByRole('region', { name: 'Parecer salvo' });
   await expect(panel.locator('#review-export-empty')).toContainText('ainda não foi salvo');
   await expect(panel.getByRole('button', { name: 'Copiar', exact: true })).toHaveCount(0);
-  await page.locator('#review-process').fill('23354.000006/2027-06');
+  await openReviewTab(page, 'revisao');
+  await fillNote(page, 'Observação 06 completa');
+  await openReviewTab(page, 'exportar');
   await expect(panel.locator('#review-preview')).toBeVisible();
   for (const name of ['Copiar', 'Baixar HTML', 'Baixar TXT'])
     await expect(panel.getByRole('button', { name, exact: true })).toBeEnabled();
@@ -1368,14 +1365,14 @@ test('a parecer that can no longer change is still exported, with its text close
 }) => {
   const origin = new URL(await fixtureServer('review')).origin;
   await page.goto(origin + '/revisoes/synthetic-review');
-  await fillProcess(page, '23354.000008/2027-08');
+  await fillNote(page, 'Observação 08 completa');
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await page.evaluate(() => window.reviewUiTest.publishStatus('revisado'));
   await expect(page.locator('.review-bar [data-lifecycle-action="reopen"]')).toHaveClass(
     /ui-button--secondary/,
   );
   await openReviewTab(page, 'exportar');
-  await expect(page.locator('#review-process')).toBeDisabled();
+  await expect(page.locator('#edit-conclusion')).toBeDisabled();
   await expect(page.locator('#copy-review')).toBeEnabled();
 });
 
@@ -1403,12 +1400,12 @@ for (const [width, height] of [
     const origin = new URL(await fixtureServer('review')).origin;
     await page.goto(origin + '/revisoes/synthetic-review');
     // Saved and then failing, the bar has all its buttons and is at its tallest.
-    await fillProcess(page, '23354.000009/2027-09');
+    await fillNote(page, 'Observação 09 completa');
     await expect(page.locator('.review-bar [data-lifecycle-action="return"]')).toBeVisible();
     await page.evaluate(() => {
       window.reviewUiTest.calls.failSave = true;
     });
-    await fillProcess(page, '23354.000010/2027-10');
+    await fillNote(page, 'Observação 10 completa');
     await expect(page.locator('#review-message')).toContainText('Falha sintética ao salvar');
     await expect(page.getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
     await page.locator('#review-section-tab-revisao').focus();
@@ -1425,3 +1422,26 @@ for (const [width, height] of [
     }
   });
 }
+
+test('the reviewer informs the calendar SEI process beside the document, without saving the parecer', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('review')).origin;
+  await page.goto(origin + '/revisoes/synthetic-review');
+  await openReviewTab(page, 'exportar');
+  await page
+    .locator('#review-process')
+    .getByRole('button', { name: 'Informar processo SEI' })
+    .click();
+  const panel = page.getByRole('dialog', { name: 'Processo SEI' });
+  await panel.getByLabel('Processo SEI nº (opcional)').fill('23411.000001/2027-11');
+  await panel.getByRole('button', { name: 'Salvar processo' }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.locator('#review-process')).toContainText(
+    'Processo SEI nº 23411.000001/2027-11',
+  );
+  expect(await page.evaluate(() => window.reviewUiTest.calls.lastSei)).toBe('23411.000001/2027-11');
+  expect(await saves(page)).toBe(0);
+  await expect(page.locator('#review-remote-notice')).toHaveCount(0);
+});

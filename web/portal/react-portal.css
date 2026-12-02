@@ -32,7 +32,8 @@
 #create-calendar .calendar-create-year .ui-choice-group {
   grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
 }
-.calendar-create-label {
+.calendar-create-label,
+.calendar-create-sei {
   max-width: 32rem;
   margin-bottom: var(--ui-space-5);
 }

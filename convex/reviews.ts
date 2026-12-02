@@ -275,7 +275,12 @@ export const review = query({
       status,
       statusRevision: row.statusRevision,
       submission: (await submissionSummary(ctx, user, row)).submission,
-      calendar: { ...support.calendar, id: record.id, campus: record.state.campus },
+      calendar: {
+        ...support.calendar,
+        id: record.id,
+        campus: record.state.campus,
+        ...(row.seiProcess ? { seiProcess: row.seiProcess } : {}),
+      },
       initialConclusion: initialConclusion(support),
       catalogueRevision: compatibility.snapshot.revision,
       // What the base in force changed since the copy the current submission keeps.
@@ -374,8 +379,7 @@ export const saveReview = mutation({
       entries,
       reviewNorm(record.state.year, support.source.norm),
     );
-    if (conclusion.length > 8000 || (body.processNumber ?? '').length > 100)
-      fail('Síntese ou identificação muito longa.');
+    if (conclusion.length > 8000) fail('Síntese muito longa.');
     const loaded = { row, record, base, compatibility };
     // The work is always saved. After the calendar, its base or its submission changed, it keeps
     // the stamps it had, so nothing reads it as current until the reviewer confirms the
@@ -413,7 +417,6 @@ export const saveReview = mutation({
       source: reviewSourceFor(record.state.year).id,
       entries,
       conclusion,
-      processNumber: body.processNumber ?? '',
       // The norm is the one of the year, never what a client states: no screen edits it.
       applicableNorm: reviewNorm(record.state.year, support.source.norm),
       reviewer: { id: user.id, name: user.name },
@@ -611,7 +614,14 @@ export const submissionReview = query({
       )
       .unique();
     if (!archived) fail('Parecer não encontrado.', 404);
-    const { _id, _creationTime, reviewId: _reviewId, ...fields } = archived;
+    // `processNumber` stays only until the contraction of `clearReviewProcess`.
+    const {
+      _id,
+      _creationTime,
+      reviewId: _reviewId,
+      processNumber: _processNumber,
+      ...fields
+    } = archived;
     return {
       ...fields,
       updatedAt: iso(fields.updatedAt),

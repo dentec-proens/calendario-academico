@@ -127,10 +127,17 @@ export default defineSchema({
     publishedBy: v.optional(v.id('users')),
     archivedAt: v.optional(v.number()),
   }),
-  reviews: defineTable(reviewFields).index('by_calendarId', ['calendarId']),
+  reviews: defineTable({
+    ...reviewFields,
+    // Contraction pending: the SEI process moved to `calendars.seiProcess`; `clearReviewProcess`
+    // removes it.
+    processNumber: v.optional(v.string()),
+  }).index('by_calendarId', ['calendarId']),
   reviewVersions: defineTable({
     reviewId: v.id('reviews'),
     ...reviewFields,
+    // Contraction pending, as in `reviews`.
+    processNumber: v.optional(v.string()),
   }).index('by_reviewId_and_revision', ['reviewId', 'revision']),
   institutionalEvents: defineTable({
     code: v.string(),

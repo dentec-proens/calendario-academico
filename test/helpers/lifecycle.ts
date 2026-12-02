@@ -175,7 +175,6 @@ export async function saveReviewAsIs(
       catalogueRevision: support.catalogueRevision,
       conclusion: support.initialConclusion,
       applicableNorm: 'Resolução sintética',
-      processNumber: '23411.000001/2027-11',
       submissionId: support.submission?.id,
       // The legacy confirmation of tabs opened before "Confirmo que reavaliei"; see `confirmReview`.
       ...(options.acknowledgeStale ? { acknowledgeStale: true } : {}),

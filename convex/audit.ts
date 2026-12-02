@@ -36,6 +36,7 @@ const labels: Record<string, string> = {
   CREATE_CALENDAR_VERSION: 'Nova versão do calendário criada',
   UPDATE_CALENDAR_IDENTITY: 'Identificação do calendário alterada',
   RENAME_CALENDAR: 'Calendário renomeado',
+  UPDATE_CALENDAR_SEI: 'Processo SEI alterado',
   UPLOAD_HISTORY: 'Calendário anterior enviado',
   CREATE_USER: 'Membro cadastrado',
   UNLOCK_PASSWORD_LOGIN: 'Login por senha desbloqueado',
@@ -133,7 +134,11 @@ async function auditEntries(
           ? `${labels[row.action]}: ${row.details}`
           : row.action === 'ASSUME_REVIEW' && row.details
             ? `${labels[row.action]} de ${row.details}`
-            : (labels[row.action] ?? 'Alteração administrativa registrada'),
+            : row.action === 'UPDATE_CALENDAR_SEI'
+              ? row.details
+                ? `Processo SEI nº ${row.details} informado`
+                : 'Processo SEI retirado'
+              : (labels[row.action] ?? 'Alteração administrativa registrada'),
       actor: row.actorLabel ?? author?.name ?? 'Sistema',
       calendar: record && unit ? calendarName(record.year, unit.name, record.label) : null,
       version: row.version ?? null,

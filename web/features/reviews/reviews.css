@@ -288,6 +288,18 @@
 .review-conclusion__heading .ui-button {
   margin: 0;
 }
+/* The calendar's process under the text, as in the editor header: the number and its action. */
+.review-process {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-1) var(--ui-space-3);
+  margin-top: var(--ui-space-3);
+  font-size: 0.875rem;
+}
+.review-process:empty {
+  display: none;
+}
 .review-not-evaluated {
   margin-bottom: var(--ui-space-4);
   font-size: 0.85rem;

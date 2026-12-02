@@ -197,4 +197,33 @@ export function validSei(value: string) {
   return sei;
 }
 
+/**
+ * Why this person may not change the SEI process now, or `null` when they may. The process stays
+ * outside what a submission fixes or the review judges, so it changes in any status before the
+ * publication: the campus from creation, the reviewers while the calendar is under review. A
+ * published calendar carries the official approval of its process, which only the administration
+ * corrects.
+ */
+export function seiRefusal(status: CalendarStatus, role: LifecycleRole): string | null {
+  if (role === 'ADMIN') return null;
+  if (isPublished(status))
+    return 'Depois da publicação, só a administração corrige o processo SEI.';
+  if (role === 'PARECERISTA' && !isUnderReview(status))
+    return 'O parecerista altera o processo SEI enquanto o calendário está em análise.';
+  return null;
+}
+
+/**
+ * The SEI process to store, `undefined` to leave it empty. It is optional until the publication,
+ * which requires it, so a published calendar never loses it.
+ */
+export function nextSei(status: CalendarStatus, value: string) {
+  if (value.trim()) return validSei(value);
+  if (isPublished(status))
+    throw new DomainError(
+      'Um calendário publicado mantém o processo SEI; informe o número correto.',
+    );
+  return undefined;
+}
+
 export const maximumNoteLength = 4000;

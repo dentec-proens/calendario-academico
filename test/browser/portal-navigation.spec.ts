@@ -124,6 +124,32 @@ test('creation requires the label, which completes the previewed name', async ({
   await expect.poll(created).toMatchObject({ body: { label: 'Cursos bimestrais' } });
 });
 
+test('creation takes the SEI process when the campus already has it', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('portal')).origin;
+  await page.goto(origin + '/calendarios/novo');
+  const created = () =>
+    page.evaluate(
+      () =>
+        window.portalRouterTest.mutations.find(({ name }) => name === 'calendars:createCalendar')
+          ?.args,
+    );
+  await page.getByLabel('Complemento do nome').fill('Cursos integrados');
+  await page.getByLabel('Técnico integrado').check();
+  const sei = page.getByLabel('Processo SEI nº (opcional)');
+  await sei.fill('23411.000001');
+  await page.getByRole('button', { name: 'Criar rascunho' }).click();
+  await expect(sei).toHaveJSProperty('validity.patternMismatch', true);
+  expect(await created()).toBeUndefined();
+  await sei.fill('23411.000001/2027-11');
+  await page.getByRole('button', { name: 'Criar rascunho' }).click();
+  await expect
+    .poll(created)
+    .toMatchObject({ body: { label: 'Cursos integrados', seiProcess: '23411.000001/2027-11' } });
+});
+
 test('whoever chooses among several campuses starts with none chosen', async ({
   page,
   fixtureServer,

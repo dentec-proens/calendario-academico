@@ -197,6 +197,8 @@ export const createInput = v.object({
   /** The label that tells the calendar apart from the others of its campus and year. */
   label: v.string(),
   offers: v.array(v.object({ kind: modality, organization, label: v.optional(v.string()) })),
+  /** Optional: the campus may not have the SEI process yet and informs it later in the editor. */
+  seiProcess: v.optional(v.string()),
 });
 export const identityInput = v.object({
   courses: v.string(),
@@ -245,6 +247,7 @@ export const reviewInput = v.object({
   catalogueRevision: v.number(),
   conclusion: v.string(),
   entries: v.array(reviewEntry),
+  /** Ignored: sent by tabs opened before the SEI process moved to the calendar. */
   processNumber: v.optional(v.string()),
   applicableNorm: v.optional(v.string()),
   /**
@@ -376,6 +379,8 @@ export const reviewSupportDto = v.object({
     offers: v.array(calendarOffer),
     regime,
     version: v.number(),
+    /** The calendar's, which the reviewers change while it is under review. */
+    seiProcess: v.optional(v.string()),
   }),
   criteria: v.array(criterion),
   teachingDays: v.array(

@@ -484,7 +484,7 @@ function PublishForm({
         event.preventDefault();
         if (unanswered) return;
         onSubmit(
-          sei ?? preview.suggestedSei,
+          sei ?? preview.seiProcess,
           others.filter((other) => choices[other.id] === 'replace').map((other) => other.id),
         );
       }}
@@ -492,10 +492,10 @@ function PublishForm({
       <TextField
         id="lifecycle-sei"
         label="Processo SEI nº"
-        description="Formato 00000.000000/0000-00. Preenchido com o número informado no parecer; confirme ou corrija."
+        description="Formato 00000.000000/0000-00. Preenchido com o número informado no calendário; confirme ou corrija."
         required
         pattern="\d{5}\.\d{6}/\d{4}-\d{2}"
-        value={sei ?? preview.suggestedSei}
+        value={sei ?? preview.seiProcess}
         disabled={pending}
         onValueChange={(value) => setSei(String(value))}
       />

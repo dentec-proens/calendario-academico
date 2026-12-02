@@ -105,7 +105,7 @@ test('review saves preserve earlier authorship and rejected edits append no revi
   await admin.mutation(api.reviews.saveReview, { id: created.id, body });
   await admin.mutation(api.reviews.saveReview, {
     id: created.id,
-    body: { ...body, revision: 1, processNumber: 'Processo sintético' },
+    body: { ...body, revision: 1, conclusion: 'Conclusão revista' },
   });
   const before = await client.run(async (ctx) => ({
     review: await ctx.db.query('reviews').first(),

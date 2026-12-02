@@ -89,6 +89,7 @@ const calls = {
   /** The next save goes through and the calendar changes right after it, before it is read back. */
   changeAfterSave: false,
   lastSave: null as Parameters<typeof reviewOperations.save>[1] | null,
+  lastSei: null as string | null,
   /** Confirmations of the reassessment by "Confirmo que reavaliei". */
   confirmations: 0,
   lastTransition: null as Record<string, unknown> | null,
@@ -379,6 +380,13 @@ export const convex = {
       await nextTask();
       return { revision: snapshot.review.revision };
     }
+    if (getFunctionName(reference) === 'calendars:updateCalendarSei') {
+      const { seiProcess } = args as unknown as { seiProcess: string };
+      calls.lastSei = seiProcess;
+      snapshot.calendar = { ...snapshot.calendar, seiProcess: seiProcess.trim() || undefined };
+      publish();
+      return { ok: true };
+    }
     if (getFunctionName(reference) === 'calendars:transitionCalendar') {
       calls.lastTransition = structuredClone(args);
       snapshot.status = 'devolvido';
@@ -439,7 +447,6 @@ export const convex = {
       revision: body.revision + 1,
       entries: structuredClone(body.entries),
       conclusion: body.conclusion,
-      processNumber: body.processNumber ?? '',
       applicableNorm: body.applicableNorm ?? '',
       source: 'SEI 4422750',
       documentSnapshot: [],
@@ -569,11 +576,12 @@ window.reviewUiTest = {
     snapshot.status = status;
     publish();
   },
-  publishReview(processNumber: string) {
+  publishReview(note: string) {
     if (!snapshot.review) throw new Error('Salve uma revisão antes da atualização remota.');
+    const [first, ...others] = snapshot.review.entries;
     snapshot.review = {
       ...snapshot.review,
-      processNumber,
+      entries: [{ ...first!, notes: note }, ...others],
       revision: snapshot.review.revision + 1,
     };
     listeners.forEach((listener) => listener.refresh());
@@ -597,7 +605,6 @@ window.reviewUiTest = {
             : 'Conferência anterior.',
       })),
       conclusion: 'Conclusão anterior: todos os critérios atendidos.',
-      processNumber: '',
       applicableNorm: 'Norma anterior',
       source: 'SEI 4422750',
       documentSnapshot: [],
@@ -632,7 +639,6 @@ window.reviewUiTest = {
         notes: criterion.id === 'VIII' ? 'Edital a critério do campus.' : 'Conferência anterior.',
       })),
       conclusion: 'Conclusão anterior do parecerista.',
-      processNumber: '23354.000001/2027-01',
       applicableNorm: 'Norma anterior',
       source: 'SEI 4422750',
       documentSnapshot: [],
@@ -777,7 +783,7 @@ declare global {
       publishAnsweredReturn: () => void;
       publishAfterWithdrawals: () => void;
       publishStatus: (status: Support['status']) => void;
-      publishReview: (processNumber: string) => void;
+      publishReview: (note: string) => void;
       publishLegacy2027Review: () => void;
       publishTightenedReview: () => void;
       publishHolidays: () => void;

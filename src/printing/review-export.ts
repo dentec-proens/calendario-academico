@@ -34,7 +34,6 @@ export function reviewDocument(
     calendarVersion?: number;
     rulesetVersion?: string;
     entries: ReviewEntry[];
-    processNumber?: string;
     applicableNorm?: string;
     reviewer: { name: string };
     revision: number;
@@ -46,7 +45,7 @@ export function reviewDocument(
   const title = 'PARECER TÉCNICO-PEDAGÓGICO DE CALENDÁRIO ACADÊMICO E ADMINISTRATIVO';
   const metadata = [
     ['Conjunto de regras', review.rulesetVersion ?? rulesetVersion(record.state)],
-    ['Processo nº', record.seiProcess || review.processNumber || 'Não informado'],
+    ['Processo nº', record.seiProcess || 'Não informado'],
     ['Assunto', `Calendário Acadêmico e Administrativo ${record.state.year}`],
     ['Campus', record.state.campus],
     [

@@ -43,6 +43,8 @@ import {
   canCreateVersion,
   isDeletable,
   isEditable,
+  nextSei,
+  seiRefusal,
   statusLabels,
 } from '../src/domain/calendar/lifecycle';
 import { catalogue } from './catalogue/model';
@@ -173,6 +175,7 @@ export const createCalendar = mutation({
       }),
     ) as validators.DomainState;
     const label = domainRule(() => normalizeLabel(body.label));
+    const seiProcess = domainRule(() => nextSei('rascunho', body.seiProcess ?? ''));
     const id = await ctx.db.insert('calendars', {
       campusId: campus._id,
       year: body.year,
@@ -180,6 +183,7 @@ export const createCalendar = mutation({
       status: 'rascunho',
       statusRevision: 0,
       label,
+      ...(seiProcess ? { seiProcess } : {}),
       // Identity is filled in the editor; courses are required only to submit.
       courses: '',
       classes: '',
@@ -365,6 +369,41 @@ export const renameCalendar = mutation({
   },
 });
 
+/**
+ * The SEI process, outside what a submission fixes or the review judges: it changes without a new
+ * content version, without touching "Última alteração", and without asking for a resubmission or
+ * a reassessment. The campus, the reviewers and the administration change it as `seiRefusal`
+ * allows, with the concurrency check of the name.
+ */
+export const updateCalendarSei = mutation({
+  args: { ...idArgs, expected: v.string(), seiProcess: v.string() },
+  returns: ok,
+  handler: async (ctx, { id, expected, seiProcess }) => {
+    await assertWritesOpen(ctx);
+    const { user } = await requireNativeUser(ctx);
+    const row = await calendarRow(ctx, user, id);
+    const refusal = seiRefusal(row.status, lifecycleRole(user));
+    if (refusal) fail(refusal, 403);
+    const next = domainRule(() => nextSei(row.status, seiProcess));
+    const stored = row.seiProcess ?? '';
+    if ((next ?? '') === stored) return { ok: true };
+    if (expected.trim() !== stored)
+      fail(
+        'O processo SEI foi alterado em outra sessão. Descarte as alterações para ver o número atual e edite novamente.',
+        409,
+      );
+    await ctx.db.patch(id, { seiProcess: next });
+    await appendAudit(
+      ctx,
+      user,
+      'UPDATE_CALENDAR_SEI',
+      { type: 'calendar', id },
+      { calendarId: id, campusId: row.campusId, version: row.version, details: next ?? '' },
+    );
+    return { ok: true };
+  },
+});
+
 export const deleteCalendar = mutation({
   args: { ...idArgs, version: v.number() },
   returns: ok,
@@ -496,6 +535,8 @@ export const createCalendarVersion = mutation({
       status: 'rascunho',
       statusRevision: 0,
       ...(row.label ? { label: row.label } : {}),
+      // The change usually runs in the same process; the campus changes it when it does not.
+      ...(row.seiProcess ? { seiProcess: row.seiProcess } : {}),
       derivedFrom: row._id,
       courses: row.courses,
       classes: row.classes,
@@ -653,17 +694,14 @@ export const replacementPreview = query({
         courses: v.string(),
       }),
     ),
-    suggestedSei: v.string(),
+    /** What the campus or the reviewers informed; the publication confirms or corrects it. */
+    seiProcess: v.string(),
   }),
   handler: async (ctx, { id }) => {
     const { user } = await requireNativeUser(ctx);
     reviewer(user);
     const row = await calendarRow(ctx, user, id);
     const campus = await campusName(ctx, row);
-    const review = await ctx.db
-      .query('reviews')
-      .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
-      .unique();
     const all = await campusYearCalendars(ctx, row);
     const name = (other: Doc<'calendars'>) => calendarName(other.year, campus, other.label);
     const origin = row.derivedFrom ? await ctx.db.get(row.derivedFrom) : null;
@@ -691,7 +729,7 @@ export const replacementPreview = query({
           offerKinds: other.offerKinds,
           courses: other.courses,
         })),
-      suggestedSei: row.seiProcess ?? review?.processNumber ?? '',
+      seiProcess: row.seiProcess ?? '',
     };
   },
 });

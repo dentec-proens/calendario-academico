@@ -1,7 +1,7 @@
 import { test, expect } from './test.ts';
 import type {} from '../fixtures/editor-client.ts';
 import type {} from '../fixtures/portal-router-client.ts';
-import { fillProcess } from './review-tabs.ts';
+import { fillNote, firstNote } from './review-tabs.ts';
 
 test('each collection form supports a direct URL and reload', async ({ page, fixtureServer }) => {
   const origin = new URL(await fixtureServer('portal')).origin;
@@ -283,18 +283,18 @@ test('review drafts survive browser navigation between records', async ({
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
   await page.locator('[data-open-review="calendar-a"]').click();
   await expect(page.locator('#review-heading')).toContainText('Calendário de teste');
-  await fillProcess(page, '23354.000001/2027-01');
+  await fillNote(page, 'Observação 01 completa');
   await page.goBack();
   await page.goBack();
   await expect(page.locator('#review-heading')).toContainText('Calendário calendar-b');
-  await fillProcess(page, '23354.000002/2027-02');
+  await fillNote(page, 'Observação 02 completa');
   await page.goForward();
   await page.goForward();
   await expect(page.locator('#review-heading')).toContainText('Calendário de teste');
-  await expect(page.locator('#review-process')).toHaveValue('23354.000001/2027-01');
+  await expect(firstNote(page)).toHaveValue('Observação 01 completa');
   await page.goBack();
   await page.goBack();
-  await expect(page.locator('#review-process')).toHaveValue('23354.000002/2027-02');
+  await expect(firstNote(page)).toHaveValue('Observação 02 completa');
 });
 
 test('a removed review record disappears without opening an unrelated analysis', async ({

@@ -9,6 +9,7 @@ test('a campus follows the calendar of another campus without changing it or rea
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   const rename = page.locator('#calendar-rename');
+  const sei = page.locator('#calendar-sei-edit');
   const history = page.getByRole('link', { name: 'Histórico do calendário', exact: true });
   const submit = page.locator('.editor-footer-conclusion [data-lifecycle-footer-action]');
   // The backend refuses these reads to another campus, so the screen never asks for them.
@@ -29,6 +30,7 @@ test('a campus follows the calendar of another campus without changing it or rea
   await page.goto(origin + '/calendarios/synthetic-calendar/pendencias?proprio');
   await expect(page.locator('#issue-list')).toBeVisible();
   await expect(rename).toBeVisible();
+  await expect(sei).toBeVisible();
   await expect(history).toBeVisible();
   await expect(submit).toBeVisible();
   await expect(page.locator('#review-reminders')).toBeVisible();
@@ -40,6 +42,7 @@ test('a campus follows the calendar of another campus without changing it or rea
   );
   await expect(page.locator('#weekdays input').first()).toBeDisabled();
   await expect(rename).toHaveCount(0);
+  await expect(sei).toHaveCount(0);
   await expect(history).toHaveCount(0);
   // Going back lands on the list of that campus.
   await expect(page.locator('.editor-back a')).toHaveAttribute('href', /campus=campus-a/);
