@@ -133,74 +133,41 @@
   text-align: end;
 }
 
+/* Context before the criteria, as lines of text: no tiles, since none of it is a score. */
 .review-summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 1px;
+  gap: var(--ui-space-2);
   margin: 0 0 var(--ui-space-4);
-  overflow: hidden;
-  border: 1px solid var(--ui-border-soft);
-  border-radius: var(--ui-radius-panel);
-  background: var(--ui-border-soft);
+  font-size: 0.875rem;
 }
-.review-summary__item {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--ui-space-3) var(--ui-space-4);
-  background: var(--ui-surface);
-}
-.review-summary dt {
-  color: var(--ui-muted);
-  font-size: 0.8125rem;
-}
-.review-summary dd {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
+.review-summary:empty {
   margin: 0;
-  min-width: 0;
 }
-.review-summary small {
-  color: var(--ui-muted);
-  font-size: 0.8125rem;
+.review-summary > .ui-notice {
+  margin: 0;
 }
-.review-summary__value {
-  display: inline-flex;
+.review-summary__holder,
+.review-summary__round {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
+  gap: 0 var(--ui-space-3);
+  margin: 0;
+  color: var(--ui-muted);
 }
-.review-summary__value[data-tone='success'] {
-  color: var(--ui-action);
+.review-summary__holder strong,
+.review-summary__round strong {
+  color: var(--ui-text);
 }
-.review-summary__value[data-tone='warning'] {
-  color: var(--ui-warning);
-}
-.review-summary progress {
-  width: 100%;
-  height: 6px;
-  margin-top: var(--ui-space-2);
-  overflow: hidden;
-  border: 0;
-  border-radius: 999px;
+/* What this round answers is the one line of context the reviewer acts on. */
+.review-summary__round {
+  padding: var(--ui-space-1) var(--ui-space-3);
+  border-radius: var(--ui-radius);
   background: var(--ui-surface-muted);
-  appearance: none;
-}
-.review-summary progress::-webkit-progress-bar {
-  background: var(--ui-surface-muted);
-}
-.review-summary progress::-webkit-progress-value {
-  background: var(--ui-action);
-}
-.review-summary progress::-moz-progress-bar {
-  background: var(--ui-action);
+  color: var(--ui-text);
 }
 #root .review-summary__action {
   min-height: 44px;
-  margin-block: -8px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -215,11 +182,9 @@
 #review-content > .ui-notice {
   margin-bottom: var(--ui-space-4);
 }
+/* Opened from the line above it, the comparison reads as its continuation, with no frame. */
 .review-comparison {
   margin-bottom: var(--ui-space-4);
-  padding: var(--ui-space-4);
-  border: 1px solid var(--ui-border-soft);
-  border-radius: var(--ui-radius-panel);
 }
 .review-criteria-heading {
   margin-block: var(--ui-space-4) var(--ui-space-3);
@@ -261,6 +226,16 @@
 }
 #root .review-index__item strong {
   font-weight: 700;
+}
+/* An empty situation recedes; an unmet or returned criterion is the one thing that stands out. */
+#root .review-index__item[data-empty] {
+  color: var(--ui-muted);
+}
+#root .review-index__item[data-tone='warning'] {
+  border-color: var(--ui-warning-border);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+  font-weight: 600;
 }
 #root .review-index__item[aria-pressed='true'] {
   border-color: var(--ui-info);

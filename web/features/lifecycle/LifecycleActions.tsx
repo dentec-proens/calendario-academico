@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useQuery } from 'convex/react';
 import {
   Archive,
@@ -20,7 +20,7 @@ import {
   type LifecycleRole,
 } from '#src/domain/calendar/lifecycle.ts';
 import { modalityLabels } from '#src/domain/calendar/modalities.ts';
-import { initialReturnNote, type ReturnedCriterion } from '#src/domain/reviews/returned-criteria.ts';
+import type { ReturnedCriterion } from '#src/domain/reviews/returned-criteria.ts';
 import type { Id } from '../../../convex/_generated/dataModel.js';
 import { ActionMenu, ActionMenuItem } from '../../components/ui/ActionMenu.tsx';
 import { Button } from '../../components/ui/Button.tsx';
@@ -31,6 +31,7 @@ import { calendars } from '../../shared/convex/calendars.ts';
 import { functions } from '../../shared/convex/client.ts';
 import { nativeError } from '../../shared/convex/errors.ts';
 import { useFeedback } from '../feedback/FeedbackProvider.tsx';
+import { ReturnedCriteria } from './ReturnNote.tsx';
 import './lifecycle.css';
 
 export function CalendarStatusBadge({ status }: { status: CalendarStatus }) {
@@ -359,10 +360,10 @@ function ReturnForm({
   onSubmit: (note: string) => void;
   onCancel: () => void;
 }) {
-  // The note opens with the unmet criteria already in it; the reviewer edits or removes them.
-  const [initial] = useState(() => initialReturnNote(criteria ?? [], maximumNoteLength));
-  const [note, setNote] = useState(initial.note);
-  const left = initial.left;
+  // The unmet criteria of the saved parecer go with the return as they are, said once; the note is
+  // only what the reviewer wants to add, and required when no criterion says what to adjust.
+  const [note, setNote] = useState('');
+  const unmet = criteria ?? [];
   return (
     <form
       className="lifecycle-form"
@@ -372,33 +373,35 @@ function ReturnForm({
         onSubmit(note);
       }}
     >
+      {unmet.length ? (
+        <div id="lifecycle-return-criteria">
+          <p className="lifecycle-return-heading">
+            {unmet.length === 1
+              ? 'O campus recebe este critério não atendido:'
+              : `O campus recebe estes ${unmet.length} critérios não atendidos:`}
+          </p>
+          <ReturnedCriteria criteria={unmet} />
+        </div>
+      ) : criteriaWait ? (
+        <Notice tone="warning" id="lifecycle-fill-unavailable">
+          {criteriaWait}
+        </Notice>
+      ) : null}
       <TextAreaField
         id="lifecycle-return-note"
-        label="O que o campus precisa ajustar"
-        description="A nota fica registrada no envio e aparece para o campus no editor, com a lista dos critérios marcados como Não atendido no parecer salvo e suas observações."
-        required
-        rows={4}
+        label={unmet.length ? 'Mensagem ao campus (opcional)' : 'O que o campus precisa ajustar'}
+        description={
+          unmet.length || !criteria || criteriaWait
+            ? undefined
+            : 'Nenhum critério está marcado como Não atendido no parecer salvo: a nota é o que o campus recebe.'
+        }
+        required={!unmet.length}
+        rows={unmet.length ? 2 : 4}
         maxLength={maximumNoteLength}
         value={note}
         disabled={pending}
         onValueChange={setNote}
       />
-      {criteria && !criteria.length ? (
-        criteriaWait ? (
-          <Notice tone="warning" id="lifecycle-fill-unavailable">
-            {criteriaWait}
-          </Notice>
-        ) : (
-          <p className="help" id="lifecycle-fill-unavailable">
-            Nenhum critério está marcado como Não atendido no parecer salvo.
-          </p>
-        )
-      ) : null}
-      {left.length ? (
-        <Notice tone="warning" id="lifecycle-fill-outcome">
-          {`A nota tem limite de ${maximumNoteLength.toLocaleString('pt-BR')} caracteres: ${initial.added ? 'entrou parte dos critérios' : 'nenhum critério coube'}. Ficaram de fora ${left.join(', ')}, que o campus vê na lista mesmo assim.`}
-        </Notice>
-      ) : null}
       <FormButtons pending={pending} label="Devolver ao campus" onCancel={onCancel} />
     </form>
   );
@@ -549,45 +552,5 @@ function FormButtons({
         Cancelar
       </Button>
     </div>
-  );
-}
-
-/** The returned note and the criteria behind it, prominent where the campus edits. */
-export function ReturnNote({
-  lastReturn,
-  criterionLink,
-  children,
-}: {
-  lastReturn: {
-    sequence: number;
-    at: string;
-    note: string;
-    returnedCriteria?: readonly ReturnedCriterion[];
-  } | null;
-  /** Where each criterion is corrected; nothing when no step decides it. */
-  criterionLink?: (criterionId: string, title: string) => ReactNode;
-  children?: ReactNode;
-}) {
-  if (!lastReturn) return null;
-  return (
-    <Notice tone="warning" title={`Devolução do envio ${lastReturn.sequence}`} id="return-note">
-      <p className="return-note-text">{lastReturn.note}</p>
-      <small>Devolvido em {new Date(lastReturn.at).toLocaleString('pt-BR')}.</small>
-      {lastReturn.returnedCriteria?.length ? (
-        <details className="return-criteria" open>
-          <summary>Critérios não atendidos ({lastReturn.returnedCriteria.length})</summary>
-          <ul>
-            {lastReturn.returnedCriteria.map(({ criterionId, title, note }) => (
-              <li key={criterionId} data-returned-criterion={criterionId}>
-                <strong>{title}</strong>
-                {note ? <p className="return-note-text">{note}</p> : null}
-                {criterionLink?.(criterionId, title)}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-      {children}
-    </Notice>
   );
 }

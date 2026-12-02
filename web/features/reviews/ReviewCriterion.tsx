@@ -29,6 +29,7 @@ export default function ReviewCriterion({
   busy,
   hidden,
   reopened,
+  returned,
   previous,
   onChange,
 }: {
@@ -42,6 +43,8 @@ export default function ReviewCriterion({
   hidden: boolean;
   /** The rules changed this criterion after the parecer was saved, so it is assessed again. */
   reopened: boolean;
+  /** The return this submission answers carried it as unmet, with this observation. */
+  returned?: { sequence: number; note?: string };
   /** What the saved parecer said about it under the rules it was saved with, as context. */
   previous?: { entry: Entry; rules: string };
   onChange: <K extends 'status' | 'notes'>(field: K, value: Entry[K]) => void;
@@ -81,6 +84,11 @@ export default function ReviewCriterion({
           >
             {situation}
           </StatusBadge>
+          {returned ? (
+            <StatusBadge tone="warning" data-returned={criterion.id}>
+              Devolvido no envio {returned.sequence}
+            </StatusBadge>
+          ) : null}
           {reopened ? (
             <StatusBadge tone="warning" data-reopened={criterion.id}>
               Regra alterada
@@ -122,6 +130,11 @@ export default function ReviewCriterion({
         {criterion.suggestion ? (
           <p id={suggestionId} className="review-item__suggestion" data-suggestion={criterion.id}>
             Sugestão do sistema: {suggestionLabels[criterion.suggestion]}
+          </p>
+        ) : null}
+        {returned?.note ? (
+          <p className="review-item__previous" data-returned-note={criterion.id}>
+            Na devolução do envio {returned.sequence}: {returned.note}
           </p>
         ) : null}
         {previous ? (

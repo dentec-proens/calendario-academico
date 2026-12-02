@@ -1063,6 +1063,8 @@ test('a return carries no list without an assessment of this round', async () =>
   const f = await fixture();
   const id = await f.create();
   await act(f.campus, id, 'submit');
+  // With no criterion to say what to adjust, only the note can.
+  await expect(act(f.reviewer, id, 'return', {})).rejects.toThrow(/Descreva o que o campus/);
   await act(f.reviewer, id, 'return', { note: 'Sem parecer salvo.' });
   const withoutReview = await calendarStatus(f.campus, id);
   expect(withoutReview.record.lastReturn).not.toHaveProperty('returnedCriteria');
@@ -1083,7 +1085,9 @@ test('a return carries no list without an assessment of this round', async () =>
   await act(f.campus, id, 'submit');
   await confirmReview(f.reviewer, id);
   await saveReview(f.reviewer, id, { entry: unmet({ VI: 'Falta o prazo.' }) });
-  await act(f.reviewer, id, 'return', { note: 'Com lista.' });
+  // The unmet criteria say what to adjust, so the return needs no note of its own.
+  await act(f.reviewer, id, 'return', {});
+  expect((await calendarStatus(f.campus, id)).record.lastReturn?.note).toBe('');
   await act(f.campus, id, 'submit');
   await act(f.reviewer, id, 'return', { note: 'Rodada sem parecer.' });
   const rounds = await f.submissions(id);

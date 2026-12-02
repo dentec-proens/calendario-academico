@@ -4,12 +4,13 @@ import { Button } from '../../components/ui/Button.tsx';
 import { assessmentCounts, assessmentSituation } from '#src/domain/reviews/criteria.ts';
 import { TextField } from '../../components/ui/Field.tsx';
 import ReviewCriterion from './ReviewCriterion.tsx';
-import ReviewIndex, { reviewFilterLabels, type ReviewFilter } from './ReviewIndex.tsx';
+import ReviewIndex, { reviewFilterLabel, type ReviewFilter } from './ReviewIndex.tsx';
 import { ReviewPreview } from './review-export.tsx';
 import { FormFeedback } from '../../shared/forms/FormFeedback.tsx';
 import {
   reassessmentNotice,
   rulesLabel,
+  type ReturnedRound,
   type ReviewDraft,
   type ReviewEntry,
   type ReviewDocument,
@@ -21,6 +22,8 @@ interface Props {
   /** What precedes the form: the state of the parecer and its comparison. */
   summary: ReactNode;
   draft: ReviewDraft;
+  /** The return this submission answers, when it carried criteria. */
+  returned?: ReturnedRound;
   /** A save or an export in flight: the actions wait, the fields stay open while saving. */
   busy: boolean;
   saveState: ReviewSaveState;
@@ -41,10 +44,7 @@ interface Props {
   retry?: () => void;
   conclusionEditable: boolean;
   onEditConclusion: () => void;
-  changeField: <K extends 'conclusion' | 'processNumber' | 'applicableNorm'>(
-    field: K,
-    value: ReviewDraft[K],
-  ) => void;
+  changeField: <K extends 'conclusion' | 'processNumber'>(field: K, value: ReviewDraft[K]) => void;
   changeEntry: <K extends 'status' | 'notes'>(id: string, field: K, value: ReviewEntry[K]) => void;
   exportReview: (format: 'preview' | 'copy' | 'html' | 'txt') => Promise<void>;
   closePreview: () => void;
@@ -53,6 +53,7 @@ interface Props {
 export default function ReviewFormView({
   summary,
   draft,
+  returned,
   busy,
   saveState,
   locked,
@@ -76,11 +77,16 @@ export default function ReviewFormView({
   // Saving leaves the fields open, so typing never stops while an autosave is in flight.
   // A confirmation takes in a new revision, so nothing is typed over it meanwhile.
   const fieldsDisabled = pending === 'export' || pending === 'confirm' || readOnly;
+  const returnedNotes = new Map(
+    returned?.criteria.map((criterion) => [criterion.criterionId, criterion.note]),
+  );
   const idsIn = (situation: ReviewFilter) =>
     new Set(
-      draft.entries
-        .filter((entry) => assessmentSituation(entry) === situation)
-        .map((entry) => entry.id),
+      situation === 'returned'
+        ? returnedNotes.keys()
+        : draft.entries
+            .filter((entry) => assessmentSituation(entry) === situation)
+            .map((entry) => entry.id),
     );
   const [filter, setFilter] = useState<ReviewFilter>('all');
   // The filtered list holds still until the filter changes or the form adopts what another session
@@ -93,7 +99,6 @@ export default function ReviewFormView({
     setListedFor(draft.round);
     setListed(idsIn(filter));
   }
-  const rules = opened.rulesetVersion?.match(/-(v\d+)$/)?.[1];
   // The draft keeps what the rules reopened through its saves; a parecer that can no longer
   // change shows what was saved.
   const reassessment = locked ? null : draft.reassessment;
@@ -124,38 +129,19 @@ export default function ReviewFormView({
           }
         }}
       >
-        <div className="row-form">
-          <TextField
-            label="Processo SEI nº"
-            id="review-process"
-            maxLength={100}
-            placeholder="Informe o número do processo"
-            disabled={fieldsDisabled}
-            value={draft.processNumber}
-            onValueChange={(value) => changeField('processNumber', value)}
-          />
-          <TextField
-            label="Norma vigente do ano analisado"
-            id="review-norm"
-            maxLength={1000}
-            placeholder="Resolução e identificação oficial"
-            disabled={fieldsDisabled}
-            value={draft.applicableNorm}
-            onValueChange={(value) => changeField('applicableNorm', value)}
-          />
-        </div>
         <div className="review-criteria-heading">
           <div className="review-criteria-heading__title">
             <h3>Critérios</h3>
             <p className="help" data-ruleset>
-              {rules
-                ? `${opened.source.norm} · regras ${rules}`
+              {opened.rulesetVersion
+                ? opened.source.norm
                 : `${opened.source.norm} · nenhuma oferta abrangida`}
             </p>
           </div>
           <ReviewIndex
             total={opened.criteria.length}
             counts={assessmentCounts(draft.entries)}
+            returned={returned?.criteria.length}
             filter={filter}
             onChange={(value) => {
               setFilter(value);
@@ -165,7 +151,7 @@ export default function ReviewFormView({
           <p className="visually-hidden" role="status">
             {filter === 'all'
               ? `Mostrando ${opened.criteria.length} critérios.`
-              : `Mostrando ${listed.size} de ${opened.criteria.length} critérios: ${reviewFilterLabels[filter]}.`}
+              : `Mostrando ${listed.size} de ${opened.criteria.length} critérios: ${reviewFilterLabel(filter)}.`}
           </p>
         </div>
         {/* While the rules are not yet current, the summary tells why the parecer is outdated. */}
@@ -192,6 +178,11 @@ export default function ReviewFormView({
               busy={fieldsDisabled}
               hidden={filter !== 'all' && !listed.has(criterion.id)}
               reopened={Array.isArray(reopened) && reopened.includes(criterion.id)}
+              returned={
+                returned && returnedNotes.has(criterion.id)
+                  ? { sequence: returned.sequence, note: returnedNotes.get(criterion.id) }
+                  : undefined
+              }
               previous={previousOf(criterion.id)}
               onChange={(field, value) => changeEntry(criterion.id, field, value)}
             />
@@ -199,7 +190,7 @@ export default function ReviewFormView({
         </ul>
         {filter !== 'all' && listed.size === 0 ? (
           <p className="help" data-review-empty>
-            Nenhum critério nesta situação: {reviewFilterLabels[filter]}.
+            Nenhum critério nesta situação: {reviewFilterLabel(filter)}.
           </p>
         ) : null}
         {opened.notEvaluated.length ? (
@@ -247,6 +238,16 @@ export default function ReviewFormView({
               onChange={(event) => changeField('conclusion', event.target.value)}
             />
           </label>
+          {/* The process identifies the document that leaves here, so it sits with its text. */}
+          <TextField
+            label="Processo SEI nº"
+            id="review-process"
+            maxLength={100}
+            placeholder="Informe o número do processo"
+            disabled={fieldsDisabled}
+            value={draft.processNumber}
+            onValueChange={(value) => changeField('processNumber', value)}
+          />
         </section>
       </form>
       <FormFeedback error={error} />

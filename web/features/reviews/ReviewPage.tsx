@@ -106,9 +106,8 @@ function OpenedReview({
   const now = useNow();
   const [reviewWork, setReviewWork] = useState<ReviewWork>('');
   const comparison = useSubmissionComparison(opened.calendar.id, !!opened.submission);
-  // Follows the default until the reviewer chooses: open only when there are changes to read.
-  const [comparisonChoice, setComparisonChoice] = useState<boolean | null>(null);
-  const comparisonOpen = comparisonChoice ?? !!comparison.base;
+  // Closed until asked for, so the criteria stay right below the context.
+  const [comparisonOpen, setComparisonOpen] = useState(false);
   // A confirmation is about what the reviewer did before: a new edit retires it, rather than leave
   // it over the form while it scrolls.
   useEffect(() => {
@@ -119,6 +118,23 @@ function OpenedReview({
   // or returning asks for it, and the decision records it.
   const toConfirm =
     reassessmentToConfirm(opened) && (!opened.assignee || opened.assignee.id === info.user.id);
+  // What the return this submission answers carried: the criteria the reviewer looks at first. A
+  // draft restored from a return still answers it, so the link counts, not where it was sent from.
+  const previous = comparison.page.find((item) => item.id === submission?.previousSubmissionId);
+  const answered = previous?.decisions.at(-1)?.action === 'returned' ? previous : undefined;
+  const returned = useMemo(() => {
+    const criteria =
+      answered?.decisions.findLast((decision) => decision.action === 'returned')
+        ?.returnedCriteria ?? [];
+    const current = new Set(opened.criteria.map((criterion) => criterion.id));
+    return answered && criteria.some((criterion) => current.has(criterion.criterionId))
+      ? {
+          submissionId: answered.id,
+          sequence: answered.sequence,
+          criteria: criteria.filter((criterion) => current.has(criterion.criterionId)),
+        }
+      : undefined;
+  }, [answered, opened.criteria]);
   return (
     <>
       <div className="review-header">
@@ -225,12 +241,15 @@ function OpenedReview({
         userId={info.user.id}
         onMessage={onMessage}
         onWorkChange={setReviewWork}
+        returned={returned}
         renderSummary={(reviewedCount, confirmReassessment) => (
           <>
             <ReviewSummary
               opened={opened}
-              userId={info.user.id}
               reviewedCount={reviewedCount}
+              returned={
+                returned && { submissionId: returned.submissionId, count: returned.criteria.length }
+              }
               assignment={
                 <ReviewAssignment
                   calendarId={opened.calendar.id}
@@ -242,14 +261,15 @@ function OpenedReview({
               }
               comparison={submission ? comparison : null}
               comparisonOpen={comparisonOpen}
-              onToggleComparison={() => setComparisonChoice(!comparisonOpen)}
+              onToggleComparison={() => setComparisonOpen(!comparisonOpen)}
               onConfirmReassessment={confirmReassessment}
-            />
-            <div id="review-comparison-panel" hidden={!submission || !comparisonOpen}>
-              {submission ? (
-                <SubmissionComparison calendarId={opened.calendar.id} comparison={comparison} />
-              ) : null}
-            </div>
+            >
+              <div id="review-comparison-panel" hidden={!submission || !comparisonOpen}>
+                {submission ? (
+                  <SubmissionComparison calendarId={opened.calendar.id} comparison={comparison} />
+                ) : null}
+              </div>
+            </ReviewSummary>
           </>
         )}
       />

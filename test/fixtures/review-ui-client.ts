@@ -145,7 +145,7 @@ const calendars: Bootstrap['calendars'] = [
 
 /** Filled by `publishResubmission`: a second round that answers the returned first one. */
 let submissions: ReturnType<typeof returnedRound> | null = null;
-function returnedRound() {
+function returnedRound(returnedCriteria?: { criterionId: string; title: string; note?: string }[]) {
   const round = (sequence: number, decisions: unknown[]) => ({
     id: `synthetic-round-${sequence}`,
     sequence,
@@ -163,6 +163,7 @@ function returnedRound() {
           at: '2026-10-22T15:00:00Z',
           by: { id: user.id, name: user.name },
           note: 'Ajustar a semana letiva.',
+          ...(returnedCriteria ? { returnedCriteria } : {}),
         },
       ]),
     ],
@@ -488,6 +489,21 @@ window.reviewUiTest = {
     submissions = returnedRound();
     publish();
   },
+  /** The opened submission becomes the second round, sent in answer to a return with criteria. */
+  publishAnsweredReturn() {
+    submissions = returnedRound([
+      { criterionId: 'VI', title: 'Aproveitamento e certificação', note: 'Falta o prazo.' },
+      { criterionId: 'minutes', title: 'Atas do CGPC e do Codic' },
+    ]);
+    snapshot.submission = {
+      ...snapshot.submission!,
+      id: 'synthetic-round-2' as Id<'calendarSubmissions'>,
+      sequence: 2,
+      submittedFrom: 'devolvido',
+      previousSubmissionId: 'synthetic-round-1' as Id<'calendarSubmissions'>,
+    };
+    publish();
+  },
   publishStatus(status: Support['status']) {
     snapshot.status = status;
     publish();
@@ -695,6 +711,7 @@ declare global {
       publishResubmission: () => void;
       publishCalendarChange: () => void;
       publishAssessedReview: () => void;
+      publishAnsweredReturn: () => void;
       publishStatus: (status: Support['status']) => void;
       publishReview: (processNumber: string) => void;
       publishLegacy2027Review: () => void;

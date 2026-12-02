@@ -15,15 +15,15 @@ Este guia registra as regras de negócio e as decisões que o código sozinho n�
 
 ## Ciclo de vida
 
-| Situação   | Quem edita | Regra                                                         |
-| ---------- | ---------- | ------------------------------------------------------------- |
-| Rascunho   | campus     | Ilimitados; um rascunho nunca enviado não tem validade.       |
-| Enviado    | ninguém    | O campus pode recolher o envio.                               |
-| Em revisão | ninguém    | O primeiro parecer salvo do envio move para esta situação.    |
-| Devolvido  | campus     | Mostra a nota e os critérios não atendidos.                   |
-| Revisado   | ninguém    | Aguarda publicação.                                           |
-| Vigente    | ninguém    | Publicado pela ADMIN com processo SEI (00000.000000/0000-00). |
-| Arquivado  | ninguém    | Substituído ou arquivado pela ADMIN; só consulta.             |
+| Situação   | Quem edita | Regra                                                          |
+| ---------- | ---------- | -------------------------------------------------------------- |
+| Rascunho   | campus     | Ilimitados; um rascunho nunca enviado não tem validade.        |
+| Enviado    | ninguém    | O campus pode recolher o envio.                                |
+| Em revisão | ninguém    | O primeiro parecer salvo do envio move para esta situação.     |
+| Devolvido  | campus     | Mostra os critérios não atendidos e a mensagem do parecerista. |
+| Revisado   | ninguém    | Aguarda publicação.                                            |
+| Vigente    | ninguém    | Publicado pela ADMIN com processo SEI (00000.000000/0000-00).  |
+| Arquivado  | ninguém    | Substituído ou arquivado pela ADMIN; só consulta.              |
 
 - **Envio bloqueado** enquanto houver qualquer pendência de conteúdo (decisão de 12/11/2026), inclusive no reenvio de um devolvido, e quando há campos não aplicados ou a base mudou desde o que a pessoa conferiu. O servidor confere sobre a base vigente, a mesma que o envio grava.
 - Cada verificação declara quem a resolve (`src/domain/calendar/checks.ts`): o **campus** corrige ou declara; a **base** (base institucional ou erro do sistema) pede a administração; a **DENTEC/PROENS** julga no critério do parecer, sem impedir o envio (instrução de revisão, ano letivo fora da referência); o resto só informa. Só o que o campus ou a base resolvem impede o envio; a publicação espera, além disso, todos os critérios avaliados.
@@ -108,7 +108,7 @@ Este guia registra as regras de negócio e as decisões que o código sozinho n�
 - **Responsável**: abrir não muda nada; assumir não inicia a revisão. Quem salva um parecer sem responsável o assume. Só o responsável salva; qualquer parecerista ou ADMIN pode assumir após confirmar. Alterações ainda não salvas quando um colega assume o parecer ficam guardadas, só para leitura; se ele o liberar, elas não são salvas sozinhas: o parecerista as salva assumindo o parecer ou fazendo uma nova alteração. O responsável se mantém em devolução e reenvio. Concluir, devolver e reabrir não dependem de ser o responsável; confirmar a reavaliação, sim.
 - **Concluir revisão** exige parecer deste envio salvo, atual (ou com a reavaliação confirmada ao concluir), com todos os critérios avaliados, nenhum não atendido e base inalterada desde o envio.
 - A busca de candidatos no parecer só localiza; não comprova atendimento nem ausência.
-- A devolução registra os critérios não atendidos com as observações (sem autor nem revisão do parecer); se as observações não couberem, a devolução é recusada.
+- A devolução registra os critérios não atendidos com as observações (sem autor nem revisão do parecer); se as observações não couberem, a devolução é recusada. Com critérios não atendidos, a mensagem ao campus é opcional; sem nenhum, ela é obrigatória, porque é tudo o que o campus recebe. No reenvio, os critérios daquela devolução aparecem marcados no parecer e têm a ficha **Devolvidos**.
 - Comparação: reenvio compara com o último devolvido; o primeiro envio de uma nova versão compara com a publicação da origem, ainda vigente ou não. O efeito recalculado ajuda, mas não comprova que a devolução foi atendida.
 - Copiar e baixar o parecer ficam na visualização, que só existe com revisão salva e atual e se fecha a qualquer nova edição; o texto copiado vai para a área de transferência, para colar no SEI. Assinatura e tramitação ocorrem fora da aplicação.
 

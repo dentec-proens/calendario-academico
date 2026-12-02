@@ -11,6 +11,7 @@ import {
 } from '#src/domain/calendar/diff.ts';
 import type { Id } from '../../../convex/_generated/dataModel.js';
 import { Notice } from '../../components/ui/Notice.tsx';
+import { ReturnedCriteria } from './ReturnNote.tsx';
 import { functions } from '../../shared/convex/client.ts';
 import { submissionDates } from '../../shared/convex/calendar-dates.ts';
 import './lifecycle.css';
@@ -88,35 +89,31 @@ export function useReturnComparison(
   );
 }
 
+/**
+ * What changed in the calendar since the return, below the return note and read on request. With
+ * nothing changed it says nothing: the resubmission dialog tells that where it matters.
+ */
 export function ReturnComparison({
   calendarId,
   returnedSubmissionId,
-  sequence,
   diff,
 }: {
   calendarId: string;
   returnedSubmissionId: string;
-  sequence: number;
   diff: CalendarDiff | null;
 }) {
-  // This note shows above every step: the note stays in view and the comparison on request.
-  if (diff?.unchanged)
-    return (
-      <p className="help" id="return-comparison" data-unchanged>
-        Nenhuma alteração desde a devolução do envio {sequence}.
-      </p>
-    );
+  // Counts what is listed below: the calendar's changes and the base's events, never its references.
+  const changes = diff ? diff.campusChanges + diff.base.events.length : 0;
+  if (!diff || !changes) return null;
   return (
     <details
-      className="submission-comparison panel"
+      className="submission-comparison return-comparison"
       id="return-comparison"
       data-calendar={calendarId}
       data-base={returnedSubmissionId}
     >
-      <summary id="return-comparison-title">
-        O que mudou desde a devolução do envio {sequence}
-      </summary>
-      {diff ? <DiffView diff={diff} /> : <p className="help">Carregando a comparação…</p>}
+      <summary id="return-comparison-title">Alterações desde a devolução ({changes})</summary>
+      <DiffView diff={diff} audience="campus" />
     </details>
   );
 }
@@ -201,7 +198,9 @@ export default function SubmissionComparison({
     })),
   ];
   const baseSubmission = page.find((submission) => submission.id === base);
-  const baseNote = baseSubmission?.decisions.findLast((decision) => decision.action === 'returned');
+  const baseReturn = baseSubmission?.decisions.findLast(
+    (decision) => decision.action === 'returned',
+  );
   const targetSequence = page.find((submission) => submission.id === target)?.sequence;
   const firstSubmission = !base && !hasDefaultBase;
   return (
@@ -219,9 +218,16 @@ export default function SubmissionComparison({
               ? 'Primeiro envio'
               : 'Sem comparação'}
       </h3>
-      {baseNote?.note ? (
-        <Notice tone="warning" title={`Nota da devolução do envio ${baseSubmission!.sequence}`}>
-          <p className="return-note-text">{baseNote.note}</p>
+      {baseReturn?.note || baseReturn?.returnedCriteria?.length ? (
+        <Notice
+          tone="warning"
+          title={`Devolução do envio ${baseSubmission!.sequence}`}
+          id="comparison-return"
+        >
+          {baseReturn.note ? <p className="return-note-text">{baseReturn.note}</p> : null}
+          {baseReturn.returnedCriteria?.length ? (
+            <ReturnedCriteria criteria={baseReturn.returnedCriteria} />
+          ) : null}
         </Notice>
       ) : null}
       {base === target ? (
@@ -369,6 +375,9 @@ function SubmissionHistory({
                   {new Date(decision.at).toLocaleString('pt-BR')}
                   {decision.by ? ` · ${decision.by.name}` : ''}
                   {decision.note ? <p className="return-note-text">{decision.note}</p> : null}
+                  {decision.returnedCriteria?.length ? (
+                    <ReturnedCriteria criteria={decision.returnedCriteria} />
+                  ) : null}
                   {decision.reviewRevision !== undefined ? (
                     <DecisionReviewToggle
                       calendarId={calendarId}
@@ -429,6 +438,11 @@ function Items({ title, items }: { title: string; items: ItemChange[] }) {
   );
 }
 
+/** A ruleset reads by its version alone: the rest of its identifier repeats the norm. */
+const fieldValue = (field: string, value: unknown) =>
+  (field === 'rulesetVersion' && typeof value === 'string' && value.match(/-(v\d+)$/)?.[1]) ||
+  describeValue(field, value);
+
 function FieldSection({ title, fields }: { title: string; fields: FieldChange[] }) {
   if (!fields.length) return null;
   return (
@@ -437,8 +451,8 @@ function FieldSection({ title, fields }: { title: string; fields: FieldChange[] 
       <ul className="diff-list">
         {fields.map((field) => (
           <li key={field.field} data-kind="changed">
-            {field.label}: {field.text?.before ?? describeValue(field.field, field.before)} →{' '}
-            {field.text?.after ?? describeValue(field.field, field.after)}
+            {field.label}: {field.text?.before ?? fieldValue(field.field, field.before)} →{' '}
+            {field.text?.after ?? fieldValue(field.field, field.after)}
           </li>
         ))}
       </ul>
@@ -446,11 +460,24 @@ function FieldSection({ title, fields }: { title: string; fields: FieldChange[] 
   );
 }
 
-export function DiffView({ diff }: { diff: CalendarDiff }) {
+/**
+ * What differs between two contents. The reviewer also reads what the base changed in its
+ * references and the effect on counts and pending issues; the campus reads only what changed in
+ * the calendar, since the rest is not its to act on.
+ */
+export function DiffView({
+  diff,
+  audience = 'reviewer',
+}: {
+  diff: CalendarDiff;
+  audience?: 'reviewer' | 'campus';
+}) {
   const { effect } = diff;
   const reidentified = [...diff.periods, ...diff.events].some(
     (item) => item.kind === 'reidentified',
   );
+  const reviewer = audience === 'reviewer';
+  const daysChanged = effect.teachingDays.filter((row) => row.before !== row.after);
   return (
     <div className="diff-view" data-unchanged={diff.unchanged || undefined}>
       {diff.unchanged ? <p>Nenhuma diferença entre os dois conteúdos.</p> : null}
@@ -462,77 +489,75 @@ export function DiffView({ diff }: { diff: CalendarDiff }) {
       <Items title="Férias escolares" items={diff.vacations.school} />
       <Items title="Férias docentes" items={diff.vacations.teacher} />
       <FieldSection title="Férias docentes" fields={diff.vacations.total} />
-      {diff.baseChanges ? (
-        <section>
-          <h4>Base institucional</h4>
-          <FieldSection title="Referências" fields={diff.base.fields} />
-          <Items title="Eventos institucionais" items={diff.base.events} />
-        </section>
-      ) : null}
+      {reviewer ? <FieldSection title="Base institucional" fields={diff.base.fields} /> : null}
+      <Items title="Eventos institucionais" items={diff.base.events} />
       {reidentified ? (
         <p className="help">
           Itens com identificador novo foram associados pela atividade e pelas ofertas. Fora disso,
           a correspondência individual não é garantida.
         </p>
       ) : null}
-      <section>
-        <h4>Efeito da mudança</h4>
-        <p className="help">
-          Avaliado pelas regras atuais nos dois lados. O efeito ajuda a análise, mas sozinho não
-          comprova que a devolução foi atendida.
-        </p>
-        {effect.rulesetDiffers ? (
-          <Notice tone="info">
-            Os conjuntos de regras dos dois lados são diferentes; parte da diferença pode vir da
-            mudança de regra.
-          </Notice>
-        ) : null}
-        {effect.teachingDays.length ? (
-          <table className="diff-days">
-            <caption>Dias letivos por oferta e período</caption>
-            <thead>
-              <tr>
-                <th scope="col">Oferta</th>
-                <th scope="col">Período</th>
-                <th scope="col">Antes</th>
-                <th scope="col">Depois</th>
-              </tr>
-            </thead>
-            <tbody>
-              {effect.teachingDays.map((row) => (
-                <tr key={`${row.offerId}:${row.term}`}>
-                  <td>{row.label}</td>
-                  <td>{row.termLabel}</td>
-                  <td>{row.before ?? 'indisponível'}</td>
-                  <td>{row.after ?? 'indisponível'}</td>
+      {reviewer ? (
+        <section>
+          <h4>Efeito da mudança</h4>
+          <p className="help">
+            Calculado pelas regras atuais nos dois lados; sozinho, não comprova que a devolução foi
+            atendida.
+            {effect.rulesetDiffers
+              ? ' As regras mudaram entre os dois lados, e parte da diferença pode vir daí.'
+              : ''}
+          </p>
+          {daysChanged.length ? (
+            <table className="diff-days">
+              <caption>Dias letivos por oferta e período</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Oferta</th>
+                  <th scope="col">Período</th>
+                  <th scope="col">Antes</th>
+                  <th scope="col">Depois</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="help">Contagem de dias letivos indisponível nos dois lados.</p>
-        )}
-        {effect.issues.added.length ? (
-          <>
-            <p>Pendências novas:</p>
-            <ul className="diff-fields">
-              {effect.issues.added.map((issue) => (
-                <li key={issue.key}>{issue.message}</li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-        {effect.issues.resolved.length ? (
-          <>
-            <p>Pendências resolvidas:</p>
-            <ul className="diff-fields">
-              {effect.issues.resolved.map((issue) => (
-                <li key={issue.key}>{issue.message}</li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-      </section>
+              </thead>
+              <tbody>
+                {daysChanged.map((row) => (
+                  <tr key={`${row.offerId}:${row.term}`}>
+                    <td>{row.label}</td>
+                    <td>{row.termLabel}</td>
+                    <td>{row.before ?? 'indisponível'}</td>
+                    <td>{row.after ?? 'indisponível'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="help" data-days-unchanged>
+              {effect.teachingDays.length
+                ? 'Dias letivos sem mudança.'
+                : 'Contagem de dias letivos indisponível nos dois lados.'}
+            </p>
+          )}
+          {effect.issues.added.length ? (
+            <>
+              <p>Pendências novas:</p>
+              <ul className="diff-fields">
+                {effect.issues.added.map((issue) => (
+                  <li key={issue.key}>{issue.message}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {effect.issues.resolved.length ? (
+            <>
+              <p>Pendências resolvidas:</p>
+              <ul className="diff-fields">
+                {effect.issues.resolved.map((issue) => (
+                  <li key={issue.key}>{issue.message}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -157,6 +157,8 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
     review = await confirmReassessment(ctx, user, loaded, review);
   }
 
+  // What the audit keeps of a return: the note, or the criteria that stood in for it.
+  let returnDetails: string | undefined;
   switch (request.action) {
     case 'submit': {
       if (request.version !== undefined && request.version !== row.version)
@@ -216,7 +218,6 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       break;
     case 'return': {
       const note = request.note?.trim() ?? '';
-      if (!note) fail('Descreva o que o campus precisa ajustar.');
       if (note.length > maximumNoteLength)
         fail(`A nota da devolução pode ter até ${maximumNoteLength} caracteres.`);
       const submission = await submissionRow(ctx, row.currentSubmissionId);
@@ -225,12 +226,18 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
         submissionId: submission._id,
         rulesetVersion: rulesetVersion(record.state),
       });
+      // The unmet criteria already say what to adjust; with none, only the note can.
+      if (!note && !returnedCriteria.length) fail('Descreva o que o campus precisa ajustar.');
+      const titles = `Critérios não atendidos: ${returnedCriteria.map((criterion) => criterion.title).join('; ')}`;
+      returnDetails =
+        note ||
+        (titles.length > maximumNoteLength ? `${titles.slice(0, maximumNoteLength - 1)}…` : titles);
       // A review saved in an earlier round is never inherited by this return.
       const decision = {
         action: 'returned' as const,
         at: now,
         by: actor(user),
-        note,
+        ...(note ? { note } : {}),
         ...(reviewMatches(submission._id) ? { reviewRevision: review!.revision } : {}),
         ...(returnedCriteria.length ? { returnedCriteria } : {}),
       };
@@ -342,7 +349,7 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
     { type: 'calendar', id: row._id },
     {
       ...scope,
-      ...(request.action === 'return' ? { details: request.note?.trim() } : {}),
+      ...(request.action === 'return' ? { details: returnDetails } : {}),
       ...(request.action === 'publish' ? { details: patch.seiProcess } : {}),
     },
   );

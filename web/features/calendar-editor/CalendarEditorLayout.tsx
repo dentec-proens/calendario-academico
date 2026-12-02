@@ -3,10 +3,8 @@ import OfferName from './OfferName.tsx';
 import { EditorErrorBoundary } from './EditorErrorBoundary.tsx';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Eye, Copy, History } from 'lucide-react';
-import LifecycleActions, {
-  CalendarStatusBadge,
-  ReturnNote,
-} from '../lifecycle/LifecycleActions.tsx';
+import LifecycleActions, { CalendarStatusBadge } from '../lifecycle/LifecycleActions.tsx';
+import { ReturnNote } from '../lifecycle/ReturnNote.tsx';
 import {
   ReturnComparison,
   diffSummary,
@@ -168,6 +166,7 @@ function EditorFrame() {
     const destination = criterionDestination(activityPlan(state), criterionId);
     return destination ? (
       <Link
+        className="ui-button ui-button--secondary"
         to={destination.to}
         params={{ calendarId: record.id }}
         search={(previous: Record<string, unknown>) => ({ ...previous, ...destination.search })}
@@ -312,14 +311,14 @@ function EditorFrame() {
         </p>
       ) : null}
       {returned ? (
-        <ReturnNote lastReturn={returned} criterionLink={criterionLink}>
+        <>
+          <ReturnNote lastReturn={returned} criterionLink={criterionLink} />
           <ReturnComparison
             calendarId={record.id}
             returnedSubmissionId={returned.submissionId}
-            sequence={returned.sequence}
             diff={sinceReturn}
           />
-        </ReturnNote>
+        </>
       ) : record.status === 'rascunho' && record.lastReturn ? (
         <ReturnNote lastReturn={record.lastReturn} criterionLink={criterionLink} />
       ) : null}

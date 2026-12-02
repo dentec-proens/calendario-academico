@@ -36,28 +36,3 @@ export function criteriaToReturn(
     return [{ criterionId: id, title, ...(note ? { note } : {}) }];
   });
 }
-
-const noteLine = ({ title, note }: ReturnedCriterion) =>
-  note ? `- ${title}: ${note}` : `- ${title}`;
-const heading = 'Critérios não atendidos:';
-
-/**
- * The note a return opens with: the unmet criteria with their observations, for the reviewer to
- * edit before sending. Only whole criteria go in, so a note at its limit never ends in a cut-off
- * observation; `left` names the ones that did not fit.
- */
-export function initialReturnNote(criteria: readonly ReturnedCriterion[], maximumLength: number) {
-  let note = '';
-  const left: string[] = [];
-  let added = 0;
-  for (const criterion of criteria) {
-    const next = `${note || heading}\n${noteLine(criterion)}`;
-    if (next.length > maximumLength) {
-      left.push(criterion.title);
-      continue;
-    }
-    note = next;
-    added++;
-  }
-  return { note, added, left };
-}

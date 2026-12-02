@@ -1,4 +1,5 @@
 import type { reviews } from '../../shared/convex/reviews.ts';
+import type { ReturnedCriterion } from '#src/domain/reviews/returned-criteria.ts';
 import { updateConclusion } from '#src/domain/reviews/conclusion.ts';
 import { reviewNorm } from '#src/domain/reviews/citation.ts';
 import { assessed, carryOver } from '#src/domain/reviews/carry-over.ts';
@@ -26,6 +27,13 @@ const listed = (items: readonly string[]) =>
  */
 export const reopenedOnOpening = (opened: ReviewSupport) =>
   opened.review && reviewEditable(opened.status) ? opened.reopenedCriteria : null;
+
+/** The return a resubmission answers: which submission it was and the unmet criteria it carried. */
+export interface ReturnedRound {
+  submissionId: string;
+  sequence: number;
+  criteria: readonly ReturnedCriterion[];
+}
 
 /** `regras v16`, or the parecer saved before rules carried a version. */
 export const rulesLabel = (version: string | undefined) => {

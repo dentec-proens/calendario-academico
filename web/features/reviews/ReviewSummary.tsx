@@ -1,23 +1,12 @@
-import { CheckCircle2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { reviewEditable } from '#src/domain/calendar/lifecycle.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
-import { updatedLabel } from '../../shared/dates.ts';
 import {
   comparisonHeadline,
   type SubmissionComparisonState,
 } from '../lifecycle/SubmissionComparison.tsx';
 import { reviewTitle, staleReason, type ReviewSupport } from './review-values.ts';
-
-function SummaryItem({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="review-summary__item">
-      <dt>{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
 
 /**
  * Which calendar, how far the assessment has gone and which submission, kept at the top once the
@@ -74,23 +63,29 @@ function ReviewBand({
   );
 }
 
-/** The state of the parecer at a glance. A problem also gets a notice; a clean state stays quiet. */
+/**
+ * What the reviewer needs before the criteria: who holds the parecer and, on a resubmission, what
+ * this round answers. The criteria index below is the only score; a problem gets a notice and a
+ * clean state stays quiet.
+ */
 export default function ReviewSummary({
   opened,
-  userId,
   reviewedCount,
   assignment,
   comparison,
+  returned,
   comparisonOpen,
   onToggleComparison,
   onConfirmReassessment,
+  children,
 }: {
   opened: ReviewSupport;
-  userId: string;
   /** Counted from the form, so it follows what the reviewer confirms before saving. */
   reviewedCount: number;
   assignment: ReactNode;
   comparison: SubmissionComparisonState | null;
+  /** The return this submission answers: its submission and how many unmet criteria it carried. */
+  returned?: { submissionId: string; count: number };
   comparisonOpen: boolean;
   onToggleComparison: () => void;
   /**
@@ -98,24 +93,31 @@ export default function ReviewSummary({
    * reviewer may give it now.
    */
   onConfirmReassessment?: () => void;
+  /** The comparison panel, right below the line that opens it. */
+  children?: ReactNode;
 }) {
   const total = opened.criteria.length;
   const conflicts = opened.conflicts.length;
   const editable = reviewEditable(opened.status);
-  const heldBy =
-    editable && opened.assignee && opened.assignee.id !== userId ? opened.assignee.name : null;
   const headline = comparison ? comparisonHeadline(comparison) : null;
-  const summaryRef = useRef<HTMLDListElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
   // Which submission comes from the record, so it never blinks while a comparison loads; what
   // changed since the base joins it once known.
   const sequence = opened.submission?.sequence;
-  const changes =
-    headline && comparison?.base && comparison.base !== comparison.target && comparison.diff
-      ? headline.value
-      : '';
+  const compared = !!comparison?.base && comparison.base !== comparison.target;
+  const changes = headline && compared && comparison.diff ? headline.value : '';
   const round = sequence
     ? [sequence === 1 ? 'Primeiro envio' : `Envio ${sequence}`, changes].filter(Boolean).join(' · ')
     : '';
+  // The line shows once there is something behind its button: a comparison, or a history with
+  // more than the submission the header already tells.
+  const roundShown =
+    !!comparison?.listing &&
+    (compared ||
+      comparison.hasDefaultBase ||
+      comparison.page.length > 1 ||
+      comparison.page.some((submission) => submission.decisions.length > 0) ||
+      comparisonOpen);
   return (
     <>
       <ReviewBand
@@ -125,37 +127,18 @@ export default function ReviewSummary({
         total={total}
         round={round}
       />
-      <dl id="review-summary" className="review-summary" ref={summaryRef}>
-        {editable ? <SummaryItem label="Responsável">{assignment}</SummaryItem> : null}
-        <SummaryItem label="Critérios avaliados">
-          <span id="review-progress" className="review-summary__value">
-            {reviewedCount} de {total}
-          </span>
-          <progress value={reviewedCount} max={total} aria-label="Critérios avaliados" />
-        </SummaryItem>
-        <SummaryItem label="Inclusão/exclusão">
-          <span
-            id="review-conflicts"
-            className="review-summary__value"
-            data-tone={conflicts || opened.countError ? 'warning' : 'success'}
-          >
-            {conflicts ? (
-              `${conflicts} ${conflicts === 1 ? 'conflito' : 'conflitos'}`
-            ) : opened.countError ? (
-              'A conferir'
-            ) : (
-              <>
-                <CheckCircle2 size={16} aria-hidden="true" /> Sem conflitos
-              </>
-            )}
-          </span>
-        </SummaryItem>
-        {headline ? (
-          <SummaryItem label="Comparação">
-            <span id="review-comparison-headline" className="review-summary__value">
-              {headline.value}
+      <div id="review-summary" className="review-summary" ref={summaryRef}>
+        {editable ? assignment : null}
+        {roundShown && headline ? (
+          <p id="review-round" className="review-summary__round">
+            <span>
+              <strong id="review-comparison-headline">{headline.value}</strong>
+              {headline.detail ? ` ${headline.detail}` : ''}
+              {/* Only of the base it belongs to: another pair chosen says nothing of that return. */}
+              {returned && comparison.base === returned.submissionId
+                ? `, devolvido com ${returned.count} ${returned.count === 1 ? 'critério não atendido' : 'critérios não atendidos'}`
+                : ''}
             </span>
-            {headline.detail ? <small>{headline.detail}</small> : null}
             <button
               id="toggle-comparison"
               type="button"
@@ -166,28 +149,14 @@ export default function ReviewSummary({
             >
               {comparisonOpen
                 ? 'Ocultar detalhes'
-                : comparison?.base
+                : comparison.base
                   ? 'Ver alterações'
                   : 'Ver histórico'}
             </button>
-          </SummaryItem>
+          </p>
         ) : null}
-        {opened.review ? (
-          <SummaryItem label="Último registro">
-            <span id="review-author" className="review-summary__value">
-              Revisão {opened.review.revision}
-            </span>
-            <small>
-              {opened.review.reviewer.name} · {updatedLabel(opened.review.updatedAt)}
-            </small>
-          </SummaryItem>
-        ) : null}
-      </dl>
-      {heldBy ? (
-        <Notice tone="warning" id="review-held-notice">
-          Parecer com {heldBy}: fica em consulta até que você o assuma.
-        </Notice>
-      ) : null}
+      </div>
+      {children}
       {opened.stale ? (
         <Notice
           tone="warning"

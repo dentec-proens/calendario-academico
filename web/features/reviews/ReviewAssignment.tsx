@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Id } from '../../../convex/_generated/dataModel.js';
-import type { NoticeTone } from '../../components/ui/Notice.tsx';
+import { Notice, type NoticeTone } from '../../components/ui/Notice.tsx';
 import { nativeError } from '../../shared/convex/errors.ts';
 import { reviews } from '../../shared/convex/reviews.ts';
 import { updatedLabel } from '../../shared/dates.ts';
@@ -35,43 +35,56 @@ export default function ReviewAssignment({
     }
   }
   const mine = assignee?.id === userId;
+  const action = mine ? (
+    <button
+      id="release-review"
+      type="button"
+      className="review-summary__action"
+      disabled={pending}
+      onClick={() => {
+        if (busyReason) onMessage(busyReason, 'warning');
+        else void run(() => reviews.release(calendarId), 'Parecer liberado.');
+      }}
+    >
+      Liberar parecer
+    </button>
+  ) : (
+    <button
+      id="assume-review"
+      type="button"
+      className="review-summary__action"
+      disabled={pending}
+      onClick={() => {
+        if (assignee) void assumeReview(calendarId, assignee);
+        else void run(() => reviews.assume(calendarId, null), 'Parecer assumido.');
+      }}
+    >
+      Assumir parecer
+    </button>
+  );
+  // Held by someone else, the parecer is read only: said once, as the warning that offers the way
+  // out, rather than as one more line of context.
+  if (assignee && !mine)
+    return (
+      <Notice tone="warning" id="review-held-notice" actions={action}>
+        Parecer com <strong id="review-assignee">{assignee.name}</strong> desde{' '}
+        {updatedLabel(assignee.at)}: fica em consulta até que você o assuma.
+      </Notice>
+    );
   return (
-    <>
-      <span id="review-assignee" className="review-summary__value">
-        {!assignee ? 'Ninguém ainda' : mine ? 'Você' : assignee.name}
+    <p className="review-summary__holder">
+      <span>
+        {assignee ? (
+          <>
+            Parecer com <strong id="review-assignee">você</strong> desde {updatedLabel(assignee.at)}
+          </>
+        ) : (
+          <>
+            <strong id="review-assignee">Sem responsável</strong>: quem salvar o parecer assume
+          </>
+        )}
       </span>
-      <small>
-        {!assignee
-          ? 'Quem salvar o parecer passa a ser responsável.'
-          : `Desde ${updatedLabel(assignee.at)}`}
-      </small>
-      {mine ? (
-        <button
-          id="release-review"
-          type="button"
-          className="review-summary__action"
-          disabled={pending}
-          onClick={() => {
-            if (busyReason) onMessage(busyReason, 'warning');
-            else void run(() => reviews.release(calendarId), 'Parecer liberado.');
-          }}
-        >
-          Liberar parecer
-        </button>
-      ) : (
-        <button
-          id="assume-review"
-          type="button"
-          className="review-summary__action"
-          disabled={pending}
-          onClick={() => {
-            if (assignee) void assumeReview(calendarId, assignee);
-            else void run(() => reviews.assume(calendarId, null), 'Parecer assumido.');
-          }}
-        >
-          Assumir parecer
-        </button>
-      )}
-    </>
+      {action}
+    </p>
   );
 }

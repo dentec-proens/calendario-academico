@@ -5,22 +5,30 @@ export const reviewFilterLabels = {
   NAO_ATENDIDO: 'Não atendido',
   NAO_APLICAVEL: 'Não aplicável',
 } as const;
-export type ReviewFilter = 'all' | keyof typeof reviewFilterLabels;
+/** `returned` is not a situation: the criteria the last return carried, whatever they are now. */
+export type ReviewFilter = 'all' | 'returned' | keyof typeof reviewFilterLabels;
+export const reviewFilterLabel = (filter: Exclude<ReviewFilter, 'all'>) =>
+  filter === 'returned' ? 'Devolvidos' : reviewFilterLabels[filter];
 
 const filters = Object.keys(reviewFilterLabels) as (keyof typeof reviewFilterLabels)[];
 
 /**
- * How the assessments stand, as the way through a long list: choosing a situation leaves only its
- * criteria, right below. Buttons rather than radios, because arrows would refilter at every step.
+ * How the assessments stand, as the only score of the parecer and the way through a long list:
+ * choosing a situation leaves only its criteria, right below. Only what asks for attention stands
+ * out: an unmet criterion, and on a resubmission the criteria the return carried. Buttons rather
+ * than radios, because arrows would refilter at every step.
  */
 export default function ReviewIndex({
   total,
   counts,
+  returned = 0,
   filter,
   onChange,
 }: {
   total: number;
   counts: Record<string, number>;
+  /** How many criteria the previous return carried; none on a first submission. */
+  returned?: number;
   filter: ReviewFilter;
   onChange: (filter: ReviewFilter) => void;
 }) {
@@ -30,6 +38,10 @@ export default function ReviewIndex({
       type="button"
       className="review-index__item"
       data-review-filter={value}
+      data-tone={
+        count && (value === 'NAO_ATENDIDO' || value === 'returned') ? 'warning' : undefined
+      }
+      data-empty={count ? undefined : ''}
       aria-pressed={filter === value}
       onClick={() => onChange(value)}
     >
@@ -45,6 +57,7 @@ export default function ReviewIndex({
     >
       {item('all', 'Todos', total)}
       {filters.map((value) => item(value, reviewFilterLabels[value], counts[value] ?? 0))}
+      {returned ? item('returned', reviewFilterLabel('returned'), returned) : null}
     </div>
   );
 }

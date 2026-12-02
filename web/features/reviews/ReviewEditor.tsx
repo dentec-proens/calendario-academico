@@ -26,6 +26,7 @@ import {
   initialDraft,
   reassessmentToConfirm,
   type ReviewSupport,
+  type ReturnedRound,
   type ReviewDraft,
   type ReviewEntry,
   type ReviewDocument,
@@ -81,6 +82,7 @@ export default function ReviewEditor({
   onMessage,
   onWorkChange,
   renderSummary,
+  returned,
 }: {
   opened: ReviewSupport;
   userId: string;
@@ -93,6 +95,7 @@ export default function ReviewEditor({
    * reassessment of the saved parecer, absent while there is nothing to confirm or work to save.
    */
   renderSummary: (reviewedCount: number, confirmReassessment?: () => void) => ReactNode;
+  returned?: ReturnedRound;
 }) {
   const [conclusionEditable, setConclusionEditable] = useState(false);
   const [previewData, setPreviewData] = useState<{
@@ -330,10 +333,7 @@ export default function ReviewEditor({
       ),
     };
   }
-  function changeField<K extends 'conclusion' | 'processNumber' | 'applicableNorm'>(
-    field: K,
-    value: ReviewDraft[K],
-  ) {
+  function changeField<K extends 'conclusion' | 'processNumber'>(field: K, value: ReviewDraft[K]) {
     setDraft((current) => withConclusion(current, { [field]: value }));
   }
   function changeEntry<K extends 'status' | 'notes'>(id: string, field: K, value: ReviewEntry[K]) {
@@ -488,6 +488,7 @@ export default function ReviewEditor({
           />
         }
         draft={draft}
+        returned={returned}
         busy={busy}
         saveState={saveState}
         locked={locked}

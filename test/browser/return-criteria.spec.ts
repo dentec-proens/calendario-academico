@@ -37,7 +37,7 @@ const returnedLastReturn = {
 };
 
 for (const [name, width, height] of viewports) {
-  test(`the return note is filled from the saved parecer at ${name}`, async ({
+  test(`the return shows the unmet criteria of the saved parecer and asks no note at ${name}`, async ({
     page,
     fixtureServer,
   }) => {
@@ -51,46 +51,35 @@ for (const [name, width, height] of viewports) {
     );
 
     await page.locator('[data-lifecycle-action="return"]').click();
+    // Each criterion is said once, as the campus will read it; the note is only what is added.
+    const criteria = page.locator('#lifecycle-return-criteria');
+    await expect(criteria.getByRole('listitem')).toHaveCount(2);
+    await expect(criteria.locator('[data-returned-criterion="VI"]')).toContainText(
+      'Falta o prazo de aproveitamento.',
+    );
     const note = page.locator('#lifecycle-return-note');
-    const filled =
-      'Critérios não atendidos:\n- Atas do CGPC e do Codic\n- Aproveitamento e certificação: Falta o prazo de aproveitamento.';
-    await expect(note).toHaveValue(filled);
-    // The text stays editable before it goes.
-    await note.fill(`${filled}\nAté sexta-feira.`);
+    await expect(note).toHaveValue('');
+    await expect(note).not.toHaveAttribute('required');
     await assertNoOverflow(page);
     await page.locator('.lifecycle-form button[type="submit"]').click();
     await expect(page.locator('#review-locked-notice')).toBeVisible();
     // The client sends only the note; the server reads the criteria from the saved parecer.
     const transition = await page.evaluate(() => window.reviewUiTest.calls.lastTransition);
-    expect(transition).toMatchObject({ action: 'return', note: `${filled}\nAté sexta-feira.` });
+    expect(transition).toMatchObject({ action: 'return', note: '' });
     expect(Object.keys(transition!)).not.toContain('returnedCriteria');
   });
 }
 
-test('a note that cannot hold every criterion says which ones stayed out', async ({
-  page,
-  fixtureServer,
-}) => {
-  await openReview(page, new URL(await fixtureServer('review')).origin);
-  for (const id of ['VI', 'VII', 'VIII']) await assess(page, id, 'NAO_ATENDIDO', 'x'.repeat(1900));
-  await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
-  await page.locator('[data-lifecycle-action="return"]').click();
-  const value = await page.locator('#lifecycle-return-note').inputValue();
-  expect(value.length).toBeLessThanOrEqual(4000);
-  expect(value).toContain('Trancamento e cancelamento');
-  await expect(page.locator('#lifecycle-fill-outcome')).toContainText(
-    'Ficaram de fora Editais de transferência e reingresso',
-  );
-});
-
-test('with nothing unmet in the saved parecer the note opens empty and says why', async ({
+test('with nothing unmet in the saved parecer the note is what the campus receives', async ({
   page,
   fixtureServer,
 }) => {
   await openReview(page, new URL(await fixtureServer('review')).origin);
   await page.locator('[data-lifecycle-action="return"]').click();
-  await expect(page.locator('#lifecycle-return-note')).toHaveValue('');
-  await expect(page.locator('#lifecycle-fill-unavailable')).toContainText('Nenhum critério');
+  const note = page.locator('#lifecycle-return-note');
+  await expect(note).toHaveValue('');
+  await expect(note).toHaveAttribute('required');
+  await expect(page.locator('.lifecycle-form')).toContainText('Nenhum critério');
 });
 
 for (const [name, width, height] of viewports) {
@@ -177,8 +166,10 @@ for (const [name, width, height] of viewports)
       await openEditorReturned(page, await fixtureServer('editor'), status);
       const note = page.locator('#return-note');
       await expect(note).toContainText('Ajustar as datas apontadas.');
-      const list = note.getByRole('group').or(note.locator('details'));
-      await expect(list).toContainText('Critérios não atendidos (2)');
+      await expect(note).toContainText('2 critérios não atendidos');
+      // Each criterion is said once, in the list; the note carries only what the reviewer wrote.
+      const list = note.getByRole('list', { name: 'Critérios não atendidos' });
+      await expect(list.getByRole('listitem')).toHaveCount(2);
       await expect(note.locator('[data-returned-criterion="VI"]')).toContainText('Falta o prazo.');
       // The day count has no one step that decides it, so it has no link; the proof of the
       // selector is the link of the criterion that does have one.

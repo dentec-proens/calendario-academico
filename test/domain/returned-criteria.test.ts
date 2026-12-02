@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { criteriaToReturn, initialReturnNote } from '../../src/domain/reviews/returned-criteria.ts';
+import { criteriaToReturn } from '../../src/domain/reviews/returned-criteria.ts';
 
 const criteria = [
   { id: 'a', title: 'Primeiro' },
@@ -33,32 +33,4 @@ test('only an assessed "Não atendido" of this round and rules goes to the campu
   expect(
     criteriaToReturn(criteria, { ...review, rulesetVersion: 'consup-292-2027-v1' }, current),
   ).toEqual([]);
-});
-
-const returned = [
-  { criterionId: 'a', title: 'Primeiro' },
-  { criterionId: 'c', title: 'Terceiro', note: 'Falta a data.' },
-];
-
-test('the note opens listing each criterion with its observation', () => {
-  expect(initialReturnNote(returned, 4000)).toEqual({
-    note: 'Critérios não atendidos:\n- Primeiro\n- Terceiro: Falta a data.',
-    added: 2,
-    left: [],
-  });
-  expect(initialReturnNote([], 4000)).toEqual({ note: '', added: 0, left: [] });
-});
-
-test('only whole criteria enter a note at its limit, naming the ones left out', () => {
-  const limit = 'Critérios não atendidos:\n- Primeiro'.length;
-  expect(initialReturnNote(returned, limit)).toEqual({
-    note: 'Critérios não atendidos:\n- Primeiro',
-    added: 1,
-    left: ['Terceiro'],
-  });
-  expect(initialReturnNote(returned, 8)).toEqual({
-    note: '',
-    added: 0,
-    left: ['Primeiro', 'Terceiro'],
-  });
 });

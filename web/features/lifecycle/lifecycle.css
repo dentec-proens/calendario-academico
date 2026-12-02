@@ -96,6 +96,13 @@
   display: grid;
   gap: 6px;
 }
+.diff-view {
+  display: grid;
+  gap: 12px;
+}
+.diff-view .help {
+  margin: 0;
+}
 .diff-list {
   display: grid;
   gap: 6px;
@@ -148,27 +155,56 @@
   min-width: min(100%, 240px);
 }
 
-.return-criteria summary {
-  min-height: 44px;
-  align-content: center;
+.lifecycle-return-heading {
+  margin: 0 0 var(--ui-space-1);
   font-weight: 600;
-  cursor: pointer;
 }
-.return-criteria ul {
+/*
+ * Each unmet criterion is one row: what to correct and, beside it, the way there. The class is
+ * doubled to outweigh the list indent a notice gives its content.
+ */
+.return-criteria.return-criteria {
   display: grid;
-  gap: var(--ui-space-3);
+  align-self: stretch;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .return-criteria li {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+  margin: 0;
+  padding-block: var(--ui-space-2);
+  border-top: 1px solid var(--ui-notice-border, var(--ui-border-soft));
   overflow-wrap: anywhere;
 }
-.return-criteria li a {
-  display: inline-flex;
-  align-items: center;
+.return-criteria li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.return-criteria p {
+  margin: 0;
+}
+.return-criteria .ui-button {
+  flex-shrink: 0;
+  text-decoration: none;
+}
+@media (max-width: 520px) {
+  .return-criteria li {
+    flex-direction: column;
+  }
+}
+/* What changed since the return: below the notice, read on request, with no frame of its own. */
+.return-comparison {
+  margin: 0 0 var(--ui-space-4);
+}
+.return-comparison > summary {
   min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
 }
