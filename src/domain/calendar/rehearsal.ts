@@ -6,6 +6,7 @@ import { readActivityDates, readCalendarDates } from './civil-dates.ts';
 import { isEditable, isPublished, type CalendarStatus } from './lifecycle.ts';
 import type { InstitutionalEventSnapshot } from './model.ts';
 import { prepareOfferCalendarSave } from './prepare-save.ts';
+import { contentIssues } from './readiness.ts';
 import { rulesetVersion } from '../policies/registry.ts';
 
 export interface RehearsalCalendar {
@@ -79,6 +80,9 @@ export function rehearseCalendar(
       year: calendar.year,
       campus: calendar.campus,
     } as unknown as Parameters<typeof applicableEvents>[1] & Parameters<typeof rulesetVersion>[0];
+    const events = applicableEvents(base, state).map(
+      readActivityDates,
+    ) as InstitutionalEventSnapshot[];
     const assessment = inspectCalendar(
       {
         status: calendar.status,
@@ -91,12 +95,18 @@ export function rehearseCalendar(
       },
       {
         currentCatalogueRevision: base.revision,
-        institutionalEvents: applicableEvents(base, state) as InstitutionalEventSnapshot[],
+        institutionalEvents: events,
         currentRulesetVersion: rulesetVersion(state),
       },
     );
+    // Under review, the rules in force only ask for a return through a pendency they create.
     if (!isEditable(calendar.status))
-      return { outcome: assessment.compatible ? 'unaffected' : 'needs-return' };
+      return {
+        outcome:
+          assessment.compatible && !contentIssues(state as never, events).length
+            ? 'unaffected'
+            : 'needs-return',
+      };
     const prepared = prepareOfferCalendarSave(
       state as never,
       readCalendarOfferInput({ ...state, rulesetVersion: rulesetVersion(state) }) as never,

@@ -20,6 +20,17 @@ test('a changed base is reported first, because only returning resolves it', () 
   );
 });
 
+test('a content pendency points to returning, before the review, and quotes the first', () => {
+  expect(
+    conclusionBlock({ ...ready, contentIssues: ['Faltam férias.'], reviewCurrent: false }),
+  ).toBe(
+    'O calendário tem uma pendência que só o campus corrige: “Faltam férias.” Devolva o calendário ao campus.',
+  );
+  expect(conclusionBlock({ ...ready, contentIssues: ['Faltam férias.', 'Outra.'] })).toMatch(
+    /^O calendário tem 2 pendências que só o campus corrige\. A primeira: “Faltam férias\.”/,
+  );
+});
+
 test('a review not saved for this submission asks for saving before counting criteria', () => {
   expect(conclusionBlock({ ...ready, reviewCurrent: false, entries: [] })).toMatch(/^Salve/);
 });

@@ -394,6 +394,8 @@ export const reviewSupportDto = v.object({
   initialConclusion: v.string(),
   catalogueRevision: v.number(),
   baseCompatible: v.boolean(),
+  /** The content pendencies under the rules and base in force: only a return resolves them. */
+  contentIssues: v.array(v.string()),
   review: v.union(reviewDto, v.null()),
   /**
    * Criteria the rules adopted since the saved parecer reopened, from `reopenedCriteria`: `null`

@@ -244,6 +244,7 @@ function OpenedReview({
                 (reviewWorkReason(reviewWork, 'concluir a revisão') ||
                   conclusionBlock({
                     baseCompatible: opened.baseCompatible,
+                    contentIssues: opened.contentIssues,
                     reviewCurrent: !!opened.review && (!opened.stale || toConfirm),
                     reassessmentToConfirm: reassessmentToConfirm(opened),
                     criteria: opened.criteria,

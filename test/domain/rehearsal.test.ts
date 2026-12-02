@@ -29,8 +29,18 @@ test('a calendar that the checks of a save refuse is reported, not hidden', () =
   expect(rehearseCalendar(broken, base).outcome).toBe('fails');
 });
 
-test('a calendar under review that older rules bind needs a return', () => {
+test('a calendar under review keeps its course under newer rules it meets', () => {
   expect(rehearseCalendar(calendar('enviado', 'consup-292-2027-v6'), base)).toEqual({
+    outcome: 'unaffected',
+  });
+});
+
+test('a calendar under review needs a return when newer rules leave it a pendency', () => {
+  const sent = calendar('enviado', 'consup-292-2027-v6');
+  const events = (sent.state.events as { activity?: { activityId: string } }[]).filter(
+    (event) => event.activity?.activityId !== 'school-vacation',
+  );
+  expect(rehearseCalendar({ ...sent, state: { ...sent.state, events } }, base)).toEqual({
     outcome: 'needs-return',
   });
 });

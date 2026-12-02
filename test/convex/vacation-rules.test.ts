@@ -2,7 +2,6 @@ import { expect, test } from 'vitest';
 import { api } from '../../convex/_generated/api.js';
 import type { Id } from '../../convex/_generated/dataModel.js';
 import { calendarRecordDates } from '../../web/shared/convex/calendar-dates.ts';
-import { inspectCalendar } from '../../src/domain/calendar/base.ts';
 import { rehearseCalendar } from '../../src/domain/calendar/rehearsal.ts';
 import { civilDate } from '../../src/domain/civil-date.ts';
 import type { CalendarContent, CalendarEvent } from '../../src/domain/calendar/model.ts';
@@ -120,18 +119,37 @@ test('45 teacher days and a school period go from draft to published', async () 
   expect((await calendarStatus(f.admin, f.id)).status).toBe('vigente');
 });
 
-test('a calendar submitted under the rules before v10 needs a return', async () => {
+test('a calendar submitted before v10 without school vacations needs a return', async () => {
   const f = await fixture();
   await act(f.campus, f.id, 'submit');
-  await f.client.run((ctx) => ctx.db.patch(f.id, { status: 'em_revisao' }));
-  await f.stampRules('consup-292-2027-v9');
-  const record = await f.admin
-    .query(api.calendars.calendar, { id: f.id })
-    .then(calendarRecordDates);
-  const assessment = inspectCalendar(record, record);
-  expect(assessment.kind).toBe('rules');
-  expect(assessment.compatible).toBe(false);
-  await expect(act(f.admin, f.id, 'conclude')).rejects.toThrow('Devolva o calendário');
+  // As if submitted under v9, which did not require them.
+  await f.client.run(async (ctx) => {
+    await ctx.db.patch(f.id, { status: 'em_revisao' });
+    const content = await ctx.db
+      .query('calendarContents')
+      .withIndex('by_calendarId', (q) => q.eq('calendarId', f.id))
+      .unique();
+    const submission = await ctx.db
+      .query('calendarSubmissions')
+      .withIndex('by_calendarId_and_sequence', (q) => q.eq('calendarId', f.id))
+      .unique();
+    const state = {
+      ...without('school-vacation')(content!.state as never),
+      rulesetVersion: 'consup-292-2027-v9',
+    };
+    await ctx.db.patch(content!._id, { state } as never);
+    await ctx.db.patch(submission!._id, {
+      state,
+      contentHash: contentHash({ ...content!, state } as never),
+    } as never);
+  });
+  expect((await f.admin.query(api.reviews.review, { id: f.id })).contentIssues.join(' ')).toMatch(
+    /Férias escolares/,
+  );
+  await saveReview(f.admin, f.id);
+  await expect(act(f.admin, f.id, 'conclude')).rejects.toThrow(
+    /só o campus corrige.*Devolva o calendário/,
+  );
 });
 
 test('a published calendar under the rules before v10 stays as it was', async () => {

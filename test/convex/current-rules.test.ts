@@ -5,7 +5,8 @@ import { api } from '../../convex/_generated/api.js';
 import { inspectCalendar } from '../../src/domain/calendar/base.ts';
 import { rulesetVersion } from '../../src/domain/policies/registry.ts';
 import { createNativeFixture } from '../helpers/native-database.ts';
-import { act, seedCourses } from '../helpers/lifecycle.ts';
+import { act, saveReview, seedCourses } from '../helpers/lifecycle.ts';
+import { contentHash } from '../../convex/calendars/lifecycle.ts';
 import { seedSubmittable } from '../helpers/required-vacations.ts';
 import type { Id } from '../../convex/_generated/dataModel';
 
@@ -113,21 +114,44 @@ test('submitting records the current rules, and the review can go on', async () 
   ).toBeTruthy();
 });
 
-test('rules changed during the review still block concluding and publishing', async () => {
+test('rules changed during the review are reassessed in the parecer, without a return', async () => {
   const fixture = await draftUnderOldRules();
-  const { account, record } = fixture;
-  await act(account, record.id, 'submit');
-  await fixture.client.run((ctx) =>
-    ctx.db.patch(record.id as Id<'calendars'>, { status: 'em_revisao' }),
-  );
-  await stampRules(fixture, record.id as Id<'calendars'>, previousRules);
-  const locked = await account
-    .query(api.calendars.calendar, { id: record.id })
-    .then(calendarRecordDates);
+  const { account, record, client, current } = fixture;
+  const id = record.id as Id<'calendars'>;
+  await act(account, id, 'submit');
+  // As if submitted while the previous rules were in force: content and submission carry them.
+  await client.run(async (ctx) => {
+    await ctx.db.patch(id, { status: 'em_revisao' });
+    const content = await ctx.db
+      .query('calendarContents')
+      .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
+      .unique();
+    const submission = await ctx.db
+      .query('calendarSubmissions')
+      .withIndex('by_calendarId_and_sequence', (q) => q.eq('calendarId', id))
+      .unique();
+    const state = { ...content!.state, rulesetVersion: previousRules };
+    await ctx.db.patch(content!._id, { state });
+    await ctx.db.patch(submission!._id, {
+      state,
+      contentHash: contentHash({ ...content!, state }),
+    });
+  });
+  const locked = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
   const assessment = inspectCalendar(locked, locked);
   expect(assessment.kind).toBe('rules');
-  expect(assessment.compatible).toBe(false);
-  await expect(act(account, record.id, 'conclude')).rejects.toThrow('Devolva o calendário');
+  expect(assessment.compatible).toBe(true);
+  expect((await account.query(api.reviews.review, { id })).contentIssues).toEqual([]);
+
+  await saveReview(account, id);
+  await act(account, id, 'conclude');
+  await act(account, id, 'publish', { sei: '23411.000001/2027-11' });
+  const published = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
+  expect(published.status).toBe('vigente');
+  expect(published.state.rulesetVersion, 'the rules it was approved under').toBe(current);
+  expect(published.readiness.humanReview?.current, 'the parecer answers the frozen copy').toBe(
+    true,
+  );
 });
 
 test('a new version starts under the current rules and keeps the stored document list', async () => {

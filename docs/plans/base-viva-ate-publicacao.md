@@ -1,0 +1,227 @@
+# Base e regras vigentes até a publicação
+
+## Objetivo
+
+O calendário guarda só o que o campus escreveu. Até a publicação, em qualquer situação (rascunho,
+devolvido, enviado, em revisão, revisado), ele é avaliado contra a base institucional e as regras
+vigentes. A publicação é o único ponto de congelamento: ali os eventos e as regras passam a fazer
+parte do documento oficial. A devolução volta a ser um juízo do parecerista, ou a consequência de uma
+pendência de conteúdo que só o campus corrige.
+
+## Motivação (02/12/2026)
+
+As regras mudaram com um calendário em revisão, e o sistema exigiu uma devolução ao campus, que não
+tinha nada a corrigir: no reenvio, só o carimbo `rulesetVersion` seria regravado. O passo zero (abaixo)
+tirou esse bloqueio para regras. Para eventos o atrito continua: um feriado corrigido no catálogo ainda
+trava conclusão e publicação até uma devolução, mesmo quando a contagem do calendário continua
+atendendo.
+
+A cópia por calendário também não protege do que parecia proteger:
+
+- Regras são código, com uma política por ano (`policyFor`), e nenhuma versão antiga é executável. Um
+  calendário travado já era verificado com as regras de hoje.
+- Um erro de digitação no catálogo não fica contido pela cópia. Só vira uma devolução.
+
+## Decisões do usuário
+
+1. Nenhuma norma, a Proens ou uma auditoria exige julgar o calendário pela regra do dia do envio. Vale
+   a regra do ato, isto é, da aprovação e da publicação.
+2. Se a base muda durante a revisão sem criar pendência, o campus não precisa saber.
+3. O parecerista aceita ver o calendário mudar durante a revisão, com aviso e reconfirmação do
+   parecer.
+4. Um erro de catálogo descoberto num calendário vigente se corrige por nova versão, como hoje.
+
+## Passo zero (feito)
+
+- `inspect` (`src/domain/calendar/base.ts`): num calendário travado, só a mudança de eventos o torna
+  incompatível. Regras novas, nunca.
+- `conclusionBlock` recebe `contentIssues`, as pendências de conteúdo sob a base e as regras vigentes.
+  Havendo pendência, pede a devolução e cita a primeira entre aspas, com a contagem.
+  - Na prática, essa pendência só aparece depois do envio, porque o envio recusa calendário com
+    pendência.
+  - O parecer (`api.reviews.review`) expõe a mesma lista para a página.
+- A publicação grava no conteúdo a versão das regras vigente na transação, aquela com que a prontidão
+  rodou. Isso acontece depois de conferir o hash e sem mudar a versão do calendário.
+- O ensaio da release marca como "a devolver" o calendário travado que tenha eventos mudados ou
+  pendência sob as regras candidatas.
+
+Efeitos conhecidos e aceitos:
+
+- Depois da publicação, o hash do conteúdo de um vigente carimbado deixa de bater com o do envio.
+  Nada confere esse hash após publicar. A fase 2 elimina a comparação por hash.
+- A comparação entre envios de uma nova versão mostra o "Conjunto de regras" do envio publicado, que é
+  a regra do envio, não a da aprovação (`diff.ts:256, 393`). A fase 4 resolve isso, porque a cópia da
+  publicação passa a ser a referência.
+- Se a regra muda com o calendário já revisado, a publicação recusa com "O parecer não corresponde ao
+  envio revisado. Reabra a revisão". O resultado é correto, mas a mensagem não diz a causa (fase 1).
+
+## Modelo alvo
+
+| Situação                      | Eventos e regras avaliados | O que fica gravado                                     |
+| ----------------------------- | -------------------------- | ------------------------------------------------------ |
+| Rascunho, devolvido           | vigentes                   | conteúdo do campus                                     |
+| Enviado, em revisão, revisado | vigentes                   | conteúdo do campus; o envio guarda uma cópia histórica |
+| Vigente, arquivado            | congelados na publicação   | conteúdo do campus + `calendarPublications`            |
+
+- **Envio.** É o registro imutável do que o campus mandou. Guarda a cópia da base daquele momento como
+  evidência, para a comparação entre envios (`src/domain/calendar/diff.ts`), e nunca governa uma
+  transição.
+- **Parecer.** É o único controle de atualização. Ele carimba o envio, a versão do calendário, a
+  identidade dos eventos aplicáveis e as regras.
+  - Se um evento muda, o parecer fica desatualizado e o parecerista confirma a reavaliação, vendo o
+    que mudou e o efeito nos dias letivos.
+  - Se a regra muda, os critérios afetados reabrem (`reopenedCriteria`), como hoje.
+- **Conclusão.** Exige parecer atual e completo e nenhuma pendência de conteúdo. Deixa de existir
+  "base incompatível".
+- **Publicação.** Numa única mutation, confere o conteúdo contra o envio, o parecer contra a base viva
+  e a prontidão. Depois grava a cópia congelada: eventos aplicáveis, revisão do catálogo e regras. A
+  transação serializável do Convex refaz tudo se o catálogo mudar no meio.
+- **Vigente.** A prontidão e a identidade leem a cópia congelada, inclusive a versão das regras. Hoje
+  `releaseReadiness` usa `policy.rulesetVersion(record.state)` (`readiness.ts:476-480`), a versão viva.
+  Por isso um endurecimento posterior mostra o vigente com parecer desatualizado.
+
+## Fases
+
+Ordem: 1, 3, 2, 4, 5. A fase 3 não depende da 2 e tira a necessidade de calcular a identidade antiga
+antes de a fase 4 apagar `documentSnapshot`. Cada fase é publicável sozinha e mantém os testes verdes.
+Só a fase 4 migra dados, seguindo `docs/migracao-schema.md` (ampliar, migrar, estreitar), com ensaio
+restaurado em backend local.
+
+### Fase 1: avaliação ao vivo dos travados
+
+Servidor:
+
+- `convex/calendars/record.ts`: `assessed` usa os eventos vigentes sempre que o calendário não está
+  publicado. A divisão passa a ser publicado ou não publicado, e não mais em edição ou travado.
+- `inspect` perde `editing` e `compatible`. Fica só o diff de eventos e regras, que alimenta os avisos
+  e a reavaliação.
+- `readiness.ts`: saem `referenceIsCurrent`, `lockedBaseIssue` e o campo `locked`. O
+  `baseOutdatedIssue` já é código morto, porque em edição `compatible` é sempre verdadeiro.
+- Vigente: a prontidão usa a versão das regras congelada, e não `policy.rulesetVersion(state)`.
+- `conclusionBlock` perde `baseCompatible`. A conclusão e a publicação (`transitions.ts`) perdem o 409
+  "A base institucional mudou depois do envio".
+- A publicação que recusa por parecer desatualizado diz a causa: regras novas, eventos mudados ou
+  conteúdo alterado.
+- `confirmReassessment` (`convex/reviews/stamp.ts`): a confirmação passa a ser o caminho normal para
+  eventos mudados. Sai o comentário "an incompatible base still asks for a return".
+- `saveReview` recusa por identidade da base (`convex/reviews.ts:~322`) antes de guardar o trabalho.
+  Com a base viva, isso passa a ser comum. O parecer em edição precisa sobreviver: o salvamento guarda
+  o trabalho com os carimbos antigos, e a reconfirmação carimba depois. Isso precisa de teste.
+- Fila de pareceres (`convex/reviews/model.ts:48-53`): hoje ela só olha regras. Precisa marcar também
+  o calendário revisado cujo parecer os eventos desatualizaram, para isso não ficar escondido até a
+  ADMIN tentar publicar.
+- `catalogueImpact` (`convex/catalogue.ts`) conta também os enviados, em revisão e revisados,
+  separados dos em edição, para a ADMIN ver quem será reavaliado.
+- Ensaio da release (`rehearsal.ts`): o calendário travado é "a devolver" só por pendência de conteúdo.
+  Eventos mudados viram "a reavaliar".
+
+Interface:
+
+- Editor: `CalendarEditorProvider.tsx:133-135` e `CalendarEditorLayout.tsx:82-85` escolhem
+  `institutionalSnapshot` quando o calendário está travado. Passam a ler sempre `institutionalEvents`,
+  que no publicado já é a cópia congelada. Sem isso, o campus veria um calendário e o servidor avaliaria
+  outro.
+- Página do parecer: o aviso de reavaliação mostra o diff de eventos com o efeito nos dias letivos,
+  reaproveitando a lógica de `BaseChangesNotice`.
+- Devolução por pendência de conteúdo: o diálogo de devolver já vem com a nota preenchida com as
+  pendências, porque o `return` exige nota ou critério (`transitions.ts:230`).
+- Impressão de calendário não publicado: traz "Base institucional de <data e hora da consulta>", para
+  não parecer documento final.
+
+### Fase 3: identidade só de eventos no parecer
+
+- `reviewIsCurrent` compara a identidade sem o prefixo, como `reviewStampsCurrent` já faz com
+  `identityContent` (`base.ts:~150`). As regras ficam só em `review.rulesetVersion`.
+- No cálculo da identidade, fixar `documents: []`. Hoje os únicos escritores gravam `[]` ou copiam da
+  origem (`convex/calendars.ts:202, 525`). **Antes, conferir em produção** que todo `documentSnapshot`
+  está vazio. Se estiver, nenhuma identidade gravada muda, e esta fase não precisa de migração.
+- Sai o fallback por `catalogueRevision` em `reviewStampsCurrent` e `reviewIsCurrent`, que servia a
+  pareceres sem identidade. Também é preciso conferir em produção que nenhum parecer está sem
+  `baseIdentity`.
+- `documentSnapshot` sai de `currentStamps` e do DTO do parecer.
+
+### Fase 2: salvamento e envio sem cópia governante
+
+- O salvamento deixa de gravar `institutionalSnapshot`, `catalogueRevision` e `state.rulesetVersion`
+  no conteúdo. A versão sobe só quando o conteúdo do campus muda, e `recordCurrentBase` sai.
+  - Na sessão do editor (`editor-session.ts`), saem os usos de `catalogueRevision` e
+    `institutionalSnapshot`, `prepared.unchanged`, `baseChanged`, `saveResult.base` e
+    `expectedRehearsalChanges` do ensaio.
+  - `rulesetVersion` continua no corpo do salvamento: a recusa "O conjunto de regras mudou"
+    (`convex/calendars.ts:225-229`) já compara a versão calculada no cliente (`normalize.ts:207`).
+    O campo só sai do armazenamento.
+- O envio deixa de recusar por identidade da base ("mudou enquanto você preenchia") e recusa só por
+  pendência, avaliada com a base viva. O envio grava a cópia histórica só em `calendarSubmissions`.
+- A publicação compara `content.state` com `submission.state` por `equalValues`, ambos sem
+  `rulesetVersion`. `contentHash` vira campo legado do envio: sem recálculo e sem janela entre o código
+  novo e a migração.
+- `BaseChangesNotice`: sai a parte de eventos e fica a de regras. Comparar eventos com o último envio
+  deixaria o aviso permanente no devolvido, porque salvar não encerra mais a diferença. Também duplicaria
+  a comparação entre envios, que já mostra eventos e dias letivos. Num rascunho sem envio, não há
+  referência. O que mudar na base aparece como pendência comum.
+
+### Fase 4: cópia congelada em tabela própria
+
+- Nova tabela `calendarPublications` (`calendarId`, `submissionId`, eventos, `catalogueRevision`,
+  `rulesetVersion`, todos obrigatórios), gravada pela publicação. Assim o schema expressa a regra
+  "publicado tem cópia", que não cabe em `calendarContents`, porque a situação fica em `calendars`.
+- `frozenBase`, a impressão, a comparação entre envios e a nova versão (`derivedFrom`) leem a cópia em
+  `calendarPublications`.
+- Migração: criar a publicação dos vigentes e arquivados a partir da cópia atual do conteúdo. Depois,
+  estreitar `calendarContents`, que perde `institutionalSnapshot`, `catalogueRevision`,
+  `documentSnapshot` e `state.rulesetVersion`. Com isso some a etapa de limpar cópias de calendários não
+  publicados.
+- `documentSnapshot` também sai de envios e pareceres.
+
+### Fase 5: documentação
+
+- Reescrever "Compatibilidade da base institucional" em `docs/arquitetura-convex.md` com o modelo
+  alvo.
+- Atualizar `docs/uso.md` (parecerista e ADMIN) e `docs/implantacao-convex-vercel.md` (ensaio da
+  release).
+
+## O que sai do código
+
+- Em `inspect`: `compatible` e o parâmetro `editing`.
+- Em `readiness.ts`: `referenceIsCurrent`, `lockedBaseIssue` e `baseOutdatedIssue`.
+- `baseCompatible`, no contrato, na consulta e na página.
+- `recordCurrentBase`.
+- O 409 de identidade no envio.
+- O prefixo `base-v2` e o fallback por `catalogueRevision` nos carimbos.
+- `documentSnapshot`.
+- A comparação por `contentHash`.
+- A parte de eventos de `BaseChangesNotice`.
+- A escolha de `institutionalSnapshot` por situação, no servidor e no editor.
+
+## Riscos e respostas
+
+- **Erro no catálogo alcança calendários em revisão.** O `catalogueImpact` mostra o alcance antes de
+  salvar, e o parecer afetado pede reconfirmação e aparece marcado na fila. Publicar depois do erro o
+  congela. A responsabilidade é da ADMIN, como hoje para a nova versão de um vigente.
+- **O campus não viu a base com que o calendário será publicado.** Aceito pela decisão 2. Se a base
+  nova criar pendência, a conclusão é recusada e a devolução explica por quê.
+- **O parecerista perde trabalho quando a base muda enquanto escreve.** A fase 1 garante, com teste,
+  que o salvamento guarda o parecer com os carimbos antigos.
+- **Concorrência entre catálogo e publicação.** A publicação lê a base, confere o parecer e congela na
+  mesma mutation, que o Convex reexecuta se houver conflito.
+
+## Verificação
+
+- **Domínio:** `inspect` sem `compatible`. Prontidão sem pendência de base. Identidade só de eventos.
+  `conclusionBlock` sem base. Vigente avaliado pela regra congelada.
+- **Convex:**
+  - Um evento mudado em revisão desatualiza o parecer. O parecerista reavalia, e a conclusão e a
+    publicação passam sem devolução.
+  - Um evento que cria pendência faz a conclusão ser recusada, pedindo devolução.
+  - A publicação grava `calendarPublications`, e uma mudança posterior no catálogo não altera o
+    vigente.
+  - O envio não é recusado por uma base que não cria pendência.
+  - O parecer salvo durante uma mudança de base não se perde.
+- **Produção, antes das fases 3 e 4:** contar os `documentSnapshot` não vazios e os pareceres sem
+  `baseIdentity`.
+- **Migração da fase 4:** ensaio restaurado em backend local.
+- **Interface:**
+  - O editor de um calendário travado mostra a base viva.
+  - O parecer mostra o aviso de reavaliação com o diff de eventos.
+  - O diálogo de devolver vem com a nota preenchida.
+  - A fila marca o parecer revisado que ficou desatualizado.

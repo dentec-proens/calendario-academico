@@ -112,8 +112,10 @@ function identity(snapshot: BaseSnapshot, scope: BaseScope) {
 /**
  * The only policy for institutional-base equivalence. Revision is a concurrency marker, not content.
  * A calendar being edited always follows the current base, so nothing there asks for anything; what
- * differs from the stored copy is told and recorded on the next save. A locked one keeps what was
- * submitted, and any change there is solved by a return.
+ * differs from the stored copy is told and recorded on the next save. A locked one keeps the events
+ * it was submitted with, and a change in them is solved by a return. New rules never ask for one:
+ * the checks always run under the rules in force, the criteria they reopen are reassessed in the
+ * parecer, and a pendency they create is the campus's to correct like any other.
  *
  * Documents are reference material and never make a calendar differ. Each calendar's stored list
  * stays in the identity only so that the identities recorded by existing reviews keep matching.
@@ -134,20 +136,10 @@ export function inspect<E extends InstitutionalEventSnapshot, D extends BaseDocu
     changes: rulesetChangesBetween(previous.rulesetVersion, current.rulesetVersion),
   };
   const unchanged = previous.revision === current.revision ? 'current' : 'equivalent';
-  const kind = editing
-    ? hasChanges(events)
-      ? 'events'
-      : rules.changed
-        ? 'rules'
-        : unchanged
-    : rules.changed
-      ? 'rules'
-      : hasChanges(events)
-        ? 'events'
-        : unchanged;
+  const kind = hasChanges(events) ? 'events' : rules.changed ? 'rules' : unchanged;
   return {
     kind,
-    compatible: editing || kind === 'current' || kind === 'equivalent',
+    compatible: editing || kind !== 'events',
     identity: identity({ ...current, documents: previous.documents }, scope),
     rules,
     events,

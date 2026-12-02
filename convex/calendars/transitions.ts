@@ -258,6 +258,9 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       if (request.action === 'conclude') {
         const block = conclusionBlock({
           baseCompatible: compatibility.compatible,
+          contentIssues: contentIssues(record.state, compatibility.snapshot.events).map(
+            (issue) => issue.message,
+          ),
           reviewCurrent: reviewMatches(submission._id) && reviewCurrent(),
           reassessmentToConfirm: !!review && !stampsCurrent(review, loaded),
           criteria: reviewCriteriaFor(row.year),
@@ -276,7 +279,7 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
     case 'publish': {
       const sei = domainRule(() => validSei(request.sei ?? ''));
       const submission = await submissionRow(ctx, row.currentSubmissionId);
-      // A changed base is solved only by a return, so it is reported before the review.
+      // Changed events are solved only by a return, so they are reported before the review.
       if (!compatibility.compatible)
         fail('A base institucional mudou depois do envio. Devolva o calendário ao campus.', 409);
       if (!reviewMatches(submission._id) || !reviewCurrent())
@@ -288,6 +291,14 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
         fail('O conteúdo do calendário difere do envio revisado.', 409);
       if (!readiness.ready) fail('Resolva as pendências da conferência antes de publicar.', 409);
       await assertLabel(ctx, row);
+      // The copy frozen now states the rules it was approved under, which may be newer than those
+      // of the submission. Only the stamp changes, after the hash check, and the version stays: the
+      // campus's content is the one reviewed, and the parecer keeps answering it.
+      const approvedRules = rulesetVersion(record.state);
+      if (content.state.rulesetVersion !== approvedRules)
+        await ctx.db.patch(content._id, {
+          state: clean({ ...content.state, rulesetVersion: approvedRules }),
+        });
       // Read now: the calendars in force may have changed since the submission.
       const replaced = await publicationTargets(ctx, row, request.replaces ?? []);
       for (const other of replaced) {

@@ -1,4 +1,5 @@
 import { reviewIsCurrent } from '../src/domain/calendar/base';
+import { contentIssues } from '../src/domain/calendar/readiness';
 import {
   equivalentRulesets,
   reopenedCriteria,
@@ -269,6 +270,9 @@ export const review = query({
       initialConclusion: initialConclusion(support),
       catalogueRevision: compatibility.snapshot.revision,
       baseCompatible: compatibility.compatible,
+      contentIssues: contentIssues(record.state, compatibility.snapshot.events).map(
+        (issue) => issue.message,
+      ),
       review: prior ? reviewDto(prior) : null,
       baseIdentity: compatibility.identity,
       rulesetVersion: currentRules,

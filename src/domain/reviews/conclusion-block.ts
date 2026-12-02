@@ -4,6 +4,7 @@
  */
 export function conclusionBlock({
   baseCompatible,
+  contentIssues = [],
   reviewCurrent,
   reassessmentToConfirm = false,
   criteria,
@@ -11,6 +12,11 @@ export function conclusionBlock({
 }: {
   /** Whether the institutional base still matches the one the calendar was submitted with. */
   baseCompatible: boolean;
+  /**
+   * The content pendencies under the rules and base in force, which only the campus corrects. A
+   * submission has none, so only what changed during the review brings one.
+   */
+  contentIssues?: readonly string[];
   /** Whether a review was saved for this submission and still applies to its content. */
   reviewCurrent: boolean;
   /**
@@ -23,6 +29,12 @@ export function conclusionBlock({
 }) {
   if (!baseCompatible)
     return 'A base institucional mudou depois do envio. Devolva o calendário ao campus.';
+  if (contentIssues.length)
+    return `${
+      contentIssues.length === 1
+        ? 'O calendário tem uma pendência que só o campus corrige:'
+        : `O calendário tem ${contentIssues.length} pendências que só o campus corrige. A primeira:`
+    } “${contentIssues[0]}” Devolva o calendário ao campus.`;
   if (!reviewCurrent)
     return reassessmentToConfirm
       ? 'O parecer salvo é de uma situação anterior do calendário: confirme a reavaliação antes de concluir a revisão.'

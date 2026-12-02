@@ -114,11 +114,11 @@ test('human reviews follow evidenced content; legacy reviews conservatively foll
   ).toBe(false);
 });
 
-test('2027 rules invalidate reviews without changing dates', () => {
+test('2027 rules invalidate reviews without changing dates or asking for a return', () => {
   const rulesetVersion = 'consup-292-2027-v1';
   const result = inspect(snapshot, { ...snapshot, rulesetVersion }, scope);
   expect(result.kind).toBe('rules');
-  expect(result.compatible).toBe(false);
+  expect(result.compatible).toBe(true);
   expect(result.rules).toMatchObject({ before: undefined, after: rulesetVersion, changed: true });
   expect(result.rules.changes.map((change) => change.version)).toEqual([rulesetVersion]);
   expect(result.identity).toMatch(/^base-v2:consup-292-2027-v1:/);
@@ -169,7 +169,7 @@ test('a version that binds no ruleset, as with every offer outside the norm, kee
   expect(after.compatible).toBe(true);
 });
 
-test('a calendar being edited follows the rules, and only events ask for something', () => {
+test('new rules ask nothing of a calendar, edited or locked; only its events do', () => {
   const scope = { year: 2027, offers: [] };
   const stored = {
     revision: 1,
@@ -182,7 +182,7 @@ test('a calendar being edited follows the rules, and only events ask for somethi
   expect(rules).toMatchObject({ kind: 'rules', compatible: true });
   expect(inspectBase(stored, inForce, scope, false)).toMatchObject({
     kind: 'rules',
-    compatible: false,
+    compatible: true,
   });
 });
 

@@ -46,6 +46,7 @@ export function portalReview(id: string): Awaited<ReturnType<typeof reviews.get>
     ...support,
     assignee: null,
     baseCompatible: true,
+    contentIssues: [],
     criteria: support.criteria.map((criterion) => ({
       ...criterion,
       initial: { ...criterion.initial, status: reviewStatus(criterion.initial.status) },

@@ -46,6 +46,7 @@ const initial = {
   },
   catalogueRevision: 1,
   baseCompatible: true,
+  contentIssues: [],
   initialConclusion: initialConclusion(support),
   assignee: null,
   review: null,
