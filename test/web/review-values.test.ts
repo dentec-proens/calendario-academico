@@ -202,7 +202,7 @@ test('a change of calendar, base or submission is confirmed, never typed again',
   } as ReviewSupport;
   expect(reassessmentToConfirm(moved)).toBe(true);
   expect(staleReason(moved)).toBe(
-    'Revisão desatualizada: o calendário ou a base institucional mudou depois do último registro. Reavalie os critérios e confirme a reavaliação em “Confirmo que reavaliei” ou ao concluir ou devolver: até lá, o parecer salvo não vale para a situação atual.',
+    'Revisão desatualizada: o calendário ou a base institucional mudou depois do último registro. Reavalie os critérios e confirme a reavaliação em “Confirmo que reavaliei” ou ao encaminhar para publicação ou devolver: até lá, o parecer salvo não vale para a situação atual.',
   );
   const resubmitted = { ...current, submission: { id: 'outro' }, stale: true } as ReviewSupport;
   expect(staleReason(resubmitted)).toMatch(/o parecer salvo é de um envio anterior/);

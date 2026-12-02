@@ -181,7 +181,7 @@ export function staleReason(opened: ReviewSupport) {
       ? 'o parecer salvo é de um envio anterior do calendário.'
       : 'o calendário ou a base institucional mudou depois do último registro.';
   const confirm =
-    'Reavalie os critérios e confirme a reavaliação em “Confirmo que reavaliei” ou ao concluir ou devolver: até lá, o parecer salvo não vale para a situação atual.';
+    'Reavalie os critérios e confirme a reavaliação em “Confirmo que reavaliei” ou ao encaminhar para publicação ou devolver: até lá, o parecer salvo não vale para a situação atual.';
   if (!change) return `Revisão desatualizada: ${calendar}${editable ? ` ${confirm}` : ''}`;
   const since = `as regras mudaram depois do último registro${change.versions.length ? ` (${listed(change.versions)})` : ''}`;
   const { titles } = change;
@@ -202,7 +202,7 @@ export function staleReason(opened: ReviewSupport) {
     ? ''
     : titles !== 'all' && !titles.length
       ? confirm
-      : `Avalie ${titles === 'all' || titles.length > 1 ? 'os critérios reabertos' : 'o critério reaberto'}: o parecer é salvo sozinho.${changed ? ' Depois, confirme a reavaliação em “Confirmo que reavaliei” ou ao concluir ou devolver.' : ''}`;
+      : `Avalie ${titles === 'all' || titles.length > 1 ? 'os critérios reabertos' : 'o critério reaberto'}: o parecer é salvo sozinho.${changed ? ' Depois, confirme a reavaliação em “Confirmo que reavaliei” ou ao encaminhar para publicação ou devolver.' : ''}`;
   return [`Revisão desatualizada: ${rules}`, changed ? `Além disso, ${calendar}` : '', next]
     .filter(Boolean)
     .join(' ');

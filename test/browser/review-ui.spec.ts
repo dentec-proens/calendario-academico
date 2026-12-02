@@ -226,7 +226,7 @@ test('concluding an outdated parecer states the reassessment with the decision',
   await expect(dialog).toContainText(
     'O calendário mudou desde a sua avaliação. Confirmo que reavaliei os critérios.',
   );
-  await dialog.getByRole('button', { name: 'Concluir revisão' }).click();
+  await dialog.getByRole('button', { name: 'Encaminhar para publicação' }).click();
   await expect
     .poll(() => page.evaluate(() => window.reviewUiTest.calls.lastTransition))
     .toMatchObject({ action: 'conclude', reassessed: true, reviewRevision: 1 });
@@ -1133,7 +1133,7 @@ test('the tabs count what awaits review and stay quiet when nothing does', async
   await expect(waiting.locator('[data-queue-count="enviado"]')).not.toHaveCount(0);
   await expect(page.locator('[data-queue-count="em_revisao"]')).toHaveCount(0);
   await expect(
-    page.getByRole('tab', { name: 'Concluídos' }).locator('[data-queue-count]'),
+    page.getByRole('tab', { name: 'Aguardando publicação' }).locator('[data-queue-count]'),
   ).toHaveCount(0);
 });
 
@@ -1353,10 +1353,42 @@ test('concluding states why it is unavailable until the review allows it', async
   await expect(reason).toContainText('Salve o parecer deste envio');
   const item = page.locator('#review-items > li').first();
   await item.locator('[data-choice="ATENDIDO"]').click();
-  await expect(reason).toContainText('Aguarde o parecer ser salvo antes de concluir a revisão.');
+  await expect(reason).toContainText('Aguarde o parecer ser salvo antes de encaminhar para publicação.');
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await expect(reason).toContainText(/^Faltam \d+ critérios:/);
   await expect(conclude).toBeDisabled();
+});
+
+test('an unmet criterion moves the emphasis to returning, with the buttons in place', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('review')).origin;
+  await page.goto(origin + '/revisoes/synthetic-review');
+  await expect(page.locator('#review-index')).toBeVisible();
+  await page.evaluate(() => window.reviewUiTest.publishAssessedReview());
+  const actions = page.locator('.review-bar [data-lifecycle-action]');
+  const conclude = page.locator('.review-bar [data-lifecycle-action="conclude"]');
+  const giveBack = page.locator('.review-bar [data-lifecycle-action="return"]');
+  await expect(conclude).toBeEnabled();
+  await expect(conclude).toHaveClass(/ui-button--primary/);
+  await expect(giveBack).toHaveClass(/ui-button--secondary/);
+  const order = await actions.evaluateAll((buttons) =>
+    buttons.map((button) => button.getAttribute('data-lifecycle-action')),
+  );
+  await page.locator('#review-items > li').first().locator('[data-choice="NAO_ATENDIDO"]').click();
+  await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
+  await expect(conclude).toBeDisabled();
+  await expect(page.locator('#lifecycle-conclude-unavailable')).toHaveText(
+    'Há critério não atendido: o calendário só pode ser devolvido ao campus.',
+  );
+  await expect(giveBack).toHaveClass(/ui-button--primary/);
+  await expect(conclude).toHaveClass(/ui-button--secondary/);
+  expect(
+    await actions.evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute('data-lifecycle-action')),
+    ),
+  ).toEqual(order);
 });
 
 test('a parecer that can no longer change is still exported, with its text closed', async ({

@@ -223,7 +223,7 @@ test('the arrows move through the review tabs even when pressed quickly', async 
   await page.getByRole('tab', { name: 'Aguardando análise' }).focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Concluídos' })).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Aguardando publicação' })).toBeFocused();
   await expect(page).toHaveURL(origin + '/revisoes?situacao=revisado');
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('tab', { name: 'Em análise' })).toBeFocused();

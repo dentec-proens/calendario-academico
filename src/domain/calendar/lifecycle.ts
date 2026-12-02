@@ -64,7 +64,7 @@ export const actionLabels: Record<LifecycleAction, string> = {
   withdraw: 'Recolher envio',
   startReview: 'Iniciar revisão',
   return: 'Devolver ao campus',
-  conclude: 'Concluir revisão',
+  conclude: 'Encaminhar para publicação',
   reopen: 'Reabrir revisão',
   publish: 'Publicar',
   archive: 'Arquivar',

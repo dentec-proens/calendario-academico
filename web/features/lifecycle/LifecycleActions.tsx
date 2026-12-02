@@ -62,7 +62,8 @@ const confirmations: Partial<
     intent: 'warning',
   },
   conclude: {
-    description: 'A revisão será registrada como concluída e o calendário aguardará publicação.',
+    description:
+      'O parecer favorável fica registrado e o calendário aguarda a publicação pela administração.',
   },
   reopen: { description: 'A revisão volta a ficar em análise.', intent: 'warning' },
   archive: {

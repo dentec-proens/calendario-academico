@@ -41,7 +41,7 @@ A qualquer momento é possível visualizar o calendário formatado no padrão in
 
 ### Revisão técnico-pedagógica e parecer
 
-Quando o campus conclui o preenchimento e envia o calendário, ele entra na fila de **Revisões e pareceres** da PROENS. O parecerista avalia cada critério da norma vigente com o apoio dos dados já levantados pelo sistema, pode devolver o calendário com apontamentos objetivos para ajuste ou concluir a revisão e copiar o parecer formatado para o SEI.
+Quando o campus conclui o preenchimento e envia o calendário, ele entra na fila de **Revisões e pareceres** da PROENS. O parecerista avalia cada critério da norma vigente com o apoio dos dados já levantados pelo sistema, conclui a revisão devolvendo o calendário com apontamentos objetivos para ajuste ou encaminhando-o para publicação, e copia o parecer formatado para o SEI.
 
 ![Tela de parecer do calendário com resumo da análise, processo SEI e critérios da norma vigente](docs/imagens/revisao-parecer.png)
 

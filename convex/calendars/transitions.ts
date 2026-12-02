@@ -243,7 +243,7 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
           criteria: reviewCriteriaFor(row.year),
           entries: review?.entries ?? [],
         });
-        if (block) fail(block, 409);
+        if (block) fail(block.message, 409);
       }
       await appendDecision(ctx, submission, {
         action: request.action === 'conclude' ? 'concluded' : 'reopened',

@@ -1,6 +1,17 @@
 /**
- * Why a review cannot be concluded yet, or null when it can. The mutation enforces this rule and
- * the review page uses it to state the reason before the click, so both read the same answer.
+ * What keeps a review from being forwarded for publication. `content` and `unmet` leave returning
+ * as the only way out; the others wait for the reviewer to finish the parecer.
+ */
+export type ConclusionBlockKind = 'content' | 'reassessment' | 'unsaved' | 'missing' | 'unmet';
+
+/** Whether the block leaves returning to the campus as the only decision. */
+export const onlyReturnRemains = (kind: ConclusionBlockKind) =>
+  kind === 'content' || kind === 'unmet';
+
+/**
+ * Why a review cannot be forwarded for publication yet, or null when it can. The mutation enforces
+ * this rule and the review page uses it to state the reason before the click, so both read the
+ * same answer.
  */
 export function conclusionBlock({
   contentIssues = [],
@@ -26,26 +37,37 @@ export function conclusionBlock({
   holder?: boolean;
   criteria: readonly { id: string }[];
   entries: readonly { id: string; reviewed?: boolean; status: string }[];
-}) {
+}): { kind: ConclusionBlockKind; message: string } | null {
   if (contentIssues.length)
-    return `${
+    return block(
+      'content',
+      `${
       contentIssues.length === 1
         ? 'O calendário tem uma pendência que só o campus corrige:'
         : `O calendário tem ${contentIssues.length} pendências que só o campus corrige. A primeira:`
-    } “${contentIssues[0]}” Devolva o calendário ao campus.`;
+      } “${contentIssues[0]}” Devolva o calendário ao campus.`,
+    );
   if (!reviewCurrent)
     return reassessmentToConfirm
-      ? `O parecer salvo é de uma situação anterior do calendário: ${
-          holder ? 'confirme a reavaliação' : 'assuma o parecer e confirme a reavaliação'
-        } antes de concluir a revisão.`
-      : 'Salve o parecer deste envio antes de concluir a revisão.';
+      ? block(
+          'reassessment',
+          `O parecer salvo é de uma situação anterior do calendário: ${
+            holder ? 'confirme a reavaliação' : 'assuma o parecer e confirme a reavaliação'
+          } antes de encaminhar para publicação.`,
+        )
+      : block('unsaved', 'Salve o parecer deste envio antes de encaminhar para publicação.');
   const missing = criteria.filter((criterion) => {
     const entry = entries.find((item) => item.id === criterion.id);
     return !entry?.reviewed || entry.status === 'PENDENTE';
   }).length;
   if (missing)
-    return `${missing === 1 ? 'Falta 1 critério' : `Faltam ${missing} critérios`}: avalie todos antes de concluir.`;
+    return block(
+      'missing',
+      `${missing === 1 ? 'Falta 1 critério' : `Faltam ${missing} critérios`}: avalie todos antes de encaminhar para publicação.`,
+    );
   if (entries.some((entry) => entry.status === 'NAO_ATENDIDO'))
-    return 'Há critério não atendido. Devolva o calendário ao campus para ajuste.';
+    return block('unmet', 'Há critério não atendido: o calendário só pode ser devolvido ao campus.');
   return null;
 }
+
+const block = (kind: ConclusionBlockKind, message: string) => ({ kind, message });

@@ -23,7 +23,7 @@ type QueueStatus = Exclude<CalendarStatus, 'rascunho'>;
 const statusTabs = [
   ['enviado', 'Aguardando análise'],
   ['em_revisao', 'Em análise'],
-  ['revisado', 'Concluídos'],
+  ['revisado', 'Aguardando publicação'],
   ['devolvido', 'Devolvidos'],
   ['vigente', 'Vigentes'],
   ['arquivado', 'Arquivados'],

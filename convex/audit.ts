@@ -28,7 +28,7 @@ const labels: Record<string, string> = {
   WITHDRAW_CALENDAR: 'Envio recolhido',
   START_REVIEW: 'Revisão iniciada',
   RETURN_CALENDAR: 'Calendário devolvido ao campus',
-  CONCLUDE_REVIEW: 'Revisão concluída',
+  CONCLUDE_REVIEW: 'Encaminhado para publicação',
   REOPEN_REVIEW: 'Revisão reaberta',
   PUBLISH_CALENDAR: 'Calendário publicado',
   ARCHIVE_CALENDAR: 'Calendário arquivado',

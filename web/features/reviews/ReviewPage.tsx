@@ -28,7 +28,7 @@ import SubmissionComparison, {
   useSubmissionComparison,
 } from '../lifecycle/SubmissionComparison.tsx';
 import { statusLabels } from '#src/domain/calendar/lifecycle.ts';
-import { conclusionBlock } from '#src/domain/reviews/conclusion-block.ts';
+import { conclusionBlock, onlyReturnRemains } from '#src/domain/reviews/conclusion-block.ts';
 import { pendencyNote } from '#src/domain/reviews/pendency-note.ts';
 import { criteriaToReturn } from '#src/domain/reviews/returned-criteria.ts';
 import { editorUrl } from '#src/app/routes.ts';
@@ -154,6 +154,18 @@ function OpenedReview({
         }
       : undefined;
   }, [answered, opened.criteria]);
+  const workReason = reviewWorkReason(reviewWork, 'encaminhar para publicação');
+  const block = conclusionBlock({
+    contentIssues: opened.contentIssues,
+    reviewCurrent: !!opened.review && (!opened.stale || toConfirm),
+    reassessmentToConfirm: reassessmentToConfirm(opened),
+    holder: mine,
+    criteria: opened.criteria,
+    entries: opened.review?.entries ?? [],
+  });
+  // Both buttons stay where they are; only the emphasis moves to returning, and only once the
+  // saved parecer leaves it as the one decision, never while it is still being filled in.
+  const returnOnly = !workReason && !!block && onlyReturnRemains(block.kind);
   // Which calendar and which submission, and what its situation allows: the top of the context.
   const header = (
     <>
@@ -241,19 +253,7 @@ function OpenedReview({
           notify={(text, error) => onMessage(text, error ? 'danger' : 'success')}
           // Concluding or returning always acts on the saved review, never on unsaved edits.
           guard={() => reviewWorkReason(reviewWork, 'mudar a situação do calendário') || undefined}
-          unavailable={{
-            conclude:
-              (reviewWorkReason(reviewWork, 'concluir a revisão') ||
-                conclusionBlock({
-                  contentIssues: opened.contentIssues,
-                  reviewCurrent: !!opened.review && (!opened.stale || toConfirm),
-                  reassessmentToConfirm: reassessmentToConfirm(opened),
-                  holder: mine,
-                  criteria: opened.criteria,
-                  entries: opened.review?.entries ?? [],
-                })) ??
-              undefined,
-          }}
+          unavailable={{ conclude: workReason || block?.message || undefined }}
           returnCriteria={criteriaToReturn(opened.criteria, opened.review, {
             submissionId: submission?.id,
             rulesetVersion: opened.rulesetVersion,
@@ -283,7 +283,7 @@ function OpenedReview({
               : undefined
           }
           menuActions={['withdraw']}
-          primaryActions={['submit', 'conclude', 'publish']}
+          primaryActions={['submit', returnOnly ? 'return' : 'conclude', 'publish']}
         />
       }
       renderSummary={(reviewedCount, confirmReassessment, notice) => (
