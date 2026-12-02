@@ -9,7 +9,7 @@ import { getFunctionName, type FunctionReference } from 'convex/server';
 import { teacherDayId } from './observances.ts';
 import { kinds } from '../../src/domain/calendar/offers.ts';
 import { missingLabelIssue } from '../../src/domain/calendar/label.ts';
-import { rulesetVersion } from '../../src/domain/policies/registry.ts';
+import { rulesetChangesBetween, rulesetVersion } from '../../src/domain/policies/registry.ts';
 
 export const record: WireCalendarRecord = {
   id: 'synthetic-calendar' as Id<'calendars'>,
@@ -59,6 +59,8 @@ export const record: WireCalendarRecord = {
 };
 record.state.rulesetVersion = rulesetVersion(record.state);
 record.institutionalSnapshot = structuredClone(record.institutionalEvents);
+// Saved on the day of the latest rules, so no rule change is news when the editor opens.
+record.updatedAt = `${rulesetChangesBetween(undefined, record.state.rulesetVersion).at(-1)!.date}T12:00:00Z`;
 export const calls = {
   saves: 0,
   transitions: 0,
@@ -177,13 +179,11 @@ export const convex = {
         record.state = structuredClone(body.state);
         record.offerKinds = kinds(body.state);
         record.version++;
-        record.catalogueRevision = record.currentCatalogueRevision;
-        record.institutionalSnapshot = structuredClone(record.institutionalEvents);
         publish();
         return Promise.resolve({
           base: {
-            revision: record.catalogueRevision,
-            events: record.institutionalSnapshot,
+            revision: record.currentCatalogueRevision,
+            events: record.institutionalEvents,
           },
           state: structuredClone(record.state),
           version: record.version,

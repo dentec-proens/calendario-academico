@@ -97,7 +97,7 @@ test('an equivalent base writes nothing and keeps the review evidence', async ()
   });
 });
 
-test('real changes require the displayed content acceptance and events recalculate teaching-day targets atomically', async () => {
+test('a new catalogue is read live and never moves an end the campus chose', async () => {
   const { account, record } = await opened();
   const initial = await account
     .mutation(api.calendars.saveCalendar, {
@@ -149,10 +149,11 @@ test('real changes require the displayed content acceptance and events recalcula
       },
     })
     .then(calendarSaveDates);
-  expect(saved.version).toBe(initial.version + 1);
+  // The new holiday is counted where the calendar is read; a base alone makes no version.
+  expect(fresh.currentCatalogueRevision).toBe(2);
+  expect(fresh.institutionalEvents[0]!.start).toBe('2027-03-04');
+  expect(saved.version).toBe(initial.version);
   expect(saved.state.periods[0]!.end).toBe('2027-03-03');
-  expect(saved.base.revision).toBe(2);
-  expect(saved.base.events[0]!.start).toBe('2027-03-04');
 });
 
 test('a change in the documents table leaves a calendar under review and its parecer as they were', async () => {

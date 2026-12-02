@@ -2,11 +2,9 @@ import { calendarRecordDates, calendarSaveDates } from '../../web/shared/convex/
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { expect, test } from 'vitest';
 import { api } from '../../convex/_generated/api.js';
-import { inspectCalendar } from '../../src/domain/calendar/base.ts';
 import { rulesetVersion } from '../../src/domain/policies/registry.ts';
 import { createNativeFixture } from '../helpers/native-database.ts';
 import { act, saveReview, seedCourses } from '../helpers/lifecycle.ts';
-import { contentHash } from '../../convex/calendars/lifecycle.ts';
 import { seedSubmittable } from '../helpers/required-vacations.ts';
 import type { Id } from '../../convex/_generated/dataModel';
 
@@ -48,6 +46,18 @@ async function draftUnderOldRules() {
   return { ...fixture, account, record, current };
 }
 
+async function storedContent(
+  { client }: Awaited<ReturnType<typeof createNativeFixture>>,
+  id: Id<'calendars'>,
+) {
+  return client.run(async (ctx) =>
+    ctx.db
+      .query('calendarContents')
+      .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
+      .unique(),
+  );
+}
+
 async function stampRules(
   { client }: Awaited<ReturnType<typeof createNativeFixture>>,
   id: Id<'calendars'>,
@@ -64,53 +74,52 @@ async function stampRules(
   });
 }
 
-test('a draft under older rules saves without any acceptance', async () => {
+test('a draft under older rules follows the rules in force and saves without any acceptance', async () => {
   const fixture = await draftUnderOldRules();
   const { account, record, current } = fixture;
-  const fresh = await account
-    .query(api.calendars.calendar, { id: record.id })
-    .then(calendarRecordDates);
-  const assessment = inspectCalendar(fresh, fresh);
-  expect(assessment.kind).toBe('rules');
-  expect(assessment.rules.after).toBe(current);
-  expect(assessment.rules.changes.map((change) => change.version)).toContain(current);
+  const id = record.id as Id<'calendars'>;
+  const fresh = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
+  expect(fresh.state.rulesetVersion, 'assessed under the rules in force').toBe(current);
+  // Only what the campus writes makes a version; the rules in force are never stored before publication.
+  const same = await account.mutation(api.calendars.saveCalendar, {
+    id,
+    body: { version: fresh.version, state: fresh.state },
+  });
+  expect(same.version).toBe(fresh.version);
   const saved = await account
     .mutation(api.calendars.saveCalendar, {
-      id: record.id,
+      id,
       body: {
         version: fresh.version,
-        catalogueRevision: fresh.currentCatalogueRevision,
-        state: { ...fresh.state, rulesetVersion: current },
+        state: { ...fresh.state, weekdays: [1, 2, 3] },
       },
     })
     .then(calendarSaveDates);
   expect(saved.version).toBe(fresh.version + 1);
   expect(saved.state.rulesetVersion).toBe(current);
-  const after = await account
-    .query(api.calendars.calendar, { id: record.id })
-    .then(calendarRecordDates);
-  expect(inspectCalendar(after, after).kind).toBe('current');
+  expect((await storedContent(fixture, id))!.state.rulesetVersion).toBe(previousRules);
 });
 
-test('submitting records the current rules, and the review can go on', async () => {
+test('submitting records the rules in force in the submission, and the review can go on', async () => {
   const fixture = await draftUnderOldRules();
-  const { account, record, current, client, inspect } = fixture;
-  await act(account, record.id, 'submit');
-  const after = await account
-    .query(api.calendars.calendar, { id: record.id })
-    .then(calendarRecordDates);
+  const { account, record, current, client } = fixture;
+  const id = record.id as Id<'calendars'>;
+  await act(account, id, 'submit');
+  const after = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
   expect(after.status).toBe('enviado');
-  expect(after.version).toBe(record.version + 1);
+  expect(after.version, 'the content stays as the campus wrote it').toBe(record.version);
   expect(after.state.rulesetVersion).toBe(current);
-  expect(inspectCalendar(after, after).kind, 'not born outdated').toBe('current');
   const [submission] = await client.run((ctx) => ctx.db.query('calendarSubmissions').collect());
   expect(submission!.contentVersion).toBe(after.version);
   expect(submission!.state.rulesetVersion).toBe(current);
-  const audit = (await inspect()).audit.filter((row) => row.calendarId === record.id);
-  expect(
-    audit.find((row) => row.action === 'SAVE_CALENDAR' && row.version === after.version),
-    'the stamp keeps its authorship',
-  ).toBeTruthy();
+  await saveReview(account, id);
+  expect((await account.query(api.reviews.review, { id })).stale).toBe(false);
+  // The content still stores the older stamp: the publication compares what the campus wrote.
+  await act(account, id, 'conclude');
+  await act(account, id, 'publish', { sei: '23411.000001/2027-11' });
+  const published = await account.query(api.calendars.calendar, { id });
+  expect(published.status).toBe('vigente');
+  expect((await storedContent(fixture, id))!.state.rulesetVersion).toBe(current);
 });
 
 test('rules changed during the review are reassessed in the parecer, without a return', async () => {
@@ -131,14 +140,10 @@ test('rules changed during the review are reassessed in the parecer, without a r
       .unique();
     const state = { ...content!.state, rulesetVersion: previousRules };
     await ctx.db.patch(content!._id, { state });
-    await ctx.db.patch(submission!._id, {
-      state,
-      contentHash: contentHash({ ...content!, state }),
-    });
+    await ctx.db.patch(submission!._id, { state });
   });
   const locked = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
-  const assessment = inspectCalendar(locked, locked);
-  expect(assessment.kind).toBe('rules');
+  expect(locked.state.rulesetVersion, 'assessed under the rules in force').toBe(current);
   expect((await account.query(api.reviews.review, { id })).contentIssues).toEqual([]);
 
   await saveReview(account, id);
@@ -202,47 +207,68 @@ async function withNewEvent() {
   return context;
 }
 
-test('a catalogue change writes nothing until a person saves', async () => {
-  const { account, record } = await withNewEvent();
-  const fresh = await account.query(api.calendars.calendar, { id: record.id });
+test('a catalogue change makes no version and no copy, even when a person saves', async () => {
+  const fixture = await withNewEvent();
+  const { account, record } = fixture;
+  const id = record.id as Id<'calendars'>;
+  const fresh = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
   expect(fresh.version).toBe(record.version);
-  expect(fresh.institutionalSnapshot.map(({ name }) => name)).not.toContain('Feriado novo');
   expect(fresh.institutionalEvents.map(({ name }) => name)).toContain('Feriado novo');
+  const saved = await account.mutation(api.calendars.saveCalendar, {
+    id,
+    body: { version: fresh.version, state: fresh.state },
+  });
+  expect(saved.version).toBe(fresh.version);
+  const stored = (await storedContent(fixture, id))!;
+  expect(stored.catalogueRevision).toBe(1);
+  expect(stored.institutionalSnapshot.map(({ name }) => name)).not.toContain('Feriado novo');
 });
 
-test('a submission of a base the person did not see is refused without writing', async () => {
-  const { account, record } = await withNewEvent();
-  const seen = inspectCalendar(record, record).identity;
-  await expect(act(account, record.id, 'submit', { baseIdentity: seen })).rejects.toThrow(
-    'Confira o calendário e envie novamente',
-  );
-  const fresh = await account.query(api.calendars.calendar, { id: record.id });
-  expect(fresh).toMatchObject({ status: 'rascunho', version: record.version });
+test('a changed base that leaves no pendency is submitted, and only the submission keeps it', async () => {
+  const fixture = await withNewEvent();
+  const { account, record, client } = fixture;
+  const id = record.id as Id<'calendars'>;
+  // A tab opened before still states the base it saw; nothing compares it anymore.
+  await act(account, id, 'submit', { baseIdentity: 'base-v2:visto:antes' });
+  const fresh = await account.query(api.calendars.calendar, { id });
+  expect(fresh).toMatchObject({ status: 'enviado', version: record.version });
+  const [submission] = await client.run((ctx) => ctx.db.query('calendarSubmissions').collect());
+  expect(submission!.catalogueRevision).toBe(2);
+  expect(submission!.institutionalSnapshot.map(({ name }) => name)).toContain('Feriado novo');
+  // The parecer compares the base in force with the submission's copy, not with the content's.
+  expect((await account.query(api.reviews.review, { id })).baseChanges).toEqual([]);
 });
 
-test('a tab from before this check is asked to update', async () => {
-  const { account, record } = await draftUnderOldRules();
-  await account.run((ctx) => seedSubmittable(ctx, record.id));
+test('a submission with a pendency under the base in force is refused without writing', async () => {
+  const fixture = await draftUnderOldRules();
+  const { account, record, client } = fixture;
+  const id = record.id as Id<'calendars'>;
+  await account.run((ctx) => seedSubmittable(ctx, id));
+  // A recess over the whole school year leaves no teaching day.
+  await account.mutation(api.catalogue.saveCatalogue, {
+    body: {
+      revision: 1,
+      name: 'Recesso',
+      start: civilDate('2027-01-01'),
+      end: civilDate('2027-12-31'),
+      effect: 'exclude',
+      category: 'recesso',
+      evidence: 'Portaria',
+      modalities: ['integrado'],
+      active: true,
+    },
+  });
   await expect(
     account.mutation(api.calendars.transitionCalendar, {
-      id: record.id,
+      id,
       from: record.status,
       statusRevision: record.statusRevision,
       action: 'submit',
     }),
-  ).rejects.toThrow('Atualize a aplicação');
-});
-
-test('submitting what was seen records the current base first, so publication can compare it', async () => {
-  const { account, record } = await withNewEvent();
-  await act(account, record.id, 'submit');
-  const fresh = await account.query(api.calendars.calendar, { id: record.id });
-  expect(fresh.version).toBe(record.version + 1);
-  expect(fresh.status).toBe('enviado');
-  expect(fresh.institutionalSnapshot.map(({ name }) => name)).toContain('Feriado novo');
-  expect(inspectCalendar(calendarRecordDates(fresh), calendarRecordDates(fresh)).kind).toBe(
-    'current',
-  );
+  ).rejects.toThrow('mínimo de dias não atendido');
+  const fresh = await account.query(api.calendars.calendar, { id });
+  expect(fresh).toMatchObject({ status: 'rascunho', version: record.version });
+  expect(await client.run((ctx) => ctx.db.query('calendarSubmissions').collect())).toEqual([]);
 });
 
 test('the administration sees the reach of a catalogue change, in editing and under review, before saving', async () => {
@@ -313,8 +339,7 @@ test('a returned calendar can be submitted again from the review page', async ()
   const { account, record } = await draftUnderOldRules();
   await act(account, record.id, 'submit');
   await act(account, record.id, 'return', { note: 'Ajustar.' });
-  const page = await account.query(api.reviews.review, { id: record.id });
-  await act(account, record.id, 'submit', { baseIdentity: page.baseIdentity });
+  await act(account, record.id, 'submit');
   const fresh = await account.query(api.calendars.calendar, { id: record.id });
   expect(fresh.status).toBe('enviado');
 });

@@ -12,6 +12,16 @@ import { withRetiredActivitiesDropped } from './normalization/retired-activities
 
 type OfferState = CalendarContent & { year: number; campus?: string };
 
+/**
+ * The rules stamp a stored content already has. Until publication a calendar follows the rules in
+ * force, so a save never writes one: it keeps whatever was stored, and nothing reads it before the
+ * publication freezes the rules.
+ */
+function storedStamp(stored: unknown): Pick<CalendarContent, 'rulesetVersion'> {
+  const stamp = (stored as { rulesetVersion?: unknown } | null)?.rulesetVersion;
+  return typeof stamp === 'string' ? { rulesetVersion: stamp } : {};
+}
+
 /** Save boundary of the editor; the backend retains concurrency, authorization and final confirmation. */
 export function prepareOfferCalendarSave<E extends DateFields & { active: boolean }>(
   stored: OfferState,
@@ -53,7 +63,9 @@ export function prepareOfferCalendarSave<E extends DateFields & { active: boolea
   validateAddedOffers(previousIds, state);
   const inherited = inheritedEvents(context.catalogue, previous.year, state.offers);
   validateObservances(inherited, state, previous);
-  const content = offerCalendarContent(state);
+  // What the campus wrote, and only that: the version moves only when it changes.
+  const { rulesetVersion: _inForce, ...written } = offerCalendarContent(state);
+  const content: CalendarContent = { ...written, ...storedStamp(context.storedContent) };
   return {
     state,
     content,

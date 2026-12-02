@@ -16,10 +16,11 @@ const calendar = (status: 'rascunho' | 'enviado', rulesetVersion?: string) => {
   };
 };
 
-test('a calendar under older rules saves, and only its stamp changes', () => {
+test('a calendar under older rules saves, keeping its stored stamp and its dates', () => {
   const result = rehearseCalendar(calendar('rascunho', 'consup-292-2027-v6'), base);
   if (result.outcome !== 'saves') throw new Error(result.outcome);
-  expect(result.changed.map(({ path }) => path)).toContain('rulesetVersion');
+  // Until publication the rules in force apply without being stored.
+  expect(result.changed.filter(({ path }) => path === 'rulesetVersion')).toEqual([]);
   expect(result.changed.filter(({ path }) => /start|end/i.test(path))).toEqual([]);
 });
 

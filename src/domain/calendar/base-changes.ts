@@ -1,4 +1,5 @@
 import { compactRange } from '../date-labels.ts';
+import { inspect, type BaseScope } from './base.ts';
 import { evaluateCalendar } from './counting/evaluation.ts';
 import { projectDates, type InstitutionalEventSnapshot } from './model.ts';
 import { applyObservances } from './observances.ts';
@@ -18,7 +19,7 @@ interface EventChanges {
 }
 
 /** Each institutional event that differs from a stored copy, in one line. */
-export function eventChangeItems({ added, removed, changed }: EventChanges, year: number) {
+function eventChangeItems({ added, removed, changed }: EventChanges, year: number) {
   const dateRange = (dates: { start: string; end: string }) => compactRange(dates, year);
   return [
     ...added.map((event) => `Incluído: ${event.name}, ${dateRange(event)}.`),
@@ -52,4 +53,25 @@ export function teachingDayEffects(
   } catch {
     return [];
   }
+}
+
+/**
+ * What the base in force changed since a submission was made, which is the reference while it is
+ * reviewed: each event, then the effect on the teaching days of each offer. The calendar's own
+ * content keeps no copy of the base until its publication.
+ */
+export function changesSinceSubmission(
+  state: CountedState & BaseScope,
+  submitted: InstitutionalEventSnapshot[],
+  current: InstitutionalEventSnapshot[],
+) {
+  const { events } = inspect(
+    { revision: 0, events: submitted },
+    { revision: 0, events: current },
+    state,
+  );
+  return [
+    ...eventChangeItems(events, state.year),
+    ...teachingDayEffects(state, submitted, current),
+  ];
 }

@@ -35,7 +35,7 @@ async function loadRecord(ctx: Context, row: Doc<'calendars'>, own: boolean) {
       own ? reviewRow(ctx, id) : null,
     ]);
   if (!campus) fail('Campus não encontrado.', 404);
-  const record = {
+  const stored = {
     ...(await summary(ctx, row, campus, own)),
     state: domainState(row, campus, content.state),
     catalogueRevision: content.catalogueRevision,
@@ -45,8 +45,14 @@ async function loadRecord(ctx: Context, row: Doc<'calendars'>, own: boolean) {
   // Until publication the calendar follows the base in force; a later change never alters one
   // published, which reads the copy frozen then.
   const compatibility = isPublished(status)
-    ? frozenBase(record.state, content)
-    : inspectBase(record.state, content, base);
+    ? frozenBase(stored.state, content)
+    : inspectBase(stored.state, content, base);
+  // The rules stamp a calendar shows is the one it is assessed under. Before publication the stored
+  // one is whatever an earlier save left, and nothing reads it.
+  const record = {
+    ...stored,
+    state: { ...stored.state, rulesetVersion: compatibility.snapshot.rulesetVersion },
+  };
   const assessed = { ...record, institutionalSnapshot: compatibility.snapshot.events };
   const readiness = {
     ...(own

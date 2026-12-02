@@ -97,10 +97,11 @@ function identity(events: InstitutionalEventSnapshot[], scope: BaseScope) {
 /**
  * The only policy for institutional-base equivalence. Revision is a concurrency marker, not content.
  * Until it is published, a calendar always follows the base and the rules in force, whatever its
- * status: this tells what differs from the copy it stored, and nothing here asks for anything. A
- * calendar being edited records the difference on its next save. Under review, a change of events
- * outdates the parecer, whose identity is this one, and the reviewer reassesses it; new rules reopen
- * the criteria they reach. Only a pendency they leave, which the campus corrects, asks for a return.
+ * status: this tells what differs from an earlier copy, and nothing here asks for anything. Saving
+ * records no copy; a submission keeps one as history and the publication freezes one. Under review,
+ * a change of events outdates the parecer, whose identity is this one, and the reviewer reassesses
+ * it; new rules reopen the criteria they reach. Only a pendency they leave, which the campus
+ * corrects, asks for a return.
  *
  * Documents are reference material and never make a calendar differ.
  */

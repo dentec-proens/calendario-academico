@@ -2,7 +2,6 @@ import type { CalendarRecord, CalendarState, CalendarSave } from '../types.ts';
 import { equalValues } from '#src/shared/equal.ts';
 import { createAutosaver } from '../../../autosave.ts';
 import type { AutosaveStatus } from '../../../autosave.ts';
-import { inspectCalendar } from '#src/domain/calendar/base.ts';
 import { kinds } from '#src/domain/calendar/offers.ts';
 import { rulesetVersion } from '#src/domain/policies/registry.ts';
 
@@ -19,7 +18,6 @@ export interface EditorSnapshot {
   formEpoch: number;
   /** Counts the changes to the state, not its confirmation, which an offer to undo depends on. */
   edits: number;
-  baseUpdate: ReturnType<typeof inspectCalendar<CalendarRecord['institutionalEvents'][number]>>;
 }
 
 /** An expired session is the one refusal that clears by itself, so it says what to do instead. */
@@ -30,8 +28,6 @@ function failureMessage(detail: unknown) {
     : detail.message;
 }
 
-const baseMark = (record: CalendarRecord) => record.currentCatalogueRevision;
-
 function withoutStamp(state: CalendarState) {
   const { rulesetVersion: _stamp, ...content } = state;
   return content;
@@ -39,11 +35,7 @@ function withoutStamp(state: CalendarState) {
 
 export function createEditorSession(
   record: CalendarRecord,
-  write: (body: {
-    state: CalendarState;
-    version: number;
-    catalogueRevision: number;
-  }) => Promise<CalendarSave>,
+  write: (body: { state: CalendarState; version: number }) => Promise<CalendarSave>,
   readOnly = false,
   canEdit = () => true,
   onSaveFailure: (error: unknown) => void = () => undefined,
@@ -59,7 +51,6 @@ export function createEditorSession(
     remote: null,
     formEpoch: 0,
     edits: 0,
-    baseUpdate: inspectCalendar(record, record),
   };
   let active = true;
   let abandoned = false;
@@ -70,16 +61,11 @@ export function createEditorSession(
   function publish(update: Partial<EditorSnapshot>) {
     if (!active) return;
     current = { ...current, ...update };
-    current.baseUpdate = inspectCalendar(current.record, current.remote ?? current.record);
     for (const listener of listeners) listener();
   }
   const saver = createAutosaver({
     isDirty: () => current.dirty,
-    snapshot: () => ({
-      state: current.state,
-      version: current.record.version,
-      catalogueRevision: current.record.catalogueRevision,
-    }),
+    snapshot: () => ({ state: current.state, version: current.record.version }),
     write: async (sent) => {
       try {
         return await write(sent);
@@ -90,8 +76,11 @@ export function createEditorSession(
     },
     onSaved: (saved, sent) => {
       const unchanged = equalValues(current.state, sent.state);
-      const { base, unchanged: _unchanged, ...value } = saved;
-      // The save result has no identity; a snapshot received meanwhile carries the latest one.
+      // Tabs opened before a save stopped recording the base read it here; this one reads the base
+      // from the calendar, which the subscription keeps current.
+      const { base: _base, unchanged: _unchanged, ...value } = saved;
+      // The save result has no identity; a snapshot received meanwhile carries the latest one, and
+      // the latest base with it.
       const described =
         current.remote && current.remote.version <= saved.version ? current.remote : current.record;
       const confirmed = {
@@ -101,32 +90,16 @@ export function createEditorSession(
         shifts: described.shifts,
         label: described.label,
         name: described.name,
+        currentCatalogueRevision: described.currentCatalogueRevision,
+        institutionalEvents: described.institutionalEvents,
         ...value,
         offerKinds: kinds(saved.state),
-        // A save with nothing to record leaves the stored copy where it was.
-        ...(saved.unchanged
-          ? {}
-          : {
-              catalogueRevision: base.revision,
-              institutionalSnapshot: base.events,
-            }),
-        ...(base.revision >= current.record.currentCatalogueRevision
-          ? {
-              currentCatalogueRevision: base.revision,
-              institutionalEvents: base.events,
-            }
-          : {}),
       };
       publish({
         record: confirmed,
         ...(unchanged ? { state: structuredClone(saved.state) } : {}),
         dirty: !unchanged,
-        remote:
-          current.remote &&
-          current.remote.version <= saved.version &&
-          current.remote.currentCatalogueRevision === confirmed.currentCatalogueRevision
-            ? null
-            : current.remote,
+        remote: current.remote && current.remote.version <= saved.version ? null : current.remote,
       });
     },
     onStatus: (status, detail) => {
@@ -215,19 +188,10 @@ export function createEditorSession(
       if (!readOnly) await saver.flush();
       return current.record;
     },
-    /**
-     * What a submission states: the base the person was seeing. A flush may bring a newer base that
-     * the subscription had not delivered yet, and that one has not been seen. The identity is read
-     * only afterwards because a just-added offer legitimately changes what applies to the calendar.
-     */
+    /** What a submission sends: the version just saved, after flushing what is pending. */
     async prepareSubmission() {
-      const seen = baseMark(current.record);
-      const saved = await saver.flush().then(() => current.record);
-      if (baseMark(saved) !== seen)
-        throw new Error(
-          'A base institucional mudou enquanto você preenchia. Confira o calendário e envie novamente.',
-        );
-      return { version: saved.version, baseIdentity: current.baseUpdate.identity };
+      await saver.flush();
+      return { version: current.record.version };
     },
     reopenRemote() {
       if (!active || abandoned || !canEdit())

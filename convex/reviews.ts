@@ -1,6 +1,7 @@
 import { reviewIsCurrent, sameBaseEvents } from '../src/domain/calendar/base';
 import { contentIssues } from '../src/domain/calendar/readiness';
-import { eventChangeItems, teachingDayEffects } from '../src/domain/calendar/base-changes';
+import { changesSinceSubmission } from '../src/domain/calendar/base-changes';
+import { readActivityDates } from '../src/domain/calendar/civil-dates.ts';
 import {
   equivalentRulesets,
   reopenedCriteria,
@@ -266,6 +267,7 @@ export const review = query({
       projectDates(compatibility.snapshot.events, record.state.events),
     );
     const currentRules = rulesetVersion(record.state);
+    const submitted = row.currentSubmissionId ? await ctx.db.get(row.currentSubmissionId) : null;
     return clean({
       ...support,
       assignee: reviewAssignee(row),
@@ -276,15 +278,14 @@ export const review = query({
       calendar: { ...support.calendar, id: record.id, campus: record.state.campus },
       initialConclusion: initialConclusion(support),
       catalogueRevision: compatibility.snapshot.revision,
-      // What the base in force changed since the copy the calendar was submitted with.
-      baseChanges: [
-        ...eventChangeItems(compatibility.events, record.state.year),
-        ...teachingDayEffects(
-          record.state,
-          record.institutionalSnapshot,
-          compatibility.snapshot.events,
-        ),
-      ],
+      // What the base in force changed since the copy the current submission keeps.
+      baseChanges: submitted
+        ? changesSinceSubmission(
+            record.state,
+            submitted.institutionalSnapshot.map(readActivityDates),
+            compatibility.snapshot.events,
+          )
+        : [],
       contentIssues: contentIssues(record.state, compatibility.snapshot.events).map(
         (issue) => issue.message,
       ),

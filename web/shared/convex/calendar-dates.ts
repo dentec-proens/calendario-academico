@@ -15,7 +15,6 @@ export function calendarSaveDates(saved: FunctionReturnType<typeof api.calendars
   return {
     ...saved,
     state: readCalendarDates(saved.state),
-    base: { ...saved.base, events: saved.base.events.map(readActivityDates) },
   };
 }
 

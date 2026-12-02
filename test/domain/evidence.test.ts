@@ -5,7 +5,6 @@ import {
   calendarYears,
   equivalentRulesets,
   policyFor,
-  rulesetChangesBetween,
 } from '../../src/domain/policies/registry.ts';
 import { assessmentCounts } from '../../src/domain/reviews/criteria.ts';
 import { measuredCriteria } from '../../src/domain/reviews/evidence.ts';
@@ -166,15 +165,7 @@ test('the export tells a human assessment from a suggestion saved before this in
 
 test('a review of the previous version keeps holding under the wording version', () => {
   expect(equivalentRulesets('consup-292-2027-v8', 'consup-292-2027-v9')).toBe(true);
-  expect(
-    announcedRuleChanges(
-      {
-        before: 'consup-292-2027-v8',
-        changes: rulesetChangesBetween('consup-292-2027-v8', 'consup-292-2027-v9'),
-      },
-      '2026-11-05T00:00:00.000Z',
-    ),
-  ).toEqual([]);
+  expect(announcedRuleChanges('consup-292-2027-v9', '2026-11-05T00:00:00.000Z')).toEqual([]);
 });
 
 test('a name match stays apart from the dates linked to the activity', () => {

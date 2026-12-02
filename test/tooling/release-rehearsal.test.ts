@@ -66,7 +66,7 @@ test('a calendar that would stop saving stops the release, and its reason stays 
   expect(saved.failures).toHaveLength(1);
 });
 
-test('the terminal tells the rules stamp from a stored difference, whose values stay with the backup', () => {
+test('a stored difference is told in the terminal, and its values stay with the backup', () => {
   const directory = backup({
     calendars: [draft],
     campuses: [campus],
@@ -87,16 +87,76 @@ test('the terminal tells the rules stamp from a stored difference, whose values 
   const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   assertRehearsal(directory, false);
   const printed = log.mock.calls.flat().join('\n');
-  expect(printed).toContain('rulesetVersion: atualizado em 1, esperado.');
   expect(printed).toContain('Conteúdo gravado difere');
   expect(printed).toContain('observanceDates: muda em 1.');
   expect(printed).not.toContain('consup-292-2027-v1');
   const saved = JSON.parse(readFileSync(join(directory, 'rehearsal.json'), 'utf8')) as {
+    changes: Record<string, number>;
     examples: Record<string, unknown>;
   };
+  // A save writes what the campus wrote and leaves the stored rules stamp as it was.
+  expect(Object.keys(saved.changes)).not.toContain('rulesetVersion');
   expect(saved.examples.observanceDates).toEqual({
     calendarId: 'c',
     before: '{}',
     after: 'ausente',
   });
+});
+
+test('a calendar under review is reassessed against the base its current submission keeps', () => {
+  const holiday = {
+    id: 'feriado',
+    name: 'Feriado',
+    start: '2027-04-21',
+    end: '2027-04-21',
+    effect: 'exclude',
+    category: 'feriado',
+    evidence: 'Lei',
+    modalities: ['integrado'],
+    active: true,
+  };
+  const sent = row({
+    _id: 'c',
+    status: 'enviado',
+    year: 2027,
+    campusId: 'x',
+    currentSubmissionId: 's',
+  });
+  const tables = (submitted: object[]) => ({
+    calendars: [sent],
+    campuses: [campus],
+    catalogueRevisions: [row({ year: 2027, revision: 2 })],
+    institutionalEvents: [row({ ...holiday, code: holiday.id, year: 2027 })],
+    // The content's own copy predates the holiday; only the submission's copy counts.
+    calendarContents: [
+      row({
+        calendarId: 'c',
+        catalogueRevision: 1,
+        institutionalSnapshot: [],
+        documentSnapshot: [],
+        state: readyContent(),
+      }),
+    ],
+    calendarSubmissions: submitted,
+  });
+  const copied = {
+    id: 'inst:feriado',
+    name: 'Feriado',
+    start: '2027-04-21',
+    end: '2027-04-21',
+    effect: 'exclude',
+    category: 'feriado',
+    evidence: 'Lei',
+    offers: ['integrado'],
+    active: true,
+    institutional: true,
+  };
+  expect(
+    report(tables([row({ _id: 's', catalogueRevision: 2, institutionalSnapshot: [copied] })]))
+      .needReassessment,
+  ).toEqual([]);
+  expect(
+    report(tables([row({ _id: 's', catalogueRevision: 1, institutionalSnapshot: [] })]))
+      .needReassessment,
+  ).toEqual(['c']);
 });

@@ -1,10 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import {
-  expectedRehearsalChanges,
-  rehearseCalendar,
-  type RehearsalCalendar,
-} from '../src/domain/calendar/rehearsal.ts';
+import { rehearseCalendar, type RehearsalCalendar } from '../src/domain/calendar/rehearsal.ts';
 import type { CatalogueEvent } from '../src/domain/institution/catalogue.ts';
 import { readSnapshot, type SnapshotRow } from './administration/snapshot.ts';
 
@@ -41,6 +37,12 @@ export function rehearseBackup(zip: string): RehearsalReport {
       'calendarContents',
     ).map((row) => [row.calendarId, row]),
   );
+  const submissions = new Map(
+    rows<NonNullable<RehearsalCalendar['submitted']>>('calendarSubmissions').map((row) => [
+      row._id,
+      row,
+    ]),
+  );
   const revisions = new Map(
     rows<{ year: number; revision: number }>('catalogueRevisions').map((row) => [
       row.year,
@@ -64,6 +66,7 @@ export function rehearseBackup(zip: string): RehearsalReport {
     status: RehearsalCalendar['status'];
     year: number;
     campusId: string;
+    currentSubmissionId?: string;
     deletedAt?: number;
   }>('calendars')) {
     if (row.deletedAt !== undefined) continue;
@@ -82,8 +85,24 @@ export function rehearseBackup(zip: string): RehearsalReport {
       report.failures.push({ calendarId: row._id, error: broken });
       continue;
     }
+    const submitted = row.currentSubmissionId
+      ? submissions.get(row.currentSubmissionId)
+      : undefined;
     const result = rehearseCalendar(
-      { ...content!, status: row.status, year: row.year, campus: campus! },
+      {
+        ...content!,
+        status: row.status,
+        year: row.year,
+        campus: campus!,
+        ...(submitted
+          ? {
+              submitted: {
+                catalogueRevision: submitted.catalogueRevision,
+                institutionalSnapshot: submitted.institutionalSnapshot,
+              },
+            }
+          : {}),
+      },
       {
         revision: revisions.get(row.year) ?? 1,
         events: events
@@ -142,10 +161,9 @@ export function assertRehearsal(backupDirectory: string, skip: boolean) {
   console.log(
     `Ensaio: ${report.saved} de ${report.editable} calendários em edição salvam com o código desta release.`,
   );
-  const changes = Object.entries(report.changes);
-  const expected = changes.filter(([path]) => expectedRehearsalChanges.has(path));
-  const drift = changes.filter(([path]) => !expectedRehearsalChanges.has(path));
-  for (const [path, count] of expected) console.log(`  ${path}: atualizado em ${count}, esperado.`);
+  // A save writes only what the campus wrote, so any difference is content stored in a form the
+  // current code no longer writes.
+  const drift = Object.entries(report.changes);
   if (drift.length) {
     console.log(
       '  Conteúdo gravado difere do que o salvamento grava hoje; exemplos em rehearsal.json:',

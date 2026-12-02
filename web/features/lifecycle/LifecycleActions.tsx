@@ -122,7 +122,7 @@ export default function LifecycleActions({
   role: LifecycleRole;
   notify: (text: string, error?: boolean) => void;
   /** Runs before submitting, e.g. to flush the editor, and returns what is being submitted. */
-  prepare?: () => Promise<{ version?: number; baseIdentity?: string }>;
+  prepare?: () => Promise<{ version?: number }>;
   /** Shown in the submission dialog, such as what changed since the return. */
   submitSummary?: string;
   /** A reason to refuse every action now, such as unsaved work in the review form. */

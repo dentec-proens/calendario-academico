@@ -2,23 +2,23 @@ import { longDate } from '#src/domain/date-labels.ts';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Notice } from '../../components/ui/Notice.tsx';
-import { eventChangeItems, teachingDayEffects } from '#src/domain/calendar/base-changes.ts';
-import { announcedRuleChanges } from '#src/domain/policies/registry.ts';
+import { announcedRuleChanges, rulesetVersion } from '#src/domain/policies/registry.ts';
 import type { CalendarRecord, CalendarState } from './types.ts';
 import { editorPages } from './editor-steps.ts';
 import { useCalendarEditor } from './session/CalendarEditorProvider.tsx';
 
-type BaseUpdate = ReturnType<typeof useCalendarEditor>['baseUpdate'];
-
 /**
- * Tells what the system already applied: nothing here asks for a decision. Saving records what is
- * in force and ends the difference, so the notice stays for the session it first appeared in.
+ * Tells the rules adopted since the calendar was last saved, which already apply: nothing here asks
+ * for a decision. The next save ends the news, so the notice stays for the session it appeared in.
+ *
+ * Institutional events are not told here: the calendar keeps no copy of the base to compare with
+ * before its publication, and what a changed event leaves inconsistent is an ordinary pendency.
  */
 export default function BaseChangesNotice() {
-  const { record, state, baseUpdate, readOnly } = useCalendarEditor();
+  const { record, state, readOnly } = useCalendarEditor();
   const [dismissed, setDismissed] = useState(false);
   const [shown, setShown] = useState<ReturnType<typeof announcement>>(null);
-  const current = readOnly ? null : announcement(record, state, baseUpdate);
+  const current = readOnly ? null : announcement(record, state);
   if (current && current.key !== shown?.key) setShown(current);
   if (dismissed || !shown) return null;
   return (
@@ -47,23 +47,14 @@ export default function BaseChangesNotice() {
   );
 }
 
-function announcement(record: CalendarRecord, state: CalendarState, update: BaseUpdate) {
-  const { rules, events } = update;
-  const changes = announcedRuleChanges(rules, record.updatedAt);
-  // What the current base changed, compared with the copy stored by the last save.
-  const dates = eventChangeItems(events, state.year);
-  const effects = dates.length
-    ? teachingDayEffects(state, record.institutionalSnapshot, record.institutionalEvents)
-    : [];
-  const items = [...dates, ...effects, ...changes.map((change) => change.summary)];
-  if (!items.length) return null;
+function announcement(record: CalendarRecord, state: CalendarState) {
+  const changes = announcedRuleChanges(rulesetVersion(state), record.updatedAt);
   const latest = changes.at(-1)?.date;
+  if (!latest) return null;
+  const items = changes.map((change) => change.summary);
   return {
     key: items.join('|'),
-    title:
-      latest && !dates.length
-        ? `As regras de ${record.state.year} mudaram em ${longDate(latest)}. As novas regras não alteraram suas datas.`
-        : 'Os eventos institucionais mudaram. Este calendário já segue a base vigente.',
+    title: `As regras de ${record.state.year} mudaram em ${longDate(latest)}. As novas regras não alteraram suas datas.`,
     items,
     review: record.status === 'devolvido' && changes.some((change) => change.effect === 'tightens'),
   };

@@ -18,6 +18,7 @@ import type { MutationCtx } from '../_generated/server';
 import type { Member } from '../access/contracts';
 import { appendAudit } from '../lib/audit';
 import { clean, domainRule, fail } from '../lib/shared';
+import { equalValues } from '../../src/shared/equal';
 import { campusName } from './model';
 import { contentIssues, submitRefusal } from '../../src/domain/calendar/readiness';
 import { baseRecord } from './record';
@@ -56,6 +57,7 @@ export interface TransitionRequest {
   statusRevision: number;
   action: LifecycleAction;
   version?: number;
+  /** Ignored: tabs opened before a changed base stopped refusing a submission still send it. */
   baseIdentity?: string;
   note?: string;
   sei?: string;
@@ -72,6 +74,10 @@ export interface TransitionRequest {
 
 const actor = (user: Member) => ({ id: user.id, name: user.name });
 
+function withoutRules({ rulesetVersion: _rules, ...state }: Doc<'calendarContents'>['state']) {
+  return state;
+}
+
 /** Why a parecer of this submission no longer answers the calendar, said before reopening it. */
 function outdatedParecer(
   review: Doc<'reviews'>,
@@ -83,44 +89,6 @@ function outdatedParecer(
   if (review.calendarVersion !== row.version)
     return 'O calendário mudou depois do parecer. Reabra a revisão.';
   return 'Os eventos da base institucional mudaram depois do parecer. Reabra a revisão, confira o efeito no calendário e confirme a reavaliação.';
-}
-
-/**
- * A submission states what it was made under: the rules and references in force. Without this, the
- * locked calendar would compare itself to rules it never recorded and start out as outdated.
- */
-async function recordCurrentBase(
-  ctx: MutationCtx,
-  user: Member,
-  { row, content, compatibility }: Awaited<ReturnType<typeof baseRecord>>,
-) {
-  const { snapshot, events } = compatibility;
-  if (
-    content.state.rulesetVersion === snapshot.rulesetVersion &&
-    content.catalogueRevision === snapshot.revision &&
-    !events.added.length &&
-    !events.removed.length &&
-    !events.changed.length
-  )
-    return { content, version: row.version };
-  const fields = {
-    state: clean({ ...content.state, rulesetVersion: snapshot.rulesetVersion }),
-    catalogueRevision: snapshot.revision,
-    institutionalSnapshot: clean(
-      snapshot.events,
-    ) as Doc<'calendarContents'>['institutionalSnapshot'],
-  };
-  const version = row.version + 1;
-  await ctx.db.patch(content._id, fields);
-  await ctx.db.patch(row._id, { version, updatedAt: Date.now() });
-  await appendAudit(
-    ctx,
-    user,
-    'SAVE_CALENDAR',
-    { type: 'calendar', id: row._id },
-    { calendarId: row._id, campusId: row.campusId, version },
-  );
-  return { content: { ...content, ...fields }, version };
 }
 
 /**
@@ -153,7 +121,6 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       rulesetVersion: rulesetVersion(record.state),
     });
   const scope = { calendarId: row._id, campusId: row.campusId, version: row.version };
-  let submitted = { content, version: row.version };
   // Confirmed with the decision, in the same transaction: a refused decision confirms nothing.
   if (
     request.reassessed &&
@@ -176,25 +143,25 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       if (request.version !== undefined && request.version !== row.version)
         fail('Há versão mais recente. Reabra o calendário antes de enviar.', 409);
       if (!row.courses.trim()) fail(missingCoursesIssue, 409);
-      // Checked on the base the editor shows and the submission records, not the saved copy.
+      // Checked on the base and the rules in force, which the editor shows: a base that leaves no
+      // pendency never refuses a submission, and the parecer is the one that reassesses it.
       const refusal = submitRefusal(contentIssues(record.state, compatibility.snapshot.events));
       if (refusal) fail(refusal, 409);
-      // A tab opened before the identity left out rules and documents computes another one.
-      if (request.baseIdentity === undefined || !request.baseIdentity.startsWith('base-v3:'))
-        fail('Atualize a aplicação recarregando a página antes de enviar.', 409);
-      // Nobody submits dates they did not see. Nothing is written, and the editor already shows it.
-      if (request.baseIdentity !== compatibility.identity)
-        fail(
-          'A base institucional mudou enquanto você preenchia. Confira o calendário e envie novamente.',
-          409,
-        );
       await assertLabel(ctx, row);
-      submitted = await recordCurrentBase(ctx, user, loaded);
-      scope.version = submitted.version;
       const campus = await campusName(ctx, row);
       // A restored draft still answers its last return, which stays the comparison base.
       const answered =
         status === 'devolvido' ? row.currentSubmissionId : (await lastReturn(ctx, row._id))?._id;
+      // The submission keeps what it was made under, as a record for the comparison between
+      // submissions; it never governs a transition. The calendar's content stays as the campus wrote it.
+      const sent = {
+        state: clean({ ...content.state, rulesetVersion: compatibility.snapshot.rulesetVersion }),
+        catalogueRevision: compatibility.snapshot.revision,
+        institutionalSnapshot: clean(
+          compatibility.snapshot.events,
+        ) as Doc<'calendarSubmissions'>['institutionalSnapshot'],
+        documentSnapshot: content.documentSnapshot,
+      };
       const copy = {
         calendarId: row._id,
         sequence: await nextSequence(ctx, row._id),
@@ -202,12 +169,10 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
         submittedBy: actor(user),
         submittedFrom: status as 'rascunho' | 'devolvido',
         ...(answered ? { previousSubmissionId: answered } : {}),
-        contentVersion: submitted.version,
-        contentHash: contentHash(submitted.content),
-        state: submitted.content.state,
-        catalogueRevision: submitted.content.catalogueRevision,
-        institutionalSnapshot: submitted.content.institutionalSnapshot,
-        documentSnapshot: submitted.content.documentSnapshot,
+        contentVersion: row.version,
+        // Kept because the schema asks for it; the publication compares the content itself.
+        contentHash: contentHash(sent),
+        ...sent,
         offerKinds: row.offerKinds,
         campusName: campus,
         decisions: [],
@@ -294,9 +259,11 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       if (!reviewMatches(submission._id))
         fail('O parecer salvo não é deste envio. Reabra a revisão.', 409);
       if (!reviewCurrent()) fail(outdatedParecer(review!, row, record.state), 409);
+      // The campus's content, apart from the rules stamp: the submission records the rules it was
+      // made under, and the content stores none until now.
       if (
         row.version !== submission.contentVersion ||
-        contentHash(content) !== submission.contentHash
+        !equalValues(withoutRules(content.state), withoutRules(submission.state))
       )
         fail('O conteúdo do calendário difere do envio revisado.', 409);
       if (!readiness.ready) fail('Resolva as pendências da conferência antes de publicar.', 409);

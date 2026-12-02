@@ -146,8 +146,6 @@ Feita com estes desvios do texto abaixo:
   os dois pareceres pedem "Confirmo que reavaliei", como já pediam. Todo parecer tem `baseIdentity`.
 - `documentSnapshot` e `catalogueRevision` continuam gravados por `currentStamps` e no DTO do
   parecer, porque o schema os exige. Saem na fase 4, com o estreitamento do schema.
-- Enquanto o envio comparar identidades (até a fase 2), uma aba aberta antes da fase 3 é recusada com
-  "Atualize a aplicação recarregando a página", em vez de "A base institucional mudou".
 - Os oráculos congelados passam a comparar só o hash da identidade; o de v3, imutável, continua
   igual, e só o caso com documentos do oráculo gravado mudou de hash.
 
@@ -161,7 +159,27 @@ Feita com estes desvios do texto abaixo:
   `baseIdentity`.
 - `documentSnapshot` sai de `currentStamps` e do DTO do parecer.
 
-### Fase 2: salvamento e envio sem cópia governante
+### Fase 2: salvamento e envio sem cópia governante (feita)
+
+Na execução, cinco pontos mudaram em relação ao plano ou o detalharam:
+
+- O salvamento mantém o carimbo de regras que já estava gravado, como mantém as cópias da base, em
+  vez de apagá-lo. Assim o ensaio da release não acusa diferença em calendários sem mudança. Para
+  nenhum leitor depender desse valor velho, o `state` entregue pelo servidor (`record.ts`) traz a versão
+  das regras que avalia o calendário: a vigente até a publicação, a congelada depois. Isso também mantém
+  certa a marca "Conjunto de regras" da comparação com a devolução.
+- `prepared.unchanged` continua no servidor, agora sem o carimbo, porque é ele que decide se a versão
+  sobe. Saem o `unchanged` e o `base` do resultado do salvamento só no cliente. O servidor continua
+  devolvendo os dois e aceitando `catalogueRevision` no corpo, como opcional e ignorado, para as abas
+  abertas antes desta release não falharem.
+- O aviso de regras não compara mais o carimbo gravado: anuncia as versões adotadas depois do último
+  salvamento (`updatedAt`), o mesmo critério que já valia para calendário sem carimbo
+  (`announcedRuleChanges`). Uma versão adotada no mesmo dia do salvamento não é anunciada.
+- `baseChanges` do parecer compara a base vigente com a cópia do envio atual (`changesSinceSubmission`,
+  em `base-changes.ts`). O ensaio da release faz o mesmo para decidir "a reavaliar", lendo
+  `calendarSubmissions`; o conteúdo só serve de reserva, e nos calendários enviados antes desta release
+  ele guarda a mesma cópia.
+- A página do parecer deixa de mandar `baseIdentity` no envio, como o editor.
 
 - O salvamento deixa de gravar `institutionalSnapshot`, `catalogueRevision` e `state.rulesetVersion`
   no conteúdo. A versão sobe só quando o conteúdo do campus muda, e `recordCurrentBase` sai.

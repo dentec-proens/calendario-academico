@@ -122,19 +122,17 @@ export function rulesetChangesBetween(
 }
 
 /**
- * What a campus needs to hear about: wording changes say nothing, and establishing the rules is not
- * news. A calendar with no recorded version only hears of changes after its last save, since the
- * rest already held when it was edited.
+ * What a campus needs to hear about: the versions adopted up to `current` after the calendar's last
+ * save, since the rest already held when it was edited. Wording changes say nothing, and establishing
+ * the rules is not news. No calendar stores the rules it follows before its publication, so the date
+ * of the last save is the reference.
  */
-export function announcedRuleChanges(
-  rules: { before: string | undefined; changes: readonly RulesetChange[] },
-  updatedAt: string,
-) {
-  return rules.changes.filter(
+export function announcedRuleChanges(current: string | undefined, updatedAt: string) {
+  return rulesetChangesBetween(undefined, current).filter(
     (change) =>
       change.effect !== 'editorial' &&
       change.effect !== 'establishes' &&
-      (rules.before !== undefined || change.date > updatedAt.slice(0, 10)),
+      change.date > updatedAt.slice(0, 10),
   );
 }
 

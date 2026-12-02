@@ -239,8 +239,6 @@ function OpenedReview({
           }}
           role={info.user.role}
           notify={(text, error) => onMessage(text, error ? 'danger' : 'success')}
-          // Submitting from here states the base this page shows.
-          prepare={() => Promise.resolve({ baseIdentity: opened.baseIdentity })}
           // Concluding or returning always acts on the saved review, never on unsaved edits.
           guard={() => reviewWorkReason(reviewWork, 'mudar a situação do calendário') || undefined}
           unavailable={{

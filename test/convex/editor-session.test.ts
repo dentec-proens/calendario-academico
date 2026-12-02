@@ -474,28 +474,47 @@ test('a new catalogue reaches an editor with local edits without becoming a conf
     state: { periods: [{ name: 'Decisão local preservada' }] },
     record: { currentCatalogueRevision: record.currentCatalogueRevision + 1 },
   });
-  expect(session.getSnapshot().baseUpdate.events.added.map(({ id }) => id)).toEqual(['inst:new']);
+  expect(session.getSnapshot().record.institutionalEvents.map(({ id }) => id)).toContain(
+    'inst:new',
+  );
   session.dispose();
 });
 
-test('a save with nothing to record leaves the stored copy where it was', async () => {
+test('a save confirmation keeps the base the subscription delivered meanwhile', async () => {
   const record = await opened();
-  const live = [newEvent];
-  const session = createEditorSession({ ...record, institutionalEvents: live }, async (body) => ({
-    state: body.state,
-    version: record.version,
-    updatedAt: record.updatedAt,
-    readiness: record.readiness,
-    unchanged: true,
-    base: { ...savedBase(record), events: live },
-  }));
+  const live = [...record.institutionalEvents, newEvent];
+  let session!: ReturnType<typeof createEditorSession>;
+  session = createEditorSession(record, async (body) => {
+    // The subscription echoes the save, with a catalogue published in between, before it returns.
+    session.receive({
+      ...record,
+      version: record.version + 1,
+      currentCatalogueRevision: record.currentCatalogueRevision + 1,
+      institutionalEvents: live,
+    });
+    return {
+      state: body.state,
+      version: record.version + 1,
+      updatedAt: record.updatedAt,
+      readiness: record.readiness,
+      base: savedBase(record),
+    };
+  });
   session.apply((state) => editPeriodName(state, 'Outra'));
   await session.flush();
-  expect(session.getSnapshot().record.institutionalSnapshot).toEqual(record.institutionalSnapshot);
+  expect(session.getSnapshot()).toMatchObject({
+    remote: null,
+    dirty: false,
+    record: {
+      version: record.version + 1,
+      currentCatalogueRevision: record.currentCatalogueRevision + 1,
+    },
+  });
+  expect(session.getSnapshot().record.institutionalEvents).toEqual(live);
   session.dispose();
 });
 
-test('a base that only arrived with the last save was not seen, so the submission waits', async () => {
+test('a submission sends the version its last save left, whatever base arrived meanwhile', async () => {
   const record = await opened();
   vi.useFakeTimers();
   const session = createEditorSession(record, async (body) => ({
@@ -503,18 +522,16 @@ test('a base that only arrived with the last save was not seen, so the submissio
     version: record.version + 1,
     updatedAt: record.updatedAt,
     readiness: record.readiness,
-    base: {
-      ...savedBase(record),
-      revision: record.currentCatalogueRevision + 1,
-      events: [newEvent],
-    },
+    base: savedBase(record),
   }));
   session.apply((state) => editPeriodName(state, 'Última edição'));
-  await expect(session.prepareSubmission()).rejects.toThrow('Confira o calendário');
-  await expect(session.prepareSubmission()).resolves.toMatchObject({
-    version: record.version + 1,
-    baseIdentity: session.getSnapshot().baseUpdate.identity,
+  session.receive({
+    ...record,
+    currentCatalogueRevision: record.currentCatalogueRevision + 1,
+    institutionalEvents: [newEvent],
   });
+  await expect(session.prepareSubmission()).resolves.toEqual({ version: record.version + 1 });
+  expect(session.getSnapshot().dirty).toBe(false);
   session.dispose();
 });
 

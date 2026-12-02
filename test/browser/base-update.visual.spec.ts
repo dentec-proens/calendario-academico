@@ -1,17 +1,4 @@
 import { test, expect } from './test.ts';
-import { publishBaseUpdate } from './base-update.ts';
-
-test('institutional base changes', async ({ page, fixtureServer }) => {
-  await page.clock.setFixedTime(new Date('2026-10-23T12:00:00-03:00'));
-  await page.goto(await fixtureServer('editor'));
-  await publishBaseUpdate(page);
-  const notice = page.locator('#base-changes-notice');
-  await expect(notice).toContainText('Incluído: Encontro institucional');
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    .toBe(true);
-  await expect(notice).toHaveScreenshot('event-notice.png');
-});
 
 test('newer rules leave only an informative notice', async ({ page, fixtureServer }) => {
   await page.clock.setFixedTime(new Date('2026-10-23T12:00:00-03:00'));
@@ -19,7 +6,7 @@ test('newer rules leave only an informative notice', async ({ page, fixtureServe
   await expect(page.locator('#record-title')).toBeVisible();
   await page.evaluate(() => {
     const { record } = window.editorTest;
-    record.state.rulesetVersion = 'consup-292-2027-v6';
+    record.updatedAt = '2026-11-03T12:00:00Z';
     record.version++;
     return window.publishReviewerCalendar();
   });

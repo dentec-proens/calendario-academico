@@ -16,6 +16,11 @@ export interface RehearsalCalendar {
   state: Record<string, unknown>;
   catalogueRevision: number;
   institutionalSnapshot: Record<string, unknown>[];
+  /**
+   * The copy of the base the current submission keeps, which the parecer was made against. A
+   * calendar under review keeps none of its own: only the publication freezes one in its content.
+   */
+  submitted?: Pick<RehearsalCalendar, 'catalogueRevision' | 'institutionalSnapshot'>;
 }
 export interface RehearsalBase {
   revision: number;
@@ -33,12 +38,6 @@ export type RehearsalResult =
   | { outcome: 'unaffected' }
   | { outcome: 'reassess' }
   | { outcome: 'needs-return' };
-
-/**
- * What every save records on its own: the rules in force. Anything else that differs is content
- * stored in a form the current code no longer writes.
- */
-export const expectedRehearsalChanges: ReadonlySet<string> = new Set(['rulesetVersion']);
 
 /** What differs, one entry per path, with list positions collapsed: `periods[].end`. */
 function changedPaths(before: unknown, after: unknown, path = ''): RehearsalChange[] {
@@ -83,29 +82,28 @@ export function rehearseCalendar(
     const events = applicableEvents(base, state).map(
       readActivityDates,
     ) as InstitutionalEventSnapshot[];
-    const assessment = inspectCalendar(
-      {
-        state,
-        catalogueRevision: calendar.catalogueRevision,
-        institutionalSnapshot: calendar.institutionalSnapshot.map((event) =>
-          readActivityDates(event as never),
-        ) as InstitutionalEventSnapshot[],
-      },
-      {
-        currentCatalogueRevision: base.revision,
-        institutionalEvents: events,
-        currentRulesetVersion: rulesetVersion(state),
-      },
-    );
-    // Under review, only a pendency asks for a return; changed events outdate the parecer.
-    if (!isEditable(calendar.status))
-      return {
-        outcome: contentIssues(state as never, events).length
-          ? 'needs-return'
-          : assessment.kind === 'events'
-            ? 'reassess'
-            : 'unaffected',
-      };
+    // Under review, only a pendency asks for a return; events changed since the submission the
+    // parecer answers outdate it.
+    if (!isEditable(calendar.status)) {
+      if (contentIssues(state as never, events).length) return { outcome: 'needs-return' };
+      // Content written before submissions stopped copying the base holds the same copy.
+      const reference = calendar.submitted ?? calendar;
+      const assessment = inspectCalendar(
+        {
+          state,
+          catalogueRevision: reference.catalogueRevision,
+          institutionalSnapshot: reference.institutionalSnapshot.map((event) =>
+            readActivityDates(event as never),
+          ) as InstitutionalEventSnapshot[],
+        },
+        {
+          currentCatalogueRevision: base.revision,
+          institutionalEvents: events,
+          currentRulesetVersion: rulesetVersion(state),
+        },
+      );
+      return { outcome: assessment.kind === 'events' ? 'reassess' : 'unaffected' };
+    }
     const prepared = prepareOfferCalendarSave(
       state as never,
       readCalendarOfferInput({ ...state, rulesetVersion: rulesetVersion(state) }) as never,

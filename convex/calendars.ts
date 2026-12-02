@@ -7,7 +7,6 @@ import {
 import { kinds, nextOfferId } from '../src/domain/calendar/offers';
 import { calendarSchemaVersion, type CalendarOffer } from '../src/domain/calendar/model';
 import { equalValues } from '../src/shared/equal';
-import { inspectBase } from './calendars/base';
 import { assertWritesOpen } from './lib/maintenance';
 import {
   assertCalendarYear,
@@ -219,9 +218,10 @@ export const saveCalendar = mutation({
     await assertWritesOpen(ctx);
     const { user } = await requireNativeUser(ctx);
     calendarEditor(user);
-    const { row, status, content, record, base, compatibility } = await baseRecord(ctx, user, id);
+    const { row, status, content, record, base } = await baseRecord(ctx, user, id);
     if (row.version !== body.version) fail('Há versão mais recente. Reabra o calendário.', 409);
     assertEditableStatus(status);
+    // The rules are checked as the client applied them; they are not stored until publication.
     if (
       !equivalentRulesets(
         body.state.rulesetVersion,
@@ -232,13 +232,10 @@ export const saveCalendar = mutation({
         'O conjunto de regras mudou. Atualize a aplicação e confira o preenchimento antes de salvar.',
         409,
       );
-    // What differs from the stored copy is recorded here: the base was already live in the editor.
-    const baseChanged = compatibility.kind !== 'current' && compatibility.kind !== 'equivalent';
-    const savedContent = clean(content.state);
     const proposedState = domainRule(() => readCalendarOfferInput(body.state));
     const prepared = domainRule(() =>
       prepareOfferCalendarSave(record.state, proposedState, {
-        storedContent: savedContent,
+        storedContent: clean(content.state),
         catalogue: base,
         // Only a draft drops an offer: a returned calendar keeps the offers its submission covered.
         allowOfferRemoval: status === 'rascunho',
@@ -246,25 +243,22 @@ export const saveCalendar = mutation({
     );
     // Convex validators constrain the transport; domain normalization preserves those literals.
     const state = prepared.state as validators.DomainState;
-    const next = prepared.content as validators.ContentState;
-    const institutionalSnapshot = clean(prepared.institutionalSnapshot);
-    if (prepared.unchanged && !baseChanged) {
+    // Only what the campus wrote is saved. The base and the rules stay the ones in force, read live
+    // until the publication freezes them, so neither a new catalogue nor new rules make a version.
+    if (prepared.unchanged) {
       if (!equalValues(row.offerKinds, prepared.offerKinds))
         await ctx.db.patch(id, { offerKinds: prepared.offerKinds });
+      const current = await baseRecord(ctx, user, id);
       return {
-        base: inspectBase(state, content, base).dto,
+        base: current.compatibility.dto,
         version: row.version,
-        state: record.state,
+        state: current.record.state,
         updatedAt: iso(row.updatedAt),
         unchanged: true,
-        readiness: (await baseRecord(ctx, user, id)).readiness,
+        readiness: current.readiness,
       };
     }
-    await ctx.db.patch(content._id, {
-      state: next,
-      catalogueRevision: base.revision,
-      institutionalSnapshot,
-    });
+    await ctx.db.patch(content._id, { state: prepared.content as validators.ContentState });
     await ctx.db.patch(id, {
       offerKinds: kinds(state),
       version: row.version + 1,
@@ -457,7 +451,10 @@ export const transitionCalendar = mutation({
     statusRevision: v.number(),
     action: validators.lifecycleAction,
     version: v.optional(v.number()),
-    /** The base the person was seeing when submitting: `identity` of `inspectCalendar`. */
+    /**
+     * Ignored: sent by tabs opened before a submission stopped being refused for a changed base.
+     * It stays accepted for this release so that their validation does not fail.
+     */
     baseIdentity: v.optional(v.string()),
     note: v.optional(v.string()),
     sei: v.optional(v.string()),

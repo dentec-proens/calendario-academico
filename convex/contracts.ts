@@ -210,7 +210,8 @@ export const saveState = v.object({
 });
 const saveFields = {
   version: v.number(),
-  catalogueRevision: v.number(),
+  /** Ignored: sent by tabs opened before a save stopped recording the base. */
+  catalogueRevision: v.optional(v.number()),
 };
 export const saveInput = v.object({ ...saveFields, state: saveState });
 export const baseSnapshotDto = v.object({
@@ -219,6 +220,10 @@ export const baseSnapshotDto = v.object({
   events: v.array(institutionalEventSnapshot),
 });
 export const saveResult = v.object({
+  /**
+   * The base in force, which the editor already reads from the calendar. Only tabs opened before a
+   * save stopped recording the base read it here.
+   */
   base: baseSnapshotDto,
   version: v.number(),
   state: domainState,
