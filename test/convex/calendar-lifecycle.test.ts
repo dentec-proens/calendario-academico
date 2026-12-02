@@ -4,7 +4,14 @@ import { api } from '../../convex/_generated/api.js';
 import type { Id } from '../../convex/_generated/dataModel.js';
 import { reviewCriteriaFor } from '../../src/domain/reviews/criteria.ts';
 import { createNativeFixture } from '../helpers/native-database.ts';
-import { act, actAsIs, calendarStatus, readyContent, saveReview } from '../helpers/lifecycle.ts';
+import {
+  act,
+  actAsIs,
+  calendarStatus,
+  confirmReview,
+  readyContent,
+  saveReview,
+} from '../helpers/lifecycle.ts';
 import { seedSubmittable } from '../helpers/required-vacations.ts';
 import { mergePedagogicalMeetings } from '../../src/domain/calendar/normalization/pedagogical-meetings.ts';
 
@@ -713,6 +720,7 @@ test('the review of each decision is read from the current or the archived revis
   await act(f.reviewer, id, 'return', { note: 'Ajuste o recesso.' });
   await act(f.campus, id, 'submit');
   await saveReview(f.reviewer, id);
+  await confirmReview(f.reviewer, id);
   const [first, second] = await f.submissions(id);
   expect(first.decisions[0].reviewRevision).toBe(1);
   const archived = await f.reviewer.query(api.reviews.submissionReview, {
@@ -725,7 +733,7 @@ test('the review of each decision is read from the current or the archived revis
   const current = await f.reviewer.query(api.reviews.submissionReview, {
     id,
     submissionId: second._id,
-    revision: 2,
+    revision: 3,
   });
   expect(current.submissionId).toBe(second._id);
   await expect(
@@ -1073,6 +1081,7 @@ test('a return carries no list without an assessment of this round', async () =>
 
   // A parecer of the previous round is not inherited.
   await act(f.campus, id, 'submit');
+  await confirmReview(f.reviewer, id);
   await saveReview(f.reviewer, id, { entry: unmet({ VI: 'Falta o prazo.' }) });
   await act(f.reviewer, id, 'return', { note: 'Com lista.' });
   await act(f.campus, id, 'submit');

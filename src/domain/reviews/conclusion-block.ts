@@ -5,6 +5,7 @@
 export function conclusionBlock({
   baseCompatible,
   reviewCurrent,
+  reassessmentToConfirm = false,
   criteria,
   entries,
 }: {
@@ -12,12 +13,20 @@ export function conclusionBlock({
   baseCompatible: boolean;
   /** Whether a review was saved for this submission and still applies to its content. */
   reviewCurrent: boolean;
+  /**
+   * Whether a parecer is saved but answers an earlier submission, calendar version or base: saving
+   * changes nothing there, only confirming the reassessment does.
+   */
+  reassessmentToConfirm?: boolean;
   criteria: readonly { id: string }[];
   entries: readonly { id: string; reviewed?: boolean; status: string }[];
 }) {
   if (!baseCompatible)
     return 'A base institucional mudou depois do envio. Devolva o calendário ao campus.';
-  if (!reviewCurrent) return 'Salve o parecer deste envio antes de concluir a revisão.';
+  if (!reviewCurrent)
+    return reassessmentToConfirm
+      ? 'O parecer salvo é de uma situação anterior do calendário: confirme a reavaliação antes de concluir a revisão.'
+      : 'Salve o parecer deste envio antes de concluir a revisão.';
   const missing = criteria.filter((criterion) => {
     const entry = entries.find((item) => item.id === criterion.id);
     return !entry?.reviewed || entry.status === 'PENDENTE';

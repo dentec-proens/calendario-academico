@@ -154,6 +154,27 @@ export function inspect<E extends InstitutionalEventSnapshot, D extends BaseDocu
   };
 }
 
+/** The base content an identity stands for, apart from the ruleset `base-v2` binds to it. */
+const identityContent = (identity: string) => identity.slice(identity.lastIndexOf(':') + 1);
+
+/**
+ * Whether a review still applies to the calendar version and base content it was saved against,
+ * rules aside: a new ruleset changes the identity's prefix, never its content, and the criteria it
+ * reopened are reassessed one by one instead.
+ */
+export function reviewStampsCurrent(
+  review: { calendarVersion: number; catalogueRevision: number; baseIdentity?: string },
+  calendarVersion: number | undefined,
+  current: { revision: number; identity?: string },
+) {
+  return (
+    review.calendarVersion === calendarVersion &&
+    (review.baseIdentity && current.identity
+      ? identityContent(review.baseIdentity) === identityContent(current.identity)
+      : review.catalogueRevision === current.revision)
+  );
+}
+
 export function reviewIsCurrent(
   review:
     | {

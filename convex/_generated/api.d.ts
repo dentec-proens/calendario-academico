@@ -50,6 +50,7 @@ import type * as operations from "../operations.js";
 import type * as presence from "../presence.js";
 import type * as reviews from "../reviews.js";
 import type * as reviews_model from "../reviews/model.js";
+import type * as reviews_stamp from "../reviews/stamp.js";
 import type * as validators from "../validators.js";
 import type * as workspace from "../workspace.js";
 
@@ -102,6 +103,7 @@ declare const fullApi: ApiFromModules<{
   presence: typeof presence;
   reviews: typeof reviews;
   "reviews/model": typeof reviews_model;
+  "reviews/stamp": typeof reviews_stamp;
   validators: typeof validators;
   workspace: typeof workspace;
 }>;

@@ -29,6 +29,13 @@ import { assertCampus, reviewer } from './lib/authorization';
 import { pageBound } from './lib/pagination';
 import { fail, iso, clean } from './lib/shared';
 import { reviewAssignee, reviewRow, reviewDto, reviewProgress } from './reviews/model';
+import {
+  confirmReassessment,
+  currentStamps,
+  reviewForSubmission,
+  stampsCurrent,
+} from './reviews/stamp';
+import { mergeReassessment, pendingPart } from '../src/domain/reviews/reassessment';
 import { paginationOptsValidator, paginationResultValidator } from 'convex/server';
 import type { Infer } from 'convex/values';
 import { v } from 'convex/values';
@@ -37,14 +44,6 @@ const idArgs = { id: v.id('calendars') };
 const queueStatus = v.union(
   ...calendarStatus.members.filter((member) => member.value !== 'rascunho'),
 );
-
-/** A review counts only for the submission it was saved in, besides the content version. */
-function reviewForSubmission(
-  review: Doc<'reviews'> | null,
-  row: Pick<Doc<'calendars'>, 'currentSubmissionId'>,
-) {
-  return !!review && !!row.currentSubmissionId && review.submissionId === row.currentSubmissionId;
-}
 
 /**
  * One situation of the queue, in the order the calendars entered it. The holder filter reads the
@@ -334,17 +333,6 @@ export const saveReview = mutation({
     if (body.revision !== (prior?.revision ?? 0))
       fail('Outro revisor atualizou este parecer. Reabra antes de salvar.', 409);
     if (
-      prior &&
-      (!reviewForSubmission(prior, row) ||
-        !reviewIsCurrent(prior, record.version, {
-          revision: base.revision,
-          identity: compatibility.identity,
-          rulesetVersion: currentRules,
-        })) &&
-      !body.acknowledgeStale
-    )
-      fail('Confirme a reavaliação das conclusões anteriores após a mudança de versão.', 409);
-    if (
       body.entries.length !== criteria.length ||
       new Set(body.entries.map((e) => e.id)).size !== criteria.length
     )
@@ -375,22 +363,48 @@ export const saveReview = mutation({
       (body.applicableNorm ?? '').length > 1000
     )
       fail('Síntese ou identificação muito longa.');
+    const loaded = { row, record, base, compatibility };
+    // The work is always saved. After the calendar, its base or its submission changed, it keeps
+    // the stamps it had, so nothing reads it as current until the reviewer confirms the
+    // reassessment; `acknowledgeStale`, from an older tab, is that confirmation.
+    const stamps =
+      !prior || body.acknowledgeStale || stampsCurrent(prior, loaded)
+        ? currentStamps(loaded)
+        : {
+            submissionId: prior.submissionId,
+            calendarVersion: prior.calendarVersion,
+            catalogueRevision: prior.catalogueRevision,
+            baseIdentity: prior.baseIdentity,
+            documentSnapshot: prior.documentSnapshot,
+          };
+    // What the rules reopened since the saved parecer joins what it already carried, while it
+    // answers the same submission.
+    const merged = prior
+      ? mergeReassessment(
+          prior,
+          equivalentRulesets(prior.rulesetVersion, currentRules)
+            ? null
+            : reopenedCriteria(prior.rulesetVersion, currentRules),
+        )
+      : undefined;
+    // A new submission keeps only the criteria still to assess.
+    const reassessment =
+      prior && prior.submissionId !== stamps.submissionId
+        ? pendingPart(merged, criteria, entries)
+        : merged;
     const next = {
       calendarId: id,
-      submissionId: body.submissionId,
-      calendarVersion: record.version,
-      catalogueRevision: base.revision,
-      baseIdentity: compatibility.identity,
+      ...clean(stamps),
       rulesetVersion: currentRules,
       revision: (prior?.revision ?? 0) + 1,
       source: reviewSourceFor(record.state.year).id,
-      documentSnapshot: compatibility.snapshot.documents,
       entries,
       conclusion,
       processNumber: body.processNumber ?? '',
       applicableNorm: body.applicableNorm || reviewNorm(record.state.year),
       reviewer: { id: user.id, name: user.name },
       updatedAt: Date.now(),
+      ...(reassessment ? { reassessment } : {}),
     };
     if (prior) {
       const { _id, _creationTime: _creation, ...fields } = prior;
@@ -487,6 +501,57 @@ export const releaseReview = mutation({
   },
 });
 
+/**
+ * "Confirmo que reavaliei": the saved parecer was reassessed after the calendar, its base or its
+ * submission changed, so it counts for the current ones. The versions are those the reviewer was
+ * seeing, so nobody confirms a change they did not see.
+ */
+export const confirmReviewReassessment = mutation({
+  args: {
+    ...idArgs,
+    revision: v.number(),
+    submissionId: v.id('calendarSubmissions'),
+    calendarVersion: v.number(),
+    baseIdentity: v.optional(v.string()),
+  },
+  returns: v.object({ revision: v.number() }),
+  handler: async (ctx, { id, revision, submissionId, calendarVersion, baseIdentity }) => {
+    await assertWritesOpen(ctx);
+    const { user } = await requireNativeUser(ctx);
+    reviewer(user);
+    const {
+      row,
+      status,
+      record,
+      base,
+      compatibility,
+      review: prior,
+    } = await baseRecord(ctx, user, id);
+    if (!prior) fail('Salve o parecer antes de confirmar a reavaliação.', 409);
+    if (submissionId !== row.currentSubmissionId)
+      fail('O calendário foi reenviado ou recolhido. Reabra a revisão do envio atual.', 409);
+    if (calendarVersion !== record.version || baseIdentity !== compatibility.identity)
+      fail('O calendário ou a base mudou. Reabra a revisão.', 409);
+    if (revision !== prior.revision)
+      fail('Outro revisor atualizou este parecer. Reabra antes de salvar.', 409);
+    const confirmed = await confirmReassessment(
+      ctx,
+      user,
+      { row, record, base, compatibility },
+      prior,
+    );
+    if (!row.assignee) await assign(ctx, user, row);
+    if (status === 'enviado')
+      await applyTransition(ctx, user, {
+        id,
+        from: status,
+        statusRevision: row.statusRevision,
+        action: 'startReview',
+      });
+    return { revision: confirmed.revision };
+  },
+});
+
 export const exportReview = query({
   args: { ...idArgs, revision: v.number() },
   returns: contracts.exportDto,
@@ -504,7 +569,10 @@ export const exportReview = query({
         rulesetVersion: rulesetVersion(record.state),
       })
     )
-      fail('O parecer está desatualizado. Reabra, confira e salve antes de exportar.', 409);
+      fail(
+        'O parecer está desatualizado. Reavalie os critérios e confirme a reavaliação antes de exportar.',
+        409,
+      );
     return reviewDocument(record, reviewDto(prior)) as Infer<typeof contracts.exportDto>;
   },
 });

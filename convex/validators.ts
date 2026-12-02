@@ -184,6 +184,15 @@ export const reviewEntry = v.object({
   notes: v.string(),
   reviewed: v.boolean(),
 });
+/**
+ * What new rules reopened in a parecer and what it said before about each reopened criterion, kept
+ * while the parecer answers the same submission. Absent from pareceres that never had one.
+ */
+export const reviewReassessment = v.object({
+  reopened: v.union(v.literal('all'), v.array(v.string())),
+  rulesetVersion: v.optional(v.string()),
+  previous: v.array(v.object({ ...reviewEntry.fields, rulesetVersion: v.optional(v.string()) })),
+});
 export const reviewFields = {
   rulesetVersion: v.optional(v.string()),
   /** Absent in reviews written before submissions existed; saving again binds the review. */
@@ -201,6 +210,7 @@ export const reviewFields = {
   applicableNorm: v.string(),
   reviewer: v.object({ id: v.id('users'), name: v.string() }),
   updatedAt: v.number(),
+  reassessment: v.optional(reviewReassessment),
 };
 export const actorRef = v.object({ id: v.id('users'), name: v.string() });
 /** A return's copy of one unmet criterion: the name and the observation, nothing about the review. */

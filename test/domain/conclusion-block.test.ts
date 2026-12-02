@@ -24,6 +24,12 @@ test('a review not saved for this submission asks for saving before counting cri
   expect(conclusionBlock({ ...ready, reviewCurrent: false, entries: [] })).toMatch(/^Salve/);
 });
 
+test('a parecer of an earlier situation asks for the reassessment, which saving would not give', () => {
+  expect(conclusionBlock({ ...ready, reviewCurrent: false, reassessmentToConfirm: true })).toMatch(
+    /confirme a reavaliação/,
+  );
+});
+
 test('the reason counts the criteria missing, confirmed or still pending', () => {
   expect(conclusionBlock({ ...ready, entries: [confirmed('I')] })).toMatch(/^Falta 1 critério:/);
   expect(

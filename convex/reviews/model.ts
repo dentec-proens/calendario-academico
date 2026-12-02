@@ -3,6 +3,7 @@ import { documentDto } from '../documents/model';
 import { reviewCriteriaFor } from '../../src/domain/reviews/criteria';
 import { reviewEditable } from '../../src/domain/calendar/lifecycle';
 import { assessed, carryOver } from '../../src/domain/reviews/carry-over';
+import { pendingReassessment } from '../../src/domain/reviews/reassessment';
 import {
   equivalentRulesets,
   reopenedCriteria,
@@ -37,18 +38,27 @@ export function reviewAssignee(row: Doc<'calendars'>) {
 
 /**
  * What the review list shows without rebuilding the analysis: progress, calendar drift and the
- * criteria the rules reopened. The current rules come from the offer kinds the row mirrors, so the
- * list never reads the calendar content. A parecer that can no longer change reopens nothing: as
- * on its page, it counts what was saved.
+ * criteria still to reassess, those the rules reopened since the parecer was saved and those of
+ * the reassessment it carries not assessed yet. The current rules come from the offer kinds the row
+ * mirrors, so the list never reads the calendar content. A parecer that can no longer change
+ * reopens nothing: as on its page, it counts what was saved.
  */
 export function reviewProgress(row: Doc<'reviews'>, calendar: Doc<'calendars'>) {
   const criteria = reviewCriteriaFor(calendar.year);
   const currentRules = rulesetVersionOfKinds(calendar.year, calendar.offerKinds);
+  const editable = reviewEditable(calendar.status);
   const reopened =
-    !reviewEditable(calendar.status) || equivalentRulesets(row.rulesetVersion, currentRules)
+    !editable || equivalentRulesets(row.rulesetVersion, currentRules)
       ? null
       : reopenedCriteria(row.rulesetVersion, currentRules);
   const carried = carryOver(criteria, row.entries, reopened);
+  const persisted = editable ? row.reassessment?.reopened : undefined;
+  const pending = new Set([
+    ...carried.filter((item) => item.outcome === 'reopened').map((item) => item.id),
+    ...(persisted ? pendingReassessment(criteria, row.entries, persisted) : []).map(
+      (criterion) => criterion.id,
+    ),
+  ]);
   return {
     revision: row.revision,
     reviewerName: row.reviewer.name,
@@ -59,9 +69,8 @@ export function reviewProgress(row: Doc<'reviews'>, calendar: Doc<'calendars'>) 
     // A review of another round never counts for the open submission, even without edits.
     otherSubmission:
       !!calendar.currentSubmissionId && row.submissionId !== calendar.currentSubmissionId,
+    rulesChanged: reopened !== null,
     reopened:
-      reopened === null || reopened === 'all'
-        ? reopened
-        : carried.filter((item) => item.outcome === 'reopened').length,
+      reopened === 'all' ? reopened : reopened === null && !pending.size ? null : pending.size,
   };
 }

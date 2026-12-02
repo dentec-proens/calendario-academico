@@ -104,11 +104,17 @@ export const reviewQueueItem = v.object({
       calendarChanged: v.boolean(),
       otherSubmission: v.boolean(),
       /**
-       * Rules adopted after the parecer was saved: `null` when they are equivalent to its own,
-       * `'all'` when they reopened every criterion, otherwise how many current criteria they
-       * reopened (possibly 0). `reviewed` never counts a reopened criterion.
+       * Criteria to reassess after new rules: `'all'` when the rules adopted after the parecer was
+       * saved reopened every criterion; otherwise how many they reopened plus those of the
+       * reassessment the parecer carries still to assess (possibly 0 when the rules changed),
+       * or `null` when nothing is left. `reviewed` never counts a reopened criterion.
        */
       reopened: v.union(v.null(), v.literal('all'), v.number()),
+      /**
+       * Whether rules were adopted after the parecer was saved; otherwise `reopened` counts only
+       * what its saved reassessment still has to assess. Absent in rows of older servers.
+       */
+      rulesChanged: v.optional(v.boolean()),
     }),
   ),
 });
@@ -236,6 +242,10 @@ export const reviewInput = v.object({
   entries: v.array(reviewEntry),
   processNumber: v.optional(v.string()),
   applicableNorm: v.optional(v.string()),
+  /**
+   * Sent by tabs opened before the reassessment had its own confirmation: it stamps the parecer
+   * with the current calendar, base and submission, as "Confirmo que reavaliei" does.
+   */
   acknowledgeStale: v.optional(v.boolean()),
   /** The round the reviewer opened; a review never lands on a later submission. */
   submissionId: v.optional(v.id('calendarSubmissions')),

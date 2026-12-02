@@ -10,6 +10,7 @@ import { calendarOffersFixture } from './calendar-offers.ts';
 import { definedStage } from '../helpers/activity-links.ts';
 import { assessed, carryOver } from '../../src/domain/reviews/carry-over.ts';
 import { reviewEditable } from '../../src/domain/calendar/lifecycle.ts';
+import { mergeReassessment, pendingReassessment } from '../../src/domain/reviews/reassessment.ts';
 
 type Support = Awaited<ReturnType<typeof reviewOperations.get>>;
 /** The synthetic calendar under review; `publishHolidays` and `publishInternalDates` add dates to its criteria. */
@@ -80,6 +81,8 @@ const calls = {
   /** The next save goes through and the calendar changes right after it, before it is read back. */
   changeAfterSave: false,
   lastSave: null as Parameters<typeof reviewOperations.save>[1] | null,
+  /** Confirmations of the reassessment by "Confirmo que reavaliei". */
+  confirmations: 0,
   lastTransition: null as Record<string, unknown> | null,
 };
 let finishPendingSave: (() => void) | undefined;
@@ -170,12 +173,32 @@ function returnedRound() {
   };
 }
 
+/** Whether the saved parecer answers the open submission, calendar and base, as on the server. */
+function stampsCurrent() {
+  const review = snapshot.review;
+  return (
+    !!review &&
+    review.submissionId === snapshot.submission?.id &&
+    review.calendarVersion === snapshot.calendar.version &&
+    review.catalogueRevision === snapshot.catalogueRevision
+  );
+}
+
 /** The queue rows as the server lists them. */
 function queueRows() {
   // As the server, criteria the rules reopened no longer count as assessed, while the parecer
   // can change; afterwards the list counts what was saved.
-  const reopened = reviewEditable(snapshot.status) ? snapshot.reopenedCriteria : null;
+  const editable = reviewEditable(snapshot.status);
+  const reopened = editable ? snapshot.reopenedCriteria : null;
   const carried = carryOver(snapshot.criteria, snapshot.review?.entries ?? [], reopened);
+  const persisted = editable ? snapshot.review?.reassessment?.reopened : undefined;
+  const pending = new Set([
+    ...carried.filter((item) => item.outcome === 'reopened').map((item) => item.id),
+    ...(persisted
+      ? pendingReassessment(snapshot.criteria, snapshot.review?.entries ?? [], persisted)
+      : []
+    ).map((criterion) => criterion.id),
+  ]);
   // As the server, saving the first parecer starts the review and moves the calendar there.
   return calendars.map((calendar) => ({
     ...calendar,
@@ -197,10 +220,13 @@ function queueRows() {
           total: snapshot.criteria.length,
           calendarChanged: snapshot.review.calendarVersion !== calendar.version,
           otherSubmission: false,
+          rulesChanged: reopened !== null,
           reopened:
-            reopened === null || reopened === 'all'
+            reopened === 'all'
               ? reopened
-              : carried.filter((item) => item.outcome === 'reopened').length,
+              : reopened === null && !pending.size
+                ? null
+                : pending.size,
         }
       : null,
   }));
@@ -308,6 +334,22 @@ export const convex = {
       publish();
       return null;
     }
+    if (getFunctionName(reference) === 'reviews:confirmReviewReassessment') {
+      calls.confirmations++;
+      if (!snapshot.review) throw new Error('Salve o parecer antes de confirmar a reavaliação.');
+      // As the server, the confirmation stamps the parecer with the current calendar and base.
+      snapshot.review = {
+        ...snapshot.review,
+        submissionId: snapshot.submission?.id,
+        calendarVersion: snapshot.calendar.version,
+        catalogueRevision: snapshot.catalogueRevision,
+        revision: snapshot.review.revision + 1,
+      };
+      snapshot.stale = snapshot.reopenedCriteria !== null;
+      publish();
+      await nextTask();
+      return { revision: snapshot.review.revision };
+    }
     if (getFunctionName(reference) === 'calendars:transitionCalendar') {
       calls.lastTransition = structuredClone(args);
       snapshot.status = 'devolvido';
@@ -337,11 +379,31 @@ export const convex = {
     if (body.revision !== (snapshot.review?.revision ?? 0))
       throw new Error('Outro revisor atualizou este parecer. Reabra antes de salvar.');
     snapshot.assignee ??= { id: user.id, name: user.name, at: '2026-10-23T15:00:00Z' };
+    const prior = snapshot.review;
+    // As the server, an outdated parecer is saved with the stamps it had until it is confirmed,
+    // and keeps what the rules reopened while it answers the same submission.
+    const stamped = !prior || !!body.acknowledgeStale || stampsCurrent();
+    const stamps = stamped
+      ? {
+          submissionId: body.submissionId,
+          calendarVersion: body.calendarVersion,
+          catalogueRevision: body.catalogueRevision,
+        }
+      : {
+          submissionId: prior.submissionId,
+          calendarVersion: prior.calendarVersion,
+          catalogueRevision: prior.catalogueRevision,
+        };
+    const reassessment =
+      prior &&
+      mergeReassessment(
+        prior,
+        snapshot.reopenedCriteria,
+        prior.submissionId === stamps.submissionId,
+      );
     snapshot.review = {
       calendarId: snapshot.calendar.id,
-      submissionId: body.submissionId,
-      calendarVersion: body.calendarVersion,
-      catalogueRevision: body.catalogueRevision,
+      ...stamps,
       rulesetVersion: body.rulesetVersion,
       revision: body.revision + 1,
       entries: structuredClone(body.entries),
@@ -353,10 +415,12 @@ export const convex = {
       officialApproval: false,
       reviewer: { id: user.id, name: user.name },
       updatedAt: '2026-10-23T15:00:00Z',
+      ...(reassessment ? { reassessment } : {}),
     };
-    // As the server, a saved parecer is current again.
+    // As the server, a saved parecer follows the current rules, and is current unless it kept
+    // the stamps of an earlier calendar.
     snapshot.reopenedCriteria = null;
-    snapshot.stale = false;
+    snapshot.stale = !stamped;
     if (calls.changeAfterSave) {
       calls.changeAfterSave = false;
       snapshot.calendar.version++;
@@ -398,6 +462,26 @@ window.reviewUiTest = {
   publishAssignee: (name: string) => setAssignee('synthetic-colleague' as Id<'users'>, name),
   publishRelease() {
     snapshot.assignee = null;
+    publish();
+  },
+  /** A parecer under review with every criterion assessed under the current rules. */
+  publishAssessedReview() {
+    window.reviewUiTest.publishTightenedReview();
+    snapshot.review!.rulesetVersion = snapshot.rulesetVersion;
+    snapshot.review!.entries = snapshot.review!.entries.map((entry) => ({
+      ...entry,
+      status: 'ATENDIDO',
+    }));
+    snapshot.reopenedCriteria = null;
+    snapshot.stale = false;
+    snapshot.status = 'em_revisao';
+    publish();
+  },
+  /** A new version of the calendar after the parecer was saved, as a resubmission brings. */
+  publishCalendarChange() {
+    snapshot.calendar.version++;
+    calendars[0].version = snapshot.calendar.version;
+    snapshot.stale = !!snapshot.review;
     publish();
   },
   publishResubmission() {
@@ -609,6 +693,8 @@ declare global {
       publishAssignee: (name: string) => void;
       publishRelease: () => void;
       publishResubmission: () => void;
+      publishCalendarChange: () => void;
+      publishAssessedReview: () => void;
       publishStatus: (status: Support['status']) => void;
       publishReview: (processNumber: string) => void;
       publishLegacy2027Review: () => void;

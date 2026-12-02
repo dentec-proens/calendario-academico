@@ -3,6 +3,7 @@ import { missingCoursesIssue } from '../../src/domain/calendar/identity';
 import { calendarName } from '../../src/domain/calendar/label';
 import {
   maximumNoteLength,
+  reviewEditable,
   transition,
   validSei,
   type CalendarStatus,
@@ -20,6 +21,7 @@ import { clean, domainRule, fail } from '../lib/shared';
 import { campusName } from './model';
 import { contentIssues, submitRefusal } from '../../src/domain/calendar/readiness';
 import { baseRecord } from './record';
+import { confirmReassessment, stampsCurrent } from '../reviews/stamp';
 import {
   appendDecision,
   assertLabel,
@@ -59,6 +61,13 @@ export interface TransitionRequest {
   sei?: string;
   /** Other calendars in force of the campus and year that the publication replaces. */
   replaces?: Id<'calendars'>[];
+  /**
+   * Concluding or returning: the reviewer confirms having reassessed the saved parecer after the
+   * calendar, its base or its submission changed, which stamps it with the current ones first.
+   */
+  reassessed?: boolean;
+  /** With `reassessed`: the parecer revision the reviewer confirmed, so a later one is refused. */
+  reviewRevision?: number;
 }
 
 const actor = (user: Member) => ({ id: user.id, name: user.name });
@@ -107,7 +116,8 @@ async function recordCurrentBase(
  */
 export async function applyTransition(ctx: MutationCtx, user: Member, request: TransitionRequest) {
   const loaded = await baseRecord(ctx, user, request.id);
-  const { row, status, content, review, readiness, compatibility, record } = loaded;
+  const { row, status, content, readiness, compatibility, record } = loaded;
+  let review = loaded.review;
   const statusRevision = row.statusRevision;
   if (status !== request.from || statusRevision !== request.statusRevision)
     fail('A situação do calendário mudou em outra sessão. Atualize antes de continuar.', 409);
@@ -132,6 +142,20 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
     });
   const scope = { calendarId: row._id, campusId: row.campusId, version: row.version };
   let submitted = { content, version: row.version };
+  // Confirmed with the decision, in the same transaction: a refused decision confirms nothing.
+  if (
+    request.reassessed &&
+    review &&
+    reviewEditable(status) &&
+    (request.action === 'conclude' || request.action === 'return')
+  ) {
+    if (request.reviewRevision !== undefined && request.reviewRevision !== review.revision)
+      fail(
+        'O parecer mudou em outra sessão. Atualize e confira antes de confirmar a reavaliação.',
+        409,
+      );
+    review = await confirmReassessment(ctx, user, loaded, review);
+  }
 
   switch (request.action) {
     case 'submit': {
@@ -228,6 +252,7 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
         const block = conclusionBlock({
           baseCompatible: compatibility.compatible,
           reviewCurrent: reviewMatches(submission._id) && reviewCurrent(),
+          reassessmentToConfirm: !!review && !stampsCurrent(review, loaded),
           criteria: reviewCriteriaFor(row.year),
           entries: review?.entries ?? [],
         });

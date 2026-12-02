@@ -123,6 +123,8 @@ export async function actAsIs(
     replaces?: Id<'calendars'>[];
     version?: number;
     baseIdentity?: string;
+    reassessed?: boolean;
+    reviewRevision?: number;
   } = {},
   reader: Client = client,
 ) {
@@ -171,7 +173,8 @@ export async function saveReview(
       applicableNorm: 'Resolução sintética',
       processNumber: '23411.000001/2027-11',
       submissionId: support.submission?.id,
-      ...((options.acknowledgeStale ?? support.stale) ? { acknowledgeStale: true } : {}),
+      // The legacy confirmation of tabs opened before "Confirmo que reavaliei"; see `confirmReview`.
+      ...(options.acknowledgeStale ? { acknowledgeStale: true } : {}),
       entries: reviewCriteriaFor(2027).map((criterion) => ({
         id: criterion.id,
         status,
@@ -180,6 +183,18 @@ export async function saveReview(
         ...options.entry?.(criterion.id),
       })),
     },
+  });
+}
+
+/** "Confirmo que reavaliei": stamps the saved parecer with what the reviewer is seeing now. */
+export async function confirmReview(reviewer: Client, id: Id<'calendars'>) {
+  const support = await reviewer.query(api.reviews.review, { id });
+  return reviewer.mutation(api.reviews.confirmReviewReassessment, {
+    id,
+    revision: support.review!.revision,
+    submissionId: support.submission!.id,
+    calendarVersion: support.calendar.version,
+    baseIdentity: support.baseIdentity,
   });
 }
 

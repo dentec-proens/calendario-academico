@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { reviewEditable } from '#src/domain/calendar/lifecycle.ts';
+import { Button } from '../../components/ui/Button.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
 import { updatedLabel } from '../../shared/dates.ts';
 import {
@@ -82,6 +83,7 @@ export default function ReviewSummary({
   comparison,
   comparisonOpen,
   onToggleComparison,
+  onConfirmReassessment,
 }: {
   opened: ReviewSupport;
   userId: string;
@@ -91,6 +93,11 @@ export default function ReviewSummary({
   comparison: SubmissionComparisonState | null;
   comparisonOpen: boolean;
   onToggleComparison: () => void;
+  /**
+   * "Confirmo que reavaliei", when only a confirmation keeps the saved parecer outdated and the
+   * reviewer may give it now.
+   */
+  onConfirmReassessment?: () => void;
 }) {
   const total = opened.criteria.length;
   const conflicts = opened.conflicts.length;
@@ -182,7 +189,22 @@ export default function ReviewSummary({
         </Notice>
       ) : null}
       {opened.stale ? (
-        <Notice tone="warning" id="review-stale-notice">
+        <Notice
+          tone="warning"
+          id="review-stale-notice"
+          actions={
+            onConfirmReassessment ? (
+              <Button
+                type="button"
+                id="review-confirm-reassessment"
+                variant="secondary"
+                onClick={onConfirmReassessment}
+              >
+                Confirmo que reavaliei
+              </Button>
+            ) : undefined
+          }
+        >
           {staleReason(opened)}
         </Notice>
       ) : null}

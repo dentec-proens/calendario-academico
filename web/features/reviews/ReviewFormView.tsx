@@ -8,7 +8,6 @@ import ReviewIndex, { reviewFilterLabels, type ReviewFilter } from './ReviewInde
 import { ReviewPreview } from './review-export.tsx';
 import { FormFeedback } from '../../shared/forms/FormFeedback.tsx';
 import {
-  acknowledgementLabel,
   reassessmentNotice,
   rulesLabel,
   type ReviewDraft,
@@ -42,7 +41,7 @@ interface Props {
   retry?: () => void;
   conclusionEditable: boolean;
   onEditConclusion: () => void;
-  changeField: <K extends 'conclusion' | 'processNumber' | 'applicableNorm' | 'acknowledgeStale'>(
+  changeField: <K extends 'conclusion' | 'processNumber' | 'applicableNorm'>(
     field: K,
     value: ReviewDraft[K],
   ) => void;
@@ -75,7 +74,8 @@ export default function ReviewFormView({
 }: Props) {
   const opened = draft.opened;
   // Saving leaves the fields open, so typing never stops while an autosave is in flight.
-  const fieldsDisabled = pending === 'export' || readOnly;
+  // A confirmation takes in a new revision, so nothing is typed over it meanwhile.
+  const fieldsDisabled = pending === 'export' || pending === 'confirm' || readOnly;
   const idsIn = (situation: ReviewFilter) =>
     new Set(
       draft.entries
@@ -99,7 +99,10 @@ export default function ReviewFormView({
   const reassessment = locked ? null : draft.reassessment;
   // Every criterion reopened is told once, above them; only some are marked one by one.
   const reopened = reassessment?.reopened ?? null;
-  const previousRules = rulesLabel(reassessment?.rulesetVersion ?? undefined);
+  const previousOf = (id: string) => {
+    const entry = reassessment?.previous.find((item) => item.id === id);
+    return entry ? { entry, rules: rulesLabel(entry.rulesetVersion) } : undefined;
+  };
   return (
     <div id="review-content">
       {summary}
@@ -107,7 +110,7 @@ export default function ReviewFormView({
         id="review-form"
         onSubmit={(event) => event.preventDefault()}
         // With two text fields and no submit button, the browser submits nothing on Enter; nor is
-        // the form submitted, which would validate a reassessment still to confirm.
+        // the form submitted.
         onKeyDown={(event) => {
           const field = event.target;
           if (
@@ -165,8 +168,8 @@ export default function ReviewFormView({
               : `Mostrando ${listed.size} de ${opened.criteria.length} critérios: ${reviewFilterLabels[filter]}.`}
           </p>
         </div>
-        {/* Before the reassessment is saved, the summary tells why the parecer is outdated. */}
-        {reassessment && !opened.stale ? (
+        {/* While the rules are not yet current, the summary tells why the parecer is outdated. */}
+        {reassessment && opened.reopenedCriteria === null ? (
           <Notice tone="info" id="review-reassessment-notice">
             {reassessmentNotice(opened.criteria, reassessment)}
           </Notice>
@@ -189,11 +192,7 @@ export default function ReviewFormView({
               busy={fieldsDisabled}
               hidden={filter !== 'all' && !listed.has(criterion.id)}
               reopened={Array.isArray(reopened) && reopened.includes(criterion.id)}
-              previous={
-                reassessment?.previous[criterion.id]
-                  ? { entry: reassessment.previous[criterion.id], rules: previousRules }
-                  : undefined
-              }
+              previous={previousOf(criterion.id)}
               onChange={(field, value) => changeEntry(criterion.id, field, value)}
             />
           ))}
@@ -249,19 +248,6 @@ export default function ReviewFormView({
             />
           </label>
         </section>
-        {opened.stale ? (
-          <label id="review-stale-label" className="check">
-            <input
-              id="review-stale"
-              type="checkbox"
-              required
-              disabled={fieldsDisabled}
-              checked={draft.acknowledgeStale}
-              onChange={(event) => changeField('acknowledgeStale', event.target.checked)}
-            />
-            {acknowledgementLabel(opened)}
-          </label>
-        ) : null}
       </form>
       <FormFeedback error={error} />
       {/* What is exported is what is read: the saved parecer, retired by any new edit. */}
@@ -332,8 +318,6 @@ export default function ReviewFormView({
                 : {
                     saving: 'Salvando…',
                     scheduled: 'Alterações ainda não salvas.',
-                    acknowledge:
-                      'Alterações ainda não salvas: para salvar, marque a caixa de reavaliação, abaixo da conclusão.',
                     held: opened.assignee
                       ? 'Alterações guardadas e ainda não salvas: altere o parecer para salvá-las.'
                       : 'Alterações guardadas e ainda não salvas: assuma o parecer ou altere-o para salvá-las.',

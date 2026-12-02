@@ -1,6 +1,10 @@
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { expect, test } from 'vitest';
-import { inspect as inspectBase, reviewIsCurrent } from '../../src/domain/calendar/base.ts';
+import {
+  inspect as inspectBase,
+  reviewIsCurrent,
+  reviewStampsCurrent,
+} from '../../src/domain/calendar/base.ts';
 import { announcedRuleChanges } from '../../src/domain/policies/registry.ts';
 
 /** A locked calendar: every difference counts. */
@@ -195,4 +199,14 @@ test('only what a campus needs to hear about is announced', () => {
     announcedRuleChanges({ before, changes }, updatedAt).map((item) => item.version);
   expect(announced('v0', '2026-11-05T12:00:00.000Z')).toEqual(['v2', 'v4']);
   expect(announced(undefined, '2026-10-30T12:00:00.000Z')).toEqual(['v4']);
+});
+
+test('a review stamped against the same base content holds whatever rules the identity binds', () => {
+  const review = { calendarVersion: 3, catalogueRevision: 1, baseIdentity: 'base-v2:v16:abc' };
+  expect(reviewStampsCurrent(review, 3, { revision: 2, identity: 'base-v2:v17:abc' })).toBe(true);
+  expect(reviewStampsCurrent(review, 3, { revision: 1, identity: 'base-v2:v16:def' })).toBe(false);
+  expect(reviewStampsCurrent(review, 4, { revision: 1, identity: 'base-v2:v16:abc' })).toBe(false);
+  expect(
+    reviewStampsCurrent({ calendarVersion: 3, catalogueRevision: 1 }, 3, { revision: 1 }),
+  ).toBe(true);
 });

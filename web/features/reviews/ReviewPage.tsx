@@ -8,7 +8,12 @@ import type { Id } from '../../../convex/_generated/dataModel.js';
 import { updatedLabel, waitingLabel } from '../../shared/dates.ts';
 import { useNow } from '../../shared/useNow.ts';
 import ReviewEditor, { reviewWorkReason, type ReviewWork } from './ReviewEditor.tsx';
-import { reviewTitle, type ReviewSupport } from './review-values.ts';
+import {
+  reassessmentStatement,
+  reassessmentToConfirm,
+  reviewTitle,
+  type ReviewSupport,
+} from './review-values.ts';
 import { useFormDrafts } from '../../shared/forms/drafts.tsx';
 import { Notice, type NoticeTone } from '../../components/ui/Notice.tsx';
 import { useAppSession } from '../../app/session.tsx';
@@ -110,6 +115,10 @@ function OpenedReview({
     if (reviewWork) onClearConfirmation();
   }, [reviewWork, onClearConfirmation]);
   const { submission } = opened;
+  // Only a confirmation keeps the saved parecer outdated, and this reviewer may give it: concluding
+  // or returning asks for it, and the decision records it.
+  const toConfirm =
+    reassessmentToConfirm(opened) && (!opened.assignee || opened.assignee.id === info.user.id);
   return (
     <>
       <div className="review-header">
@@ -157,7 +166,8 @@ function OpenedReview({
               (reviewWorkReason(reviewWork, 'concluir a revisão') ||
                 conclusionBlock({
                   baseCompatible: opened.baseCompatible,
-                  reviewCurrent: !!opened.review && !opened.stale,
+                  reviewCurrent: !!opened.review && (!opened.stale || toConfirm),
+                  reassessmentToConfirm: reassessmentToConfirm(opened),
                   criteria: opened.criteria,
                   entries: opened.review?.entries ?? [],
                 })) ??
@@ -168,8 +178,26 @@ function OpenedReview({
             rulesetVersion: opened.rulesetVersion,
           })}
           returnCriteriaWait={
-            opened.review && opened.reopenedCriteria !== null
-              ? 'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com a reavaliação confirmada.'
+            opened.review && opened.reopenedCriteria !== null && !toConfirm
+              ? 'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com os critérios reabertos avaliados.'
+              : undefined
+          }
+          reassessment={
+            toConfirm && opened.review
+              ? {
+                  statement: reassessmentStatement,
+                  reviewRevision: opened.review.revision,
+                  // As the server, which stamps the parecer before reading them.
+                  returnCriteria: criteriaToReturn(
+                    opened.criteria,
+                    {
+                      ...opened.review,
+                      submissionId: submission?.id,
+                      rulesetVersion: opened.rulesetVersion,
+                    },
+                    { submissionId: submission?.id, rulesetVersion: opened.rulesetVersion },
+                  ),
+                }
               : undefined
           }
           menuActions={['withdraw']}
@@ -197,7 +225,7 @@ function OpenedReview({
         userId={info.user.id}
         onMessage={onMessage}
         onWorkChange={setReviewWork}
-        renderSummary={(reviewedCount) => (
+        renderSummary={(reviewedCount, confirmReassessment) => (
           <>
             <ReviewSummary
               opened={opened}
@@ -215,6 +243,7 @@ function OpenedReview({
               comparison={submission ? comparison : null}
               comparisonOpen={comparisonOpen}
               onToggleComparison={() => setComparisonChoice(!comparisonOpen)}
+              onConfirmReassessment={confirmReassessment}
             />
             <div id="review-comparison-panel" hidden={!submission || !comparisonOpen}>
               {submission ? (

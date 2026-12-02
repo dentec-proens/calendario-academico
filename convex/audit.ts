@@ -21,6 +21,7 @@ const labels: Record<string, string> = {
   CREATE_CALENDAR: 'Calendário criado',
   MAKE_CALENDAR_DEFINITIVE: 'Calendário tornado definitivo',
   SAVE_HUMAN_REVIEW: 'Parecer salvo',
+  CONFIRM_REVIEW_REASSESSMENT: 'Reavaliação do parecer confirmada',
   ASSUME_REVIEW: 'Parecer assumido',
   RELEASE_REVIEW: 'Parecer liberado',
   SUBMIT_CALENDAR: 'Calendário enviado para análise',

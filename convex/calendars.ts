@@ -463,6 +463,10 @@ export const transitionCalendar = mutation({
     sei: v.optional(v.string()),
     /** Other calendars in force of the campus and year that a publication replaces. */
     replaces: v.optional(v.array(v.id('calendars'))),
+    /** Concluding or returning: the reassessment after a change of calendar, base or submission. */
+    reassessed: v.optional(v.boolean()),
+    /** With `reassessed`: the parecer revision the reviewer saw when confirming. */
+    reviewRevision: v.optional(v.number()),
   },
   returns: v.object({ status: validators.calendarStatus, statusRevision: v.number() }),
   handler: async (ctx, args) => {

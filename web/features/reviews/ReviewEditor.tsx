@@ -24,6 +24,7 @@ import {
   adoptWithEdits,
   assumeSaved,
   initialDraft,
+  reassessmentToConfirm,
   type ReviewSupport,
   type ReviewDraft,
   type ReviewEntry,
@@ -34,27 +35,20 @@ import { Button } from '../../components/ui/Button.tsx';
 import { confirmAction } from '../../components/confirmation.ts';
 
 /** What the reviewer fills in; `opened` is where it came from, never part of what was typed. */
-const filled = ({
+const filled = ({ entries, conclusion, processNumber, applicableNorm }: ReviewDraft) => ({
   entries,
   conclusion,
   processNumber,
   applicableNorm,
-  acknowledgeStale,
-}: ReviewDraft) => ({
-  entries,
-  conclusion,
-  processNumber,
-  applicableNorm,
-  acknowledgeStale,
 });
 
-export type ReviewSaveState = 'saved' | 'saving' | 'scheduled' | 'acknowledge' | 'held' | 'failed';
+export type ReviewSaveState = 'saved' | 'saving' | 'scheduled' | 'held' | 'failed';
 
 /**
  * What the lifecycle actions wait for: a save on its way, a failed one, changes kept while the
  * parecer was read only or a change elsewhere.
  */
-export type ReviewWork = '' | 'saving' | 'acknowledge' | 'held' | 'failed' | 'remote';
+export type ReviewWork = '' | 'saving' | 'held' | 'failed' | 'remote';
 
 /** Why `action` must wait for the parecer, or nothing when it need not. */
 export function reviewWorkReason(work: ReviewWork, action: string) {
@@ -62,11 +56,23 @@ export function reviewWorkReason(work: ReviewWork, action: string) {
     ? ''
     : {
         saving: `Aguarde o parecer ser salvo antes de ${action}.`,
-        acknowledge: `Marque a caixa de reavaliação, abaixo da conclusão, e aguarde o parecer ser salvo antes de ${action}.`,
         held: `Altere o parecer ou assuma-o para salvar as alterações guardadas antes de ${action}.`,
         failed: `Tente salvar o parecer novamente antes de ${action}.`,
         remote: `O parecer mudou em outra sessão: use “Descartar e usar a versão atual”, acima dos critérios, antes de ${action}.`,
       }[work];
+}
+
+/** The summary the page renders, given what the form knows. */
+function Summary({
+  render,
+  reviewedCount,
+  confirmReassessment,
+}: {
+  render: (reviewedCount: number, confirmReassessment?: () => void) => ReactNode;
+  reviewedCount: number;
+  confirmReassessment?: () => void;
+}) {
+  return render(reviewedCount, confirmReassessment);
 }
 
 export default function ReviewEditor({
@@ -82,8 +88,11 @@ export default function ReviewEditor({
   onWorkChange?: (work: ReviewWork) => void;
   /** Reports an outcome; confirmations are the default tone. */
   onMessage: (message: string, tone?: NoticeTone) => void;
-  /** What precedes the form, given the criteria assessed in the form so far. */
-  renderSummary: (reviewedCount: number) => ReactNode;
+  /**
+   * What precedes the form, given the criteria assessed in the form so far and how to confirm the
+   * reassessment of the saved parecer, absent while there is nothing to confirm or work to save.
+   */
+  renderSummary: (reviewedCount: number, confirmReassessment?: () => void) => ReactNode;
 }) {
   const [conclusionEditable, setConclusionEditable] = useState(false);
   const [previewData, setPreviewData] = useState<{
@@ -91,6 +100,7 @@ export default function ReviewEditor({
     revision: string;
   } | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const protection = useFormDrafts()?.protection;
   const exportBusy = useRef(false);
   const active = useRef(true);
@@ -116,7 +126,6 @@ export default function ReviewEditor({
         catalogueRevision: base.catalogueRevision,
         baseIdentity: base.baseIdentity,
         rulesetVersion: base.rulesetVersion,
-        acknowledgeStale: draft.acknowledgeStale,
         ...(base.submission ? { submissionId: base.submission.id } : {}),
       });
       const updated = await reload(draft, revision);
@@ -162,10 +171,10 @@ export default function ReviewEditor({
   }
   /**
    * Takes in the parecer a save created. A save keeps the round, so the filtered list holds still,
-   * and keeps the reassessment the saved parecer no longer tells. The fields stay open while
-   * saving: what was typed meanwhile goes in the next save, against the revision this one created.
-   * When the calendar, its base or the rules changed meanwhile, the reassessment is confirmed again
-   * before anything else is saved.
+   * and keeps the reassessment. The fields stay open while saving: what was typed meanwhile goes in
+   * the next save, against the revision this one created. A save never waits for a confirmation:
+   * when the calendar, its base or the rules changed meanwhile, the reviewer is told, and the
+   * criteria the rules reopened start over.
    */
   function adopt(updated: ReviewSupport, sent: ReviewDraft) {
     const latest = form.state.values.draft;
@@ -173,9 +182,15 @@ export default function ReviewEditor({
       form.reset({ draft: initialDraft(updated, latest.round, latest.reassessment) });
       clearDraft();
     } else form.setFieldValue('draft', (current) => adoptWithEdits(current, updated));
-    if (updated.stale)
+    const before = sent.opened;
+    if (
+      before.calendar.version !== updated.calendar.version ||
+      before.baseIdentity !== updated.baseIdentity ||
+      before.rulesetVersion !== updated.rulesetVersion ||
+      before.submission?.id !== updated.submission?.id
+    )
       onMessage(
-        'O calendário, a base institucional ou as regras mudaram enquanto o parecer era salvo. Confira os critérios e marque a caixa de reavaliação, abaixo da conclusão, para continuar salvando.',
+        'O calendário, a base institucional ou as regras mudaram enquanto o parecer era salvo. O que foi preenchido está salvo; confira os critérios e o aviso de revisão desatualizada.',
         'warning',
       );
   }
@@ -205,7 +220,7 @@ export default function ReviewEditor({
   const preview = previewData?.revision === previewRevision ? previewData.document : null;
   const setPreview = (document: ReviewDocument | null) =>
     setPreviewData(document ? { document, revision: previewRevision } : null);
-  const busy = pending || exporting;
+  const busy = pending || exporting || confirming;
   const setDraft = (update: SetStateAction<ReviewDraft>) => {
     form.setFieldValue('draft', (current) =>
       typeof update === 'function' ? update(current) : update,
@@ -232,19 +247,19 @@ export default function ReviewEditor({
     opened.submission?.id !== draft.opened.submission?.id;
   // While its own save runs or is being taken in, the live query may already show the revision it
   // created before the draft does: that is never a change from another session.
-  const remote = remoteChanged && !pending;
+  // Nor is the revision the reviewer's own confirmation creates.
+  const remote = remoteChanged && !pending && !confirming;
   useEffect(() => {
-    if (!remoteChanged || dirty || pending || exporting) return;
+    if (!remoteChanged || dirty || pending || exporting || confirming) return;
     form.reset({ draft: initialDraft(opened, draft.round + 1) });
     onMessage('O parecer foi atualizado com as alterações recebidas de outra sessão.');
-  }, [remoteChanged, dirty, pending, exporting, opened, form, onMessage, draft.round]);
-  // A reassessment after new rules or a new version is confirmed before anything is saved.
-  const awaitingAcknowledgement = draft.opened.stale && !draft.acknowledgeStale;
+  }, [remoteChanged, dirty, pending, exporting, confirming, opened, form, onMessage, draft.round]);
   // Only what the reviewer did is saved by itself: opening a parecer never marks it changed, so
   // it never assumes it. A refusal waits for the next edit or "Tentar novamente", and a remote
-  // change for the reviewer to discard the draft for the current version. A draft kept while the parecer is read only, held by
-  // someone else or out of review, waits for it to become editable again.
-  const autosave = dirty && !readOnly && !held && !awaitingAcknowledgement;
+  // change for the reviewer to discard the draft for the current version. A draft kept while the
+  // parecer is read only, held by someone else or out of review, waits for it to become editable
+  // again. An outdated parecer is saved all the same: its stamps tell what it still answers.
+  const autosave = dirty && !readOnly && !held;
   // A draft kept while the parecer is read only waits without asking for a retry it cannot offer.
   const saveState: ReviewSaveState = pending
     ? 'saving'
@@ -254,13 +269,11 @@ export default function ReviewEditor({
         ? 'failed'
         : held
           ? 'held'
-          : awaitingAcknowledgement
-            ? 'acknowledge'
-            : 'scheduled';
+          : 'scheduled';
   const work: ReviewWork =
     saveState === 'saving' || saveState === 'scheduled'
       ? 'saving'
-      : saveState === 'acknowledge' || saveState === 'held'
+      : saveState === 'held'
         ? saveState
         : saveState === 'failed'
           ? remote
@@ -317,9 +330,10 @@ export default function ReviewEditor({
       ),
     };
   }
-  function changeField<
-    K extends 'conclusion' | 'processNumber' | 'applicableNorm' | 'acknowledgeStale',
-  >(field: K, value: ReviewDraft[K]) {
+  function changeField<K extends 'conclusion' | 'processNumber' | 'applicableNorm'>(
+    field: K,
+    value: ReviewDraft[K],
+  ) {
     setDraft((current) => withConclusion(current, { [field]: value }));
   }
   function changeEntry<K extends 'status' | 'notes'>(id: string, field: K, value: ReviewEntry[K]) {
@@ -388,6 +402,36 @@ export default function ReviewEditor({
       if (active.current) setExporting(false);
     }
   }
+  /**
+   * "Confirmo que reavaliei": stamps the saved parecer with the calendar, base and submission this
+   * page shows. Offered only with nothing left to save, so the new revision is taken in as this
+   * form's own, never as a change from another session.
+   */
+  async function confirmReassessment() {
+    const base = draft.opened;
+    if (busy || work || dirty || remoteChanged || !base.review || !base.submission) return;
+    const operation = protection?.begin();
+    setConfirming(true);
+    try {
+      const { revision } = await reviews.confirmReassessment(base.calendar.id, {
+        revision: base.review.revision,
+        submissionId: base.submission.id,
+        calendarVersion: base.calendar.version,
+        baseIdentity: base.baseIdentity,
+      });
+      const updated = await reload(form.state.values.draft, revision);
+      if (!active.current) return;
+      const latest = form.state.values.draft;
+      form.reset({ draft: initialDraft(updated, latest.round, latest.reassessment) });
+      setPreview(null);
+      onMessage('Reavaliação confirmada: o parecer vale para a situação atual do calendário.');
+    } catch (cause) {
+      if (active.current) onMessage(nativeError(cause).message, 'danger');
+    } finally {
+      if (operation) protection?.finish(operation);
+      if (active.current) setConfirming(false);
+    }
+  }
   function discardForCurrent() {
     void confirmAction({
       title: 'Descartar as alterações deste parecer?',
@@ -432,20 +476,30 @@ export default function ReviewEditor({
         </Notice>
       ) : null}
       <ReviewFormView
-        summary={renderSummary(draft.entries.filter((entry) => entry.reviewed).length)}
+        summary={
+          <Summary
+            render={renderSummary}
+            reviewedCount={draft.entries.filter((entry) => entry.reviewed).length}
+            confirmReassessment={
+              reassessmentToConfirm(draft.opened) && !readOnly && !work && !dirty && !remoteChanged
+                ? confirmReassessment
+                : undefined
+            }
+          />
+        }
         draft={draft}
         busy={busy}
         saveState={saveState}
         locked={locked}
         readOnly={readOnly}
         heldBy={heldBy}
-        pending={pending ? 'save' : exporting ? 'export' : ''}
+        pending={pending ? 'save' : exporting ? 'export' : confirming ? 'confirm' : ''}
         error={error}
         preview={preview}
         previewRef={previewRef}
         conclusionRef={conclusionRef}
         // Enter in a field saves at once what the autosave would save, and otherwise does nothing:
-        // nothing is validated, so a reassessment still to confirm waits without a browser balloon.
+        // nothing is validated.
         saveNow={() => {
           if (autosave && !remoteChanged) submitNow();
         }}

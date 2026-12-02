@@ -112,6 +112,7 @@ export default function LifecycleActions({
   primaryActions,
   returnCriteria,
   returnCriteriaWait,
+  reassessment,
 }: {
   calendar: LifecycleCalendar;
   role: LifecycleRole;
@@ -137,8 +138,21 @@ export default function LifecycleActions({
   returnCriteria?: readonly ReturnedCriterion[];
   /** Why the saved parecer gives no criteria yet, such as rules adopted since it was saved. */
   returnCriteriaWait?: string;
+  /**
+   * The saved parecer answers an earlier calendar, base or submission: concluding or returning
+   * first asks the reviewer to state the reassessment, which the decision records with it.
+   * `returnCriteria` are those the parecer gives once confirmed.
+   */
+  reassessment?: {
+    statement: string;
+    returnCriteria: readonly ReturnedCriterion[];
+    /** The parecer revision confirmed, which the server checks is still the saved one. */
+    reviewRevision: number;
+  };
 }) {
   const [form, setForm] = useState<'return' | 'publish' | null>(null);
+  // Stated before the return form opens, apart from the note: the decision records it on its own.
+  const [reassessed, setReassessed] = useState(false);
   const [pending, setPending] = useState(false);
   const feedback = useFeedback();
   const actions = offered.filter(
@@ -153,7 +167,13 @@ export default function LifecycleActions({
 
   async function perform(
     action: LifecycleAction,
-    extra: { note?: string; sei?: string; replaces?: Id<'calendars'>[] } = {},
+    extra: {
+      note?: string;
+      sei?: string;
+      replaces?: Id<'calendars'>[];
+      reassessed?: boolean;
+      reviewRevision?: number;
+    } = {},
   ) {
     const submitted = action === 'submit' && prepare ? await prepare() : {};
     await calendars.transition(calendar.id, {
@@ -175,14 +195,33 @@ export default function LifecycleActions({
       notify(refusal, true);
       return;
     }
+    if (action === 'return' && reassessment && form !== 'return') {
+      void confirmAction({
+        title: `${actionLabels.return}?`,
+        description: reassessment.statement,
+        consequence:
+          'O parecer salvo passa a valer para a situação atual do calendário, e a devolução leva os critérios que ele marca como Não atendido.',
+        intent: 'primary',
+        confirmLabel: 'Confirmo que reavaliei',
+      }).then((confirmed) => {
+        if (!confirmed) return;
+        setReassessed(true);
+        setForm('return');
+      });
+      return;
+    }
     if (action === 'return' || action === 'publish') {
+      setReassessed(false);
       setForm(form === action ? null : action);
       return;
     }
     const confirmation = confirmations[action]!;
+    const confirmsReassessment = action === 'conclude' && !!reassessment;
     void confirmAction({
       title: `${actionLabels[action]}?`,
-      description: confirmation.description,
+      description: confirmsReassessment
+        ? `${reassessment.statement} ${confirmation.description}`
+        : confirmation.description,
       consequence:
         action === 'submit' && submitSummary
           ? [submitSummary, confirmation.consequence].filter(Boolean).join(' ')
@@ -190,7 +229,13 @@ export default function LifecycleActions({
       intent: confirmation.intent ?? 'primary',
       confirmLabel: actionLabels[action],
       pendingLabel: 'Registrando…',
-      onConfirm: () => perform(action),
+      onConfirm: () =>
+        perform(
+          action,
+          confirmsReassessment
+            ? { reassessed: true, reviewRevision: reassessment.reviewRevision }
+            : {},
+        ),
     });
   }
 
@@ -273,11 +318,20 @@ export default function LifecycleActions({
       )}
       {form === 'return' ? (
         <ReturnForm
-          criteria={returnCriteria}
-          criteriaWait={returnCriteriaWait}
+          criteria={reassessed && reassessment ? reassessment.returnCriteria : returnCriteria}
+          criteriaWait={reassessed ? undefined : returnCriteriaWait}
           pending={pending}
           onCancel={() => setForm(null)}
-          onSubmit={(note) => void run(() => perform('return', { note }))}
+          onSubmit={(note) =>
+            void run(() =>
+              perform('return', {
+                note,
+                ...(reassessed && reassessment
+                  ? { reassessed, reviewRevision: reassessment.reviewRevision }
+                  : {}),
+              }),
+            )
+          }
         />
       ) : null}
       {form === 'publish' ? (

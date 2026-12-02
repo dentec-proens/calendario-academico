@@ -409,6 +409,7 @@ test('the review queue reports each parecer state without exposing it to campus 
       total: criteria.length,
       calendarChanged: false,
       otherSubmission: false,
+      rulesChanged: false,
       reopened: null,
     },
   );

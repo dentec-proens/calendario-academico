@@ -3,8 +3,9 @@ import { updateConclusion } from '#src/domain/reviews/conclusion.ts';
 import { reviewNorm } from '#src/domain/reviews/citation.ts';
 import { assessed, carryOver } from '#src/domain/reviews/carry-over.ts';
 import { reviewEditable } from '#src/domain/calendar/lifecycle.ts';
-import { reviewIsCurrent } from '#src/domain/calendar/base.ts';
+import { reviewStampsCurrent } from '#src/domain/calendar/base.ts';
 import { rulesetChangesBetween } from '#src/domain/policies/registry.ts';
+import { mergeReassessment, type Reassessment } from '#src/domain/reviews/reassessment.ts';
 export type ReviewSupport = Awaited<ReturnType<typeof reviews.get>>;
 export type ReviewEntry = Parameters<typeof reviews.save>[1]['entries'][number];
 export type ReviewDocument = Awaited<ReturnType<typeof reviews.export>>;
@@ -32,40 +33,33 @@ export const rulesLabel = (version: string | undefined) => {
   return number ? `regras ${number}` : 'regras sem versão registrada';
 };
 
+export type { Reassessment };
+
 /**
- * What the rules reopened when the parecer was opened, and what the saved parecer said about each
- * of those criteria under the rules it was saved with (`rulesetVersion`), as read-only context next
- * to the new assessment. The draft keeps it through its saves, since saving the reassessment makes
- * the server forget it: it leaves only when the form adopts another version of the parecer, from
- * another session or by discarding the draft, or when the parecer is opened again after saving.
+ * What new rules reopened in the opened parecer and what it said before about each of those
+ * criteria, as read-only context next to the new assessment: those the rules adopted since it was
+ * saved reopen now, joined to the reassessment the saved parecer already carries, which the server
+ * keeps through its saves while it answers the same submission. `null` when nothing was reopened
+ * or the parecer can no longer change.
  */
-export interface Reassessment {
-  reopened: 'all' | readonly string[];
-  previous: Record<string, ReviewEntry>;
-  rulesetVersion: string | null;
-}
-
-/** The reassessment the opened parecer asks for, or `null` when the rules reopened nothing. */
-export function reassessmentOnOpening(opened: ReviewSupport): Reassessment | null {
-  const reopened = reopenedOnOpening(opened);
-  if (!opened.review || reopened === null || (reopened !== 'all' && !reopened.length)) return null;
-  const previous: Record<string, ReviewEntry> = {};
-  for (const { id, outcome, saved } of carryOver(opened.criteria, opened.review.entries, reopened))
-    if (outcome === 'reopened' && saved && (assessed(saved) || saved.notes.trim()))
-      previous[id] = saved;
-  return { reopened, previous, rulesetVersion: opened.review.rulesetVersion ?? null };
+export function reassessmentOnOpening(opened: ReviewSupport): Reassessment<ReviewEntry> | null {
+  if (!opened.review || !reviewEditable(opened.status)) return null;
+  const reassessment = mergeReassessment(opened.review, opened.reopenedCriteria);
+  return reassessment && (reassessment.reopened === 'all' || reassessment.reopened.length)
+    ? reassessment
+    : null;
 }
 
 /**
- * The notice of a reassessment already confirmed and saved, while the draft keeps its context.
- * Before that, the summary tells it.
+ * The notice of a reassessment under the current rules, while the parecer carries it. Before the
+ * rules are current, the summary tells it.
  */
 export function reassessmentNotice(
   criteria: ReviewSupport['criteria'],
-  reassessment: Reassessment,
+  reassessment: Reassessment<ReviewEntry>,
 ) {
-  const since = `As regras mudaram depois da avaliação anterior, feita com ${rulesLabel(reassessment.rulesetVersion ?? undefined)}`;
-  const context = 'como referência enquanto o parecer estiver aberto.';
+  const since = `As regras mudaram depois da avaliação anterior, feita com ${rulesLabel(reassessment.rulesetVersion)}`;
+  const context = 'como referência.';
   if (reassessment.reopened === 'all')
     return `${since}: todos os critérios voltaram a “A avaliar”. A avaliação anterior aparece em cada um ${context}`;
   const reopened = reassessment.reopened;
@@ -83,27 +77,38 @@ export function reassessmentNotice(
  */
 export function assumeSaved(
   base: ReviewSupport,
-  sent: Pick<ReviewDraft, 'entries' | 'conclusion' | 'processNumber' | 'applicableNorm'>,
+  sent: Pick<
+    ReviewDraft,
+    'entries' | 'conclusion' | 'processNumber' | 'applicableNorm' | 'reassessment'
+  >,
   revision: number,
 ): ReviewSupport | null {
   if (!base.review) return null;
+  // As the server, a parecer of another calendar, base or submission keeps its stamps until the
+  // reassessment is confirmed.
+  const kept = calendarChanged(base);
   return {
     ...base,
     review: {
       ...base.review,
       revision,
-      submissionId: base.submission?.id,
-      calendarVersion: base.calendar.version,
-      catalogueRevision: base.catalogueRevision,
-      baseIdentity: base.baseIdentity,
+      ...(kept
+        ? {}
+        : {
+            submissionId: base.submission?.id,
+            calendarVersion: base.calendar.version,
+            catalogueRevision: base.catalogueRevision,
+            baseIdentity: base.baseIdentity,
+          }),
       rulesetVersion: base.rulesetVersion,
       entries: sent.entries,
       conclusion: sent.conclusion,
       processNumber: sent.processNumber,
       applicableNorm: sent.applicableNorm,
+      ...(sent.reassessment ? { reassessment: sent.reassessment } : {}),
     },
     reopenedCriteria: null,
-    stale: false,
+    stale: kept,
   };
 }
 
@@ -138,25 +143,44 @@ export function calendarChanged(opened: ReviewSupport) {
   return (
     !!review &&
     (review.submissionId !== opened.submission?.id ||
-      !reviewIsCurrent(
-        { ...review, rulesetVersion: opened.rulesetVersion },
-        opened.calendar.version,
-        {
-          revision: opened.catalogueRevision,
-          identity: opened.baseIdentity,
-          rulesetVersion: opened.rulesetVersion,
-        },
-      ))
+      !reviewStampsCurrent(review, opened.calendar.version, {
+        revision: opened.catalogueRevision,
+        identity: opened.baseIdentity,
+      }))
   );
 }
+
+/**
+ * Whether what keeps the saved parecer outdated is only for the reviewer to confirm: the calendar,
+ * its base or its submission changed, or new rules reopened none of its criteria. Criteria the
+ * rules reopened are assessed first, and saving them adopts the rules.
+ */
+export function reassessmentToConfirm(opened: ReviewSupport) {
+  const reopened = opened.reopenedCriteria;
+  return (
+    !!opened.review &&
+    opened.stale &&
+    reviewEditable(opened.status) &&
+    (reopened === null || (reopened !== 'all' && !reopened.length))
+  );
+}
+
+/** What the reviewer states on confirming the reassessment. */
+export const reassessmentStatement =
+  'O calendário mudou desde a sua avaliação. Confirmo que reavaliei os critérios.';
 
 /** Why the saved parecer is outdated, in the summary's notice. */
 export function staleReason(opened: ReviewSupport) {
   const change = rulesChange(opened);
   const editable = reviewEditable(opened.status);
-  const calendar = 'o calendário ou a base institucional mudou depois do último registro.';
-  if (!change)
-    return `Revisão desatualizada: ${calendar}${editable ? ' Reavalie os critérios e salve o parecer de novo.' : ''}`;
+  const changed = calendarChanged(opened);
+  const calendar =
+    opened.review && opened.review.submissionId !== opened.submission?.id
+      ? 'o parecer salvo é de um envio anterior do calendário.'
+      : 'o calendário ou a base institucional mudou depois do último registro.';
+  const confirm =
+    'Reavalie os critérios e confirme a reavaliação em “Confirmo que reavaliei” ou ao concluir ou devolver: até lá, o parecer salvo não vale para a situação atual.';
+  if (!change) return `Revisão desatualizada: ${calendar}${editable ? ` ${confirm}` : ''}`;
   const since = `as regras mudaram depois do último registro${change.versions.length ? ` (${listed(change.versions)})` : ''}`;
   const { titles } = change;
   const criteria =
@@ -172,35 +196,25 @@ export function staleReason(opened: ReviewSupport) {
       : titles.length === 0
         ? `${since}, sem alcançar os critérios desta revisão: as avaliações foram mantidas.`
         : `${since}: ${criteria} ${titles.length === 1 ? 'voltou' : 'voltaram'} a “A avaliar”, e os demais foram mantidos. A avaliação anterior aparece ${titles.length === 1 ? 'no critério' : 'em cada um'} como referência.`;
-  return [
-    `Revisão desatualizada: ${rules}`,
-    calendarChanged(opened) ? `Além disso, ${calendar}` : '',
-    editable ? 'Reavalie e marque a caixa de reavaliação, abaixo da conclusão.' : '',
-  ]
+  const next = !editable
+    ? ''
+    : titles !== 'all' && !titles.length
+      ? confirm
+      : `Avalie ${titles === 'all' || titles.length > 1 ? 'os critérios reabertos' : 'o critério reaberto'}: o parecer é salvo sozinho.${changed ? ' Depois, confirme a reavaliação em “Confirmo que reavaliei” ou ao concluir ou devolver.' : ''}`;
+  return [`Revisão desatualizada: ${rules}`, changed ? `Além disso, ${calendar}` : '', next]
     .filter(Boolean)
     .join(' ');
-}
-
-/** What the reviewer confirms before a parecer saved under other rules or another version is saved again. */
-export function acknowledgementLabel(opened: ReviewSupport) {
-  const change = rulesChange(opened);
-  const calendar = 'considerando a nova versão do calendário/base';
-  if (!change) return `Reavaliei as conclusões anteriores ${calendar}.`;
-  const { titles } = change;
-  const rules =
-    titles === 'all'
-      ? 'Reavaliei todos os critérios pelas novas regras'
-      : titles.length === 0
-        ? 'Confirmo as avaliações anteriores pelas novas regras'
-        : `Reavaliei pelas novas regras ${titles.length === 1 ? `o critério ${titles[0]}` : `os critérios ${listed(titles)}`} e confirmo os demais`;
-  return `${rules}${calendarChanged(opened) ? `, ${calendar}` : ''}.`;
 }
 
 /**
  * `round` renews the filtered list of criteria; see `ReviewFormView`. `kept` is the reassessment
  * of the draft this one follows after a save, when the parecer saved no longer tells it.
  */
-export function initialDraft(opened: ReviewSupport, round = 0, kept: Reassessment | null = null) {
+export function initialDraft(
+  opened: ReviewSupport,
+  round = 0,
+  kept: Reassessment<ReviewEntry> | null = null,
+) {
   const editable = reviewEditable(opened.status);
   const reopened = reopenedOnOpening(opened);
   const entries = carryOver(opened.criteria, opened.review?.entries ?? [], reopened).map(
@@ -236,7 +250,6 @@ export function initialDraft(opened: ReviewSupport, round = 0, kept: Reassessmen
     processNumber: opened.review?.processNumber || '',
     applicableNorm:
       opened.review?.applicableNorm || reviewNorm(opened.calendar.year, opened.source.norm),
-    acknowledgeStale: false,
     reassessment: reassessmentOnOpening(opened) ?? kept,
     changed: {} as Record<string, boolean>,
     round,
@@ -257,11 +270,12 @@ export function initialDraft(opened: ReviewSupport, round = 0, kept: Reassessmen
 /**
  * The draft edited while a save ran, taking in the parecer that save created. When the rules
  * changed meanwhile, the criteria they reopened since that save start over, as on opening, and
- * the others keep what the reviewer typed; the reassessment is confirmed again.
+ * the others keep what the reviewer typed.
  */
 export function adoptWithEdits(current: ReviewDraft, updated: ReviewSupport): ReviewDraft {
-  if (!updated.stale) return { ...current, opened: updated };
   const reopened = reopenedOnOpening(updated);
+  const reassessment = reassessmentOnOpening(updated) ?? current.reassessment;
+  if (reopened === null) return { ...current, opened: updated, reassessment };
   const entries = carryOver(updated.criteria, current.entries, reopened).map(
     ({ id, outcome, saved }) =>
       outcome === 'reopened' || !saved
@@ -281,7 +295,6 @@ export function adoptWithEdits(current: ReviewDraft, updated: ReviewSupport): Re
             entries,
             reviewNorm(updated.calendar.year, updated.source.norm),
           ),
-    acknowledgeStale: false,
-    reassessment: reassessmentOnOpening(updated) ?? current.reassessment,
+    reassessment,
   };
 }

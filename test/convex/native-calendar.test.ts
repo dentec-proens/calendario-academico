@@ -297,7 +297,9 @@ test('a legacy review without submission cannot certify current rules or export 
   expect(support.review?.entries).toEqual(prior.entries);
   await expect(
     admin.query(api.reviews.exportReview, { id: record.id, revision: 1 }),
-  ).rejects.toThrow('O parecer está desatualizado. Reabra, confira e salve antes de exportar.');
+  ).rejects.toThrow(
+    'O parecer está desatualizado. Reavalie os critérios e confirme a reavaliação antes de exportar.',
+  );
   expect(support.review).not.toHaveProperty('submissionId');
   const body = {
     schemaVersion: 7 as const,

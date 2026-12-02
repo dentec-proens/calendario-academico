@@ -341,9 +341,13 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
     page.locator(`[data-notes="${criterion}"]`),
     'reopening the same calendar preserves the unsaved review after filtering the calendar list',
   ).toHaveValue('Observação sintética preservada no Convex.');
-  if (await page.locator('#review-stale').count()) await page.locator('#review-stale').click();
   // The reopened draft is the reviewer's edit, so it saves by itself.
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
+  // A parecer of an earlier version counts, and is exported, once the reassessment is confirmed.
+  if (await page.locator('#review-confirm-reassessment').count()) {
+    await page.locator('#review-confirm-reassessment').click();
+    await expect(page.locator('#review-stale-notice')).toHaveCount(0);
+  }
   await page.locator('#preview-review').click();
   await expect(page.locator('#review-preview table')).toBeVisible();
   await expect(page.locator('#review-preview')).toContainText(

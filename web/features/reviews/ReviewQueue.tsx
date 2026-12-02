@@ -34,6 +34,19 @@ export function reviewState(review: QueueItem['review']) {
       action: 'Reavaliar parecer',
       Icon: RefreshCw,
     } as const;
+  // A reassessment saved under the current rules still has reopened criteria to assess.
+  if (typeof review.reopened === 'number' && review.rulesChanged === false)
+    return {
+      tone: 'warning',
+      label: [
+        `${review.reopened} ${review.reopened === 1 ? 'critério reaberto' : 'critérios reabertos'} a reavaliar`,
+        review.calendarChanged ? 'calendário também alterado' : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      action: 'Reavaliar parecer',
+      Icon: RefreshCw,
+    } as const;
   // Rules adopted since the parecer was saved reopen some criteria; the others stay assessed. When
   // they reopen none and the calendar holds, what is left is confirming the assessments.
   if (review.reopened !== null) {

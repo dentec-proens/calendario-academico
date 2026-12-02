@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 import {
-  acknowledgementLabel,
   adoptWithEdits,
   assumeSaved,
   initialDraft,
   reassessmentNotice,
+  reassessmentToConfirm,
   staleReason,
   type ReviewSupport,
 } from '../../web/features/reviews/review-values.ts';
@@ -72,18 +72,25 @@ test('tightened rules reopen only their criteria, keeping the others and the con
   // The previous assessment is context beside the criterion, never part of what is saved.
   expect(draft.reassessment).toEqual({
     reopened: ['c'],
-    previous: { c: { id: 'c', status: 'NAO_ATENDIDO', reviewed: true, notes: 'Edital ausente' } },
+    previous: [
+      {
+        id: 'c',
+        status: 'NAO_ATENDIDO',
+        reviewed: true,
+        notes: 'Edital ausente',
+        rulesetVersion: 'consup-292-2027-v16',
+      },
+    ],
     rulesetVersion: 'consup-292-2027-v16',
   });
   expect(draft.conclusion).toMatch(/^Conclusão escrita pelo parecerista\./);
   expect(draft.conclusion).not.toBe('Inicial');
   expect(draft.dirty).toBe(false);
   expect(staleReason(support)).toBe(
-    'Revisão desatualizada: as regras mudaram depois do último registro (v17): o critério “Critério c” voltou a “A avaliar”, e os demais foram mantidos. A avaliação anterior aparece no critério como referência. Reavalie e marque a caixa de reavaliação, abaixo da conclusão.',
+    'Revisão desatualizada: as regras mudaram depois do último registro (v17): o critério “Critério c” voltou a “A avaliar”, e os demais foram mantidos. A avaliação anterior aparece no critério como referência. Avalie o critério reaberto: o parecer é salvo sozinho.',
   );
-  expect(acknowledgementLabel(support)).toBe(
-    'Reavaliei pelas novas regras o critério “Critério c” e confirmo os demais.',
-  );
+  // The criterion is assessed, not confirmed.
+  expect(reassessmentToConfirm({ ...support, stale: true })).toBe(false);
 });
 
 test('rules that reopen every criterion send them all back, with the previous ones as context', () => {
@@ -94,8 +101,8 @@ test('rules that reopen every criterion send them all back, with the previous on
   });
   expect(draft.entries.every((item) => item.status === 'PENDENTE' && !item.reviewed)).toBe(true);
   expect(draft.entries.every((item) => item.notes === '')).toBe(true);
-  expect(Object.keys(draft.reassessment!.previous)).toEqual(['a', 'b', 'c']);
-  expect(draft.reassessment?.rulesetVersion).toBeNull();
+  expect(draft.reassessment!.previous.map((item) => item.id)).toEqual(['a', 'b', 'c']);
+  expect(draft.reassessment?.rulesetVersion).toBeUndefined();
   expect(draft.dirty).toBe(false);
   expect(staleReason(support)).toContain('todos os critérios voltaram a “A avaliar”');
 });
@@ -122,23 +129,84 @@ test('consulting a closed parecer shows what was saved, whatever the rules adopt
   );
 });
 
-test('a saved reassessment keeps what the rules reopened until another version is adopted', () => {
+test('the reassessment the saved parecer carries comes back when it is opened again', () => {
   const support = opened('em_revisao', saved, ['c']);
   const before = initialDraft(support);
-  // Saved with the reassessment confirmed and "c" still to assess, the parecer is current again.
+  // Saved under v17 with "c" still to assess: the server keeps what the rules reopened.
   const after = {
     ...support,
-    review: { ...support.review!, rulesetVersion: 'consup-292-2027-v17' },
+    review: {
+      ...support.review!,
+      rulesetVersion: 'consup-292-2027-v17',
+      entries: before.entries,
+      reassessment: before.reassessment,
+    },
     reopenedCriteria: null,
     stale: false,
   } as ReviewSupport;
-  const kept = initialDraft(after, before.round, before.reassessment);
-  expect(kept.reassessment).toEqual(before.reassessment);
-  expect(reassessmentNotice(after.criteria, kept.reassessment!)).toBe(
-    'As regras mudaram depois da avaliação anterior, feita com regras v16: o critério “Critério c” voltou a “A avaliar”. A avaliação anterior aparece no critério como referência enquanto o parecer estiver aberto.',
+  const reopened = initialDraft(after, before.round + 1);
+  expect(reopened.reassessment).toEqual(before.reassessment);
+  expect(entry(reopened, 'c')).toMatchObject({ status: 'PENDENTE', reviewed: false });
+  expect(reassessmentNotice(after.criteria, reopened.reassessment!)).toBe(
+    'As regras mudaram depois da avaliação anterior, feita com regras v16: o critério “Critério c” voltou a “A avaliar”. A avaliação anterior aparece no critério como referência.',
   );
-  // Adopting the parecer from another session starts from what it tells.
-  expect(initialDraft(after, before.round + 1).reassessment).toBeNull();
+});
+
+test('rules changing again join the criteria they reopen to those still carried', () => {
+  const carried = {
+    reopened: ['c'],
+    rulesetVersion: 'consup-292-2027-v15',
+    previous: [
+      {
+        id: 'c',
+        status: 'NAO_ATENDIDO',
+        reviewed: true,
+        notes: 'Edital ausente',
+        rulesetVersion: 'consup-292-2027-v15',
+      },
+    ],
+  };
+  const pendingC = saved.map((item) =>
+    item.id === 'c' ? { id: 'c', status: 'PENDENTE', reviewed: false, notes: '' } : item,
+  );
+  const support = opened('em_revisao', pendingC, ['a', 'c']);
+  const draft = initialDraft({
+    ...support,
+    review: { ...support.review!, reassessment: carried },
+  } as ReviewSupport);
+  expect(draft.reassessment).toEqual({
+    reopened: ['c', 'a'],
+    rulesetVersion: 'consup-292-2027-v15',
+    previous: [
+      // Still pending, "c" keeps its oldest reference; "a" was assessed under v16.
+      carried.previous[0],
+      {
+        id: 'a',
+        status: 'ATENDIDO',
+        reviewed: true,
+        notes: 'Decisão',
+        rulesetVersion: 'consup-292-2027-v16',
+      },
+    ],
+  });
+});
+
+test('a change of calendar, base or submission is confirmed, never typed again', () => {
+  const current = { ...opened('em_revisao', saved), rulesetVersion: 'consup-292-2027-v16' };
+  const moved = {
+    ...current,
+    calendar: { year: 2027, version: 2 },
+    stale: true,
+  } as ReviewSupport;
+  expect(reassessmentToConfirm(moved)).toBe(true);
+  expect(staleReason(moved)).toBe(
+    'Revisão desatualizada: o calendário ou a base institucional mudou depois do último registro. Reavalie os critérios e confirme a reavaliação em “Confirmo que reavaliei” ou ao concluir ou devolver: até lá, o parecer salvo não vale para a situação atual.',
+  );
+  const resubmitted = { ...current, submission: { id: 'outro' }, stale: true } as ReviewSupport;
+  expect(staleReason(resubmitted)).toMatch(/o parecer salvo é de um envio anterior/);
+  expect(reassessmentToConfirm({ ...moved, status: 'revisado' } as ReviewSupport)).toBe(false);
+  // The draft starts from what was saved: nothing is reopened by a new calendar version.
+  expect(initialDraft(moved).entries).toEqual(initialDraft(current as ReviewSupport).entries);
 });
 
 test('a parecer saved but not read back goes on from the revision the save returned', () => {
@@ -152,6 +220,11 @@ test('a parecer saved but not read back goes on from the revision the save retur
   });
   expect(assumed).toMatchObject({ reopenedCriteria: null, stale: false });
   expect(assumeSaved({ ...support, review: null }, draft, 1)).toBeNull();
+  // After a new calendar version, the save keeps the stamps until the reassessment is confirmed.
+  const moved = { ...support, calendar: { year: 2027, version: 2 } } as ReviewSupport;
+  const kept = assumeSaved(moved, draft, 2)!;
+  expect(kept.review).toMatchObject({ revision: 2, calendarVersion: 1 });
+  expect(kept.stale).toBe(true);
 });
 
 test('rules adopted while a save ran reopen their criteria and keep what was typed in the others', () => {
@@ -160,7 +233,6 @@ test('rules adopted while a save ran reopen their criteria and keep what was typ
   const typed = {
     ...draft,
     dirty: true,
-    acknowledgeStale: true,
     entries: draft.entries.map((item) =>
       item.id === 'b'
         ? { ...item, status: 'ATENDIDO' as const, reviewed: true, notes: 'Digitada' }
@@ -180,7 +252,7 @@ test('rules adopted while a save ran reopen their criteria and keep what was typ
     notes: 'Digitada',
   });
   expect(entry(adopted, 'c')).toEqual({ id: 'c', status: 'PENDENTE', notes: '', reviewed: false });
-  expect(adopted).toMatchObject({ dirty: true, acknowledgeStale: false });
+  expect(adopted.dirty).toBe(true);
   expect(adopted.reassessment?.reopened).toEqual(['c']);
   // Without new rules, what was typed stays as it is.
   const current = { ...updated, reopenedCriteria: null, stale: false } as ReviewSupport;

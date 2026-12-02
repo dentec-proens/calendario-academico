@@ -154,11 +154,19 @@ test('native publication gates base revisions and reviews retain concurrent revi
   );
   await campus.write(path + '/transition', { action: 'submit' });
   const second = { ...body, revision: 1, calendarVersion: 2 };
-  await assert.rejects(admin.write(reviewPath, second, 'PUT'), /Confirme a reavaliação/);
-  assert.equal(
-    (await admin.write(reviewPath, { ...second, acknowledgeStale: true }, 'PUT')).revision,
-    2,
+  // Saved without confirming the reassessment, the work is kept but still answers the first round.
+  assert.equal((await admin.write(reviewPath, second, 'PUT')).revision, 2);
+  assert.equal((await admin.read(reviewPath)).stale, true);
+  await assert.rejects(
+    admin.write(reviewPath + '/export', { revision: 2 }),
+    /parecer está desatualizado/,
   );
+  assert.equal(
+    (await admin.write(reviewPath, { ...second, revision: 2, acknowledgeStale: true }, 'PUT'))
+      .revision,
+    3,
+  );
+  assert.equal((await admin.read(reviewPath)).stale, false);
   await assert.rejects(campus.read(reviewPath), /Acesso exclusivo/);
   await admin.write(path + '/transition', { action: 'return', note: 'Confira a base.' });
   await admin.write('/api/catalogue', {
@@ -175,8 +183,10 @@ test('native publication gates base revisions and reviews retain concurrent revi
   // The new event needs no acceptance: the next save records it.
   await campus.write(path, { ...saveBody(await campus.read(path)), catalogueRevision: 1 }, 'PUT');
   const full = await inspect();
-  assert.equal(full.reviews[0].history.length, 1);
-  assert.equal(full.reviews[0].history[0].revision, 1);
+  assert.deepEqual(
+    full.reviews[0].history.map((item: { revision: number }) => item.revision),
+    [1, 2],
+  );
 });
 
 test('native calendar trash is scoped and restores without destroying archive metadata', async () => {

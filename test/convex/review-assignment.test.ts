@@ -335,19 +335,29 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
   });
   await f.client.run((ctx) => ctx.db.patch(id, { status: 'em_revisao' }));
 
-  // Saved with the reassessment confirmed and the transfer still to assess, the parecer is current
-  // under the new rules and in progress.
+  // Saved with the transfer still to assess, the parecer is current under the new rules and keeps
+  // what they reopened, so the list still counts it to reassess.
   const transferPending = (criterion: string) =>
     criterion === 'VIII' ? { status: 'ATENDIDO' as const, reviewed: false } : undefined;
-  await expect(
-    saveReview(f.ana, id, { acknowledgeStale: false, entry: transferPending }),
-  ).rejects.toThrow(/Confirme a reavaliação/);
-  await saveReview(f.ana, id, { acknowledgeStale: true, entry: transferPending });
+  await saveReview(f.ana, id, { acknowledgeStale: false, entry: transferPending });
   expect(await opened()).toEqual({
     criteria: null,
     reviewed: current.total - 1,
     total: current.total,
+    reopened: 1,
+  });
+  expect((await f.ana.query(api.reviews.review, { id })).stale).toBe(false);
+  // Once reassessed, nothing is left, while the reference stays with the parecer.
+  await saveReview(f.ana, id, { acknowledgeStale: false });
+  expect(await opened()).toEqual({
+    criteria: null,
+    reviewed: current.total,
+    total: current.total,
     reopened: null,
+  });
+  expect((await f.ana.query(api.reviews.review, { id })).review?.reassessment).toMatchObject({
+    reopened: ['VIII'],
+    rulesetVersion: 'consup-292-2027-v16',
   });
 
   // A parecer saved without a ruleset version cannot tell what still holds.

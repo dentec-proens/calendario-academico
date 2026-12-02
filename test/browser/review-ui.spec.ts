@@ -52,7 +52,7 @@ test('2027 rules send legacy assessments back to the reviewer and show them besi
   expect(await page.evaluate(() => window.reviewUiTest.calls.saves)).toBe(0);
 });
 
-test('tightened rules reopen only their criteria, keep the others and save after the confirmation', async ({
+test('tightened rules reopen only their criteria, keep the others and save as they are assessed', async ({
   page,
   fixtureServer,
 }) => {
@@ -85,44 +85,26 @@ test('tightened rules reopen only their criteria, keep the others and save after
   const total = await page.locator('#review-items > li').count();
   await expect(page.locator('#review-progress')).toHaveText(`${total - 1} de ${total}`);
   await expect(page.locator('#review-stale-notice')).toHaveText(
-    'Revisão desatualizada: as regras mudaram depois do último registro (v17): o critério “Editais de transferência e reingresso” voltou a “A avaliar”, e os demais foram mantidos. A avaliação anterior aparece no critério como referência. Reavalie e marque a caixa de reavaliação, abaixo da conclusão.',
+    'Revisão desatualizada: as regras mudaram depois do último registro (v17): o critério “Editais de transferência e reingresso” voltou a “A avaliar”, e os demais foram mantidos. A avaliação anterior aparece no critério como referência. Avalie o critério reaberto: o parecer é salvo sozinho.',
   );
-  await expect(page.locator('#review-stale-label')).toHaveText(
-    'Reavaliei pelas novas regras o critério “Editais de transferência e reingresso” e confirmo os demais.',
-  );
+  // New rules are assessed criterion by criterion, never confirmed as a whole.
+  await expect(page.locator('#review-confirm-reassessment')).toHaveCount(0);
   // Opening is not an edit: nothing waits to be saved, and nothing is.
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
 
   // Until the reassessment is saved, the return has no criteria from the parecer.
   await page.locator('[data-lifecycle-action="return"]').click();
   await expect(page.locator('#lifecycle-fill-unavailable')).toHaveText(
-    'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com a reavaliação confirmada.',
+    'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com os critérios reabertos avaliados.',
   );
   await page.getByRole('button', { name: 'Cancelar' }).click();
 
   await holdTimers(page);
   await transfer.locator('[data-choice="NAO_ATENDIDO"]').click();
-  await expect(page.locator('.review-save-status')).toHaveText(
-    'Alterações ainda não salvas: para salvar, marque a caixa de reavaliação, abaixo da conclusão.',
-  );
-  // Several autosave waits go by without a save.
-  await page.clock.runFor(2000);
-  expect(await saves(page)).toBe(0);
-  // Enter saves nothing either, and asks nothing of the browser about the confirmation.
-  await page.evaluate(() =>
-    document.querySelector('#review-stale')?.addEventListener('invalid', () => {
-      document.documentElement.dataset.invalidStale = 'reported';
-    }),
-  );
-  await page.locator('#review-process').press('Enter');
-  await page.clock.runFor(2000);
-  expect(await saves(page)).toBe(0);
-  expect(await page.evaluate(() => document.documentElement.dataset.invalidStale)).toBeUndefined();
-  await page.locator('#review-stale').check();
+  await expect(page.locator('.review-save-status')).toHaveText('Alterações ainda não salvas.');
   await page.clock.runFor(2000);
   await expect.poll(() => saves(page)).toBe(1);
   const saved = await page.evaluate(() => window.reviewUiTest.calls.lastSave);
-  expect(saved?.acknowledgeStale).toBe(true);
   expect(saved?.entries.find((entry) => entry.id === 'VIII')).toEqual({
     id: 'VIII',
     status: 'NAO_ATENDIDO',
@@ -136,8 +118,7 @@ test('tightened rules reopen only their criteria, keep the others and save after
     notes: 'Conferência anterior.',
   });
   expect(saved?.conclusion).toMatch(/^Conclusão anterior do parecerista\./);
-  // Saved under the new rules, the parecer is current; while it stays open, the reassessment keeps
-  // its context.
+  // Saved under the new rules, the parecer is current and keeps the reassessment's context.
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await expect(page.locator('#review-stale-notice')).toHaveCount(0);
   await expect(transfer.locator('[data-reopened]')).toHaveText('Regra alterada');
@@ -145,11 +126,11 @@ test('tightened rules reopen only their criteria, keep the others and save after
     'Avaliação anterior (regras v16): Não aplicável — Edital a critério do campus.',
   );
   await expect(page.locator('#review-reassessment-notice')).toHaveText(
-    'As regras mudaram depois da avaliação anterior, feita com regras v16: o critério “Editais de transferência e reingresso” voltou a “A avaliar”. A avaliação anterior aparece no critério como referência enquanto o parecer estiver aberto.',
+    'As regras mudaram depois da avaliação anterior, feita com regras v16: o critério “Editais de transferência e reingresso” voltou a “A avaliar”. A avaliação anterior aparece no critério como referência.',
   );
 });
 
-test('confirming the reassessment before reassessing keeps the reopened criteria marked', async ({
+test('a reassessment in progress keeps its reopened criteria when the parecer is opened again', async ({
   page,
   fixtureServer,
 }) => {
@@ -159,8 +140,8 @@ test('confirming the reassessment before reassessing keeps the reopened criteria
   await page.getByRole('tab', { name: 'Em análise' }).click();
   await page.locator('[data-open-review="synthetic-review"]').click();
   const transfer = page.locator('#review-items > li:has([data-fields="VIII"])');
-  // The confirmation alone is an edit: it saves the parecer with the transfer still to assess.
-  await page.locator('#review-stale').check();
+  // Any other edit saves the parecer under the new rules, with the transfer still to assess.
+  await page.locator('#review-process').fill('23354.000021/2027-21');
   await expect.poll(() => saves(page)).toBe(1);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   expect(
@@ -168,12 +149,24 @@ test('confirming the reassessment before reassessing keeps the reopened criteria
       window.reviewUiTest.calls.lastSave?.entries.find((entry) => entry.id === 'VIII'),
     ),
   ).toMatchObject({ status: 'PENDENTE', reviewed: false });
+  // Opened again midway, the saved parecer still tells what was reopened and what it said before.
+  await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
+  await expect(
+    page.locator('#review-calendars > li').first().locator('[data-review-label]'),
+  ).toHaveText('1 critério reaberto a reavaliar');
+  await page.locator('[data-open-review="synthetic-review"]').click();
+  await expect(page.locator('#review-process')).toHaveValue('23354.000021/2027-21');
   await expect(transfer.locator('[data-reopened]')).toHaveText('Regra alterada');
-  await expect(transfer.locator('[data-previous]')).toContainText(
-    'Avaliação anterior (regras v16)',
+  await expect(transfer.locator('[data-choice="PENDENTE"]')).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(transfer.locator('[data-previous]')).toHaveText(
+    'Avaliação anterior (regras v16): Não aplicável — Edital a critério do campus.',
   );
   await expect(page.locator('#review-reassessment-notice')).toBeVisible();
-  // Later saves keep them while the parecer stays open.
+  await expect(page.locator('#review-stale-notice')).toHaveCount(0);
+  // Reassessing the last criterion keeps the reference beside it.
   await transfer.locator('[data-choice="ATENDIDO"]').click();
   await expect.poll(() => saves(page)).toBe(2);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
@@ -181,15 +174,95 @@ test('confirming the reassessment before reassessing keeps the reopened criteria
   await expect(transfer.locator('[data-previous]')).toContainText(
     'Avaliação anterior (regras v16)',
   );
-  // Opened again, the parecer is what was saved under the current rules.
-  await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
+});
+
+test('a new calendar version is confirmed in the notice, never typed again', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.goto(await fixtureServer('review'));
+  await expect(page.locator('[data-open-review]').first()).toBeVisible();
+  await page.evaluate(() => {
+    window.reviewUiTest.publishAssessedReview();
+    window.reviewUiTest.publishCalendarChange();
+  });
+  await page.getByRole('tab', { name: 'Em análise' }).click();
   await page.locator('[data-open-review="synthetic-review"]').click();
-  await expect(transfer.locator('[data-choice="ATENDIDO"]')).toHaveAttribute(
-    'aria-checked',
-    'true',
+  await expect(page.locator('#review-stale-notice')).toContainText(
+    'o calendário ou a base institucional mudou depois do último registro',
   );
-  await expect(page.locator('#review-reassessment-notice')).toHaveCount(0);
-  await expect(transfer.locator('[data-previous]')).toHaveCount(0);
+  // An edit is saved at once, and the parecer stays outdated until confirmed.
+  await page.locator('#review-process').fill('23354.000031/2027-31');
+  await expect.poll(() => saves(page)).toBe(1);
+  await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
+  await expect(page.locator('#review-stale-notice')).toBeVisible();
+  await page.locator('#review-confirm-reassessment').click();
+  await expect.poll(() => page.evaluate(() => window.reviewUiTest.calls.confirmations)).toBe(1);
+  await expect(page.locator('#review-stale-notice')).toHaveCount(0);
+  await expect(page.locator('#review-message')).toContainText('Reavaliação confirmada');
+  await expect(page.locator('#review-remote-notice')).toHaveCount(0);
+  await expect(page.locator('#review-process')).toHaveValue('23354.000031/2027-31');
+  expect(await saves(page)).toBe(1);
+});
+
+test('concluding an outdated parecer states the reassessment with the decision', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.goto(await fixtureServer('review'));
+  await expect(page.locator('[data-open-review]').first()).toBeVisible();
+  await page.evaluate(() => {
+    window.reviewUiTest.publishAssessedReview();
+    window.reviewUiTest.publishCalendarChange();
+  });
+  await page.getByRole('tab', { name: 'Em análise' }).click();
+  await page.locator('[data-open-review="synthetic-review"]').click();
+  const conclude = page.locator('[data-lifecycle-action="conclude"]');
+  await expect(conclude).toBeEnabled();
+  await conclude.click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText(
+    'O calendário mudou desde a sua avaliação. Confirmo que reavaliei os critérios.',
+  );
+  await dialog.getByRole('button', { name: 'Concluir revisão' }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.reviewUiTest.calls.lastTransition))
+    .toMatchObject({ action: 'conclude', reassessed: true, reviewRevision: 1 });
+});
+
+test('returning an outdated parecer asks for the reassessment before the note', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.goto(await fixtureServer('review'));
+  await expect(page.locator('[data-open-review]').first()).toBeVisible();
+  await page.evaluate(() => {
+    window.reviewUiTest.publishAssessedReview();
+    window.reviewUiTest.publishCalendarChange();
+  });
+  await page.getByRole('tab', { name: 'Em análise' }).click();
+  await page.locator('[data-open-review="synthetic-review"]').click();
+  await page.locator('[data-lifecycle-action="return"]').click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Confirmo que reavaliei os critérios.');
+  // Without the confirmation, nothing opens.
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.locator('#lifecycle-return-note')).toHaveCount(0);
+  await page.locator('[data-lifecycle-action="return"]').click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Confirmo que reavaliei' })
+    .click();
+  await page.locator('#lifecycle-return-note').fill('Ajuste a semana letiva.');
+  await page.locator('.lifecycle-form button[type="submit"]').click();
+  await expect
+    .poll(() => page.evaluate(() => window.reviewUiTest.calls.lastTransition))
+    .toMatchObject({
+      action: 'return',
+      note: 'Ajuste a semana letiva.',
+      reassessed: true,
+      reviewRevision: 1,
+    });
 });
 
 test('direct review separates the rule, the record and the assessment on keyboard and mobile', async ({
@@ -605,7 +678,7 @@ test('a first save not read back nor shown live is read once more', async ({
   await expect(page.locator('#review-message')).toBeEmpty();
 });
 
-test('a calendar changed while saving asks for the confirmation again before the next save', async ({
+test('a calendar changed while saving goes on saving and asks for the reassessment', async ({
   page,
   fixtureServer,
 }) => {
@@ -623,20 +696,15 @@ test('a calendar changed while saving asks for the confirmation again before the
   await expect(page.locator('#review-message')).toContainText(
     'mudaram enquanto o parecer era salvo',
   );
-  await expect(page.locator('#review-stale')).not.toBeChecked();
-  await expect(page.locator('.review-save-status')).toHaveText(
-    'Alterações ainda não salvas: para salvar, marque a caixa de reavaliação, abaixo da conclusão.',
-  );
-  await page.clock.runFor(3000);
-  expect(await saves(page)).toBe(1);
-  await page.locator('#review-stale').check();
   await page.clock.runFor(2000);
   await expect.poll(() => saves(page)).toBe(2);
   expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave)).toMatchObject({
     processNumber: '23354.000011/2027-11',
-    acknowledgeStale: true,
     calendarVersion: 2,
   });
+  await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
+  await expect(page.locator('#review-stale-notice')).toBeVisible();
+  await expect(page.locator('#review-confirm-reassessment')).toBeVisible();
 });
 
 test('a failed save of a parecer a colleague then takes waits without offering a retry', async ({
@@ -658,7 +726,7 @@ test('a failed save of a parecer a colleague then takes waits without offering a
   await expect(page.locator('#review-process')).toHaveValue('Processo do rascunho local');
 });
 
-test('after new rules, nothing saves by itself until the reassessment is confirmed', async ({
+test('after new rules, an assessment saves by itself without a confirmation', async ({
   page,
   fixtureServer,
 }) => {
@@ -669,28 +737,10 @@ test('after new rules, nothing saves by itself until the reassessment is confirm
   await page.locator('[data-open-review]').first().click();
   await holdTimers(page);
   await page.locator('#review-items > li').first().locator('[data-choice="ATENDIDO"]').click();
-  await expect(page.locator('.review-save-status')).toHaveText(
-    'Alterações ainda não salvas: para salvar, marque a caixa de reavaliação, abaixo da conclusão.',
-  );
-  // Several autosave waits go by without a save.
-  await page.clock.runFor(2000);
-  expect(await saves(page)).toBe(0);
-  // Enter saves nothing either, and asks nothing of the browser about the confirmation.
-  await page.evaluate(() =>
-    document.querySelector('#review-stale')?.addEventListener('invalid', () => {
-      document.documentElement.dataset.invalidStale = 'reported';
-    }),
-  );
-  await page.locator('#review-process').press('Enter');
-  await page.clock.runFor(2000);
-  expect(await saves(page)).toBe(0);
-  expect(await page.evaluate(() => document.documentElement.dataset.invalidStale)).toBeUndefined();
-  await page.locator('#review-stale').check();
+  await expect(page.locator('.review-save-status')).toHaveText('Alterações ainda não salvas.');
   await page.clock.runFor(2000);
   await expect.poll(() => saves(page)).toBe(1);
-  expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.acknowledgeStale)).toBe(
-    true,
-  );
+  await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
 });
 
 test('review refreshes a pristine snapshot and saves nothing over a remote change to a draft', async ({
