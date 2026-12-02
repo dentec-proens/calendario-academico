@@ -28,6 +28,11 @@ export interface RehearsalCalendar {
    * no copy of its own until the publication freezes one.
    */
   submitted?: RehearsalSubmission;
+  /**
+   * Whether a published calendar keeps the copy of the base it was published under, in
+   * `publication` or, until the migration ends, in its own fields.
+   */
+  frozen?: boolean;
 }
 export interface RehearsalBase {
   revision: number;
@@ -78,7 +83,10 @@ export function rehearseCalendar(
   base: RehearsalBase,
 ): RehearsalResult {
   // A published calendar reads only the base frozen with it, and there is nothing to return.
-  if (isPublished(calendar.status)) return { outcome: 'unaffected' };
+  if (isPublished(calendar.status))
+    return calendar.frozen
+      ? { outcome: 'unaffected' }
+      : { outcome: 'fails', error: 'Calendário publicado sem a cópia da base.' };
   const stored = JSON.parse(JSON.stringify(calendar.state)) as Record<string, unknown>;
   try {
     const state = {

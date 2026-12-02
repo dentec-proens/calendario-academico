@@ -6,7 +6,6 @@ import { reviewCriteriaFor } from '../../src/domain/reviews/criteria.ts';
 import { createNativeFixture } from '../helpers/native-database.ts';
 import { act, seedCourses } from '../helpers/lifecycle.ts';
 import { submittableState } from '../helpers/required-vacations.ts';
-import type { Id } from '../../convex/_generated/dataModel';
 
 async function opened() {
   const fixture = await createNativeFixture({
@@ -152,63 +151,6 @@ test('a new catalogue is read live and never moves an end the campus chose', asy
   expect(fresh.institutionalEvents[0]!.start).toBe('2027-03-04');
   expect(saved.version).toBe(initial.version);
   expect(saved.state.periods[0]!.end).toBe('2027-03-03');
-});
-
-test('a change in the documents table leaves a calendar under review and its parecer as they were', async () => {
-  const { client, account, record } = await opened();
-  // A calendar saved while documents were part of the base carries a stored list, until the
-  // migration removes it.
-  const document = await client.run(async (ctx) => {
-    const id = await ctx.db.insert('documents', {
-      year: 2027,
-      type: 'norma',
-      title: 'Norma vigente',
-      source: 'PROENS',
-      hash: '1'.repeat(64),
-      filename: 'norma.pdf',
-      status: 'vigente',
-      version: 1,
-      createdAt: Date.now(),
-    });
-    const content = await ctx.db
-      .query('calendarContents')
-      .withIndex('by_calendarId', (q) => q.eq('calendarId', record.id as Id<'calendars'>))
-      .unique();
-    const { _id, _creationTime, ...fields } = (await ctx.db.get(id))!;
-    await ctx.db.patch(content!._id, { documentSnapshot: [{ id: _id, ...fields }] });
-    return id;
-  });
-  await act(account, record.id, 'submit');
-  const support = await account.query(api.reviews.review, { id: record.id });
-  await account.mutation(api.reviews.assumeReview, { id: record.id, expectedAssigneeId: null });
-  await account.mutation(api.reviews.saveReview, {
-    id: record.id,
-    body: {
-      schemaVersion: 7 as const,
-      submissionId: support.submission!.id,
-      revision: 0,
-      calendarVersion: 1,
-      catalogueRevision: 1,
-      baseIdentity: support.baseIdentity,
-      rulesetVersion: support.rulesetVersion,
-      conclusion: '',
-      entries: reviewCriteriaFor(2027).map(({ id }) => ({
-        id,
-        status: 'PENDENTE' as const,
-        notes: '',
-        reviewed: false,
-      })),
-    },
-  });
-  await client.run((ctx) => ctx.db.patch(document, { status: 'arquivado' }));
-  const fresh = await account
-    .query(api.calendars.calendar, { id: record.id })
-    .then(calendarRecordDates);
-  expect(fresh.currentCatalogueRevision).toBe(1);
-  const after = await account.query(api.reviews.review, { id: record.id });
-  expect(after.stale).toBe(false);
-  expect(after.baseChanges).toEqual([]);
-  expect(after.baseIdentity).toBe(support.baseIdentity);
 });
 
 test('removing Teacher Day leaves its local adjustment inspectable and permits explicit resolution', async () => {

@@ -145,6 +145,35 @@ test('the publication refuses content that differs from the submission reviewed'
   );
 });
 
+test('the parecer of a published calendar answers the rules it was published under', async () => {
+  const fixture = await draftUnderOldRules();
+  const { account, record, client } = fixture;
+  const id = record.id as Id<'calendars'>;
+  await act(account, id, 'submit');
+  await saveReview(account, id);
+  await act(account, id, 'conclude');
+  await act(account, id, 'publish', { sei: '23411.000001/2027-11' });
+  // As if the calendar had been published under rules that later versions tightened.
+  const content = (await storedContent(fixture, id))!;
+  await client.run(async (ctx) => {
+    await ctx.db.patch(content._id, {
+      publication: { ...content.publication!, rulesetVersion: previousRules },
+    });
+    const review = await ctx.db
+      .query('reviews')
+      .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
+      .unique();
+    await ctx.db.patch(review!._id, { rulesetVersion: previousRules });
+  });
+  const opened = await account.query(api.reviews.review, { id });
+  expect(opened.rulesetVersion).toBe(previousRules);
+  expect(opened.stale).toBe(false);
+  expect(opened.reopenedCriteria).toBeNull();
+  await expect(
+    account.query(api.reviews.exportReview, { id, revision: opened.review!.revision }),
+  ).resolves.toMatchObject({ body: expect.any(String) });
+});
+
 test('rules changed during the review are reassessed in the parecer, without a return', async () => {
   const fixture = await draftUnderOldRules();
   const { account, record, client, current } = fixture;

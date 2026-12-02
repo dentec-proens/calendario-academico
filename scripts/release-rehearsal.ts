@@ -36,11 +36,16 @@ export function rehearseBackup(zip: string): RehearsalReport {
   const { tables } = readSnapshot(zip);
   const rows = <T>(name: string) => (tables[name] ?? []) as Row<T>[];
   const campuses = new Map(rows<{ name: string }>('campuses').map((row) => [row._id, row.name]));
-  // Only what the campus wrote: before or after the migration that left the base out of contents.
+  // What the campus wrote, and the copy a published calendar froze: in `publication`, or in the
+  // content's own fields before the migration that left the base out of contents.
   const contents = new Map(
-    rows<{ calendarId: string } & Pick<RehearsalCalendar, 'state'>>('calendarContents').map(
-      (row) => [row.calendarId, row],
-    ),
+    rows<
+      { calendarId: string } & Pick<RehearsalCalendar, 'state'> & {
+          publication?: unknown;
+          institutionalSnapshot?: unknown;
+          catalogueRevision?: unknown;
+        }
+    >('calendarContents').map((row) => [row.calendarId, row]),
   );
   const submissions = new Map(
     rows<RehearsalSubmission>('calendarSubmissions').map((row) => [row._id, row]),
@@ -93,6 +98,10 @@ export function rehearseBackup(zip: string): RehearsalReport {
     const result = rehearseCalendar(
       {
         state: content!.state,
+        frozen:
+          content!.publication !== undefined ||
+          (content!.institutionalSnapshot !== undefined &&
+            content!.catalogueRevision !== undefined),
         status: row.status,
         year: row.year,
         campus: campus!,

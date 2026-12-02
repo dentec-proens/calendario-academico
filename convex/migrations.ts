@@ -78,6 +78,8 @@ export function contentWithPublication(
 /** Reads the calendar's status in the same transaction; its version and `updatedAt` stay. */
 export const migrateContentPublication = migrations.define({
   table: 'calendarContents',
+  // A content holds a whole calendar; small batches keep each transaction far from its limits.
+  batchSize: 10,
   migrateOne: async (ctx, content) =>
     contentWithPublication(content, await ctx.db.get(content.calendarId)),
 });
@@ -94,6 +96,8 @@ export function withoutDocuments(row: { documentSnapshot?: unknown }) {
 /** The rest of the submission's copy, the base and the rules it was made under, stays. */
 export const clearSubmissionDocuments = migrations.define({
   table: 'calendarSubmissions',
+  // A submission keeps a whole calendar, up to `maximumSubmissionBytes`.
+  batchSize: 10,
   migrateOne: (_ctx, row) => withoutDocuments(row),
 });
 
@@ -102,7 +106,7 @@ export const clearReviewDocuments = migrations.define({
   migrateOne: (_ctx, row) => withoutDocuments(row),
 });
 
-/** After `clearReviewDocuments`, so no save copies the field back into an archived revision. */
+/** After `clearReviewDocuments`, in the order a save archives a parecer. */
 export const clearReviewVersionDocuments = migrations.define({
   table: 'reviewVersions',
   migrateOne: (_ctx, row) => withoutDocuments(row),

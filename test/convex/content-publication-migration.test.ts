@@ -191,6 +191,34 @@ test('the migrations freeze what was published, clear every copy and keep the ca
   expect(before.versions.length).toBeGreaterThan(0);
   // Until the migration ends, a published calendar still reads the copy kept in its own fields.
   const shown = await campus.query(api.calendars.calendar, { id: published });
+  // Nor does any reading of a parecer or a submission fail on the stored documents meanwhile.
+  const [review] = before.reviews;
+  const [submission] = before.submissions;
+  const readings = async () => ({
+    review: await admin.query(api.reviews.review, { id: published }),
+    history: await admin.query(api.reviews.reviewHistory, {
+      id: published,
+      paginationOpts: { numItems: 20, cursor: null },
+    }),
+    decided: await Promise.all(
+      [review!, ...before.versions].map(({ revision }) =>
+        admin.query(api.reviews.submissionReview, {
+          id: published,
+          submissionId: submission!._id,
+          revision,
+        }),
+      ),
+    ),
+    exported: await admin.query(api.reviews.exportReview, {
+      id: published,
+      revision: review!.revision,
+    }),
+    submitted: await campus.query(api.calendars.submissionContent, {
+      id: published,
+      submissionId: submission!._id,
+    }),
+  });
+  const during = await readings();
 
   await fixture.client.mutation(internal.migrations.start, {});
   await fixture.client.finishAllScheduledFunctions(vi.runAllTimers);
@@ -233,4 +261,5 @@ test('the migrations freeze what was published, clear every copy and keep the ca
   expect(after.versions).toEqual(before.versions.map(without));
   // The calendar in force reads the same base and rules from its publication.
   expect(await campus.query(api.calendars.calendar, { id: published })).toEqual(shown);
+  expect(await readings()).toEqual(during);
 });

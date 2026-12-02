@@ -167,7 +167,7 @@ export function reviewIsCurrent(
   );
 }
 
-/** Read the same assessment from persisted calendar records in either adapter. */
+/** What differs between a copy of the base a calendar kept, such as a submission's, and the base in force. */
 export function inspectCalendar<E extends InstitutionalEventSnapshot>(
   record: { state: BaseScope; catalogueRevision: number; institutionalSnapshot: E[] },
   latest: {

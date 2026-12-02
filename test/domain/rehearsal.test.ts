@@ -67,8 +67,17 @@ test('a calendar under review needs a return when newer rules leave it a pendenc
 });
 
 test('a published calendar reads only its frozen base and has nothing to return', () => {
-  const published = { ...calendar('enviado', 'consup-292-2027-v6'), status: 'vigente' as const };
+  const published = {
+    ...calendar('enviado', 'consup-292-2027-v6'),
+    status: 'vigente' as const,
+    frozen: true,
+  };
   expect(rehearseCalendar(published, base)).toEqual({ outcome: 'unaffected' });
+  // The migration refuses a published calendar without the copy, so the release stops here first.
+  expect(rehearseCalendar({ ...published, frozen: false }, base)).toEqual({
+    outcome: 'fails',
+    error: 'Calendário publicado sem a cópia da base.',
+  });
 });
 
 test('a calendar under review with changed events and no pendency has its parecer reassessed', () => {

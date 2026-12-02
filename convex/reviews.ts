@@ -275,7 +275,8 @@ export const review = query({
       record,
       projectDates(compatibility.snapshot.events, record.state.events),
     );
-    const currentRules = rulesetVersion(record.state);
+    // The rules that assess the calendar: those in force until its publication, then the frozen ones.
+    const currentRules = compatibility.snapshot.rulesetVersion;
     const submitted = row.currentSubmissionId ? await ctx.db.get(row.currentSubmissionId) : null;
     return clean({
       ...support,
@@ -588,7 +589,7 @@ export const exportReview = query({
       !reviewForSubmission(prior, row) ||
       !reviewIsCurrent(prior, record.version, {
         identity: compatibility.identity,
-        rulesetVersion: rulesetVersion(record.state),
+        rulesetVersion: compatibility.snapshot.rulesetVersion,
       })
     )
       fail(

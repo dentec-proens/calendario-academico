@@ -168,10 +168,13 @@ test('a published calendar under the rules before v10 stays as it was', async ()
   expect(record.state.rulesetVersion).toBe('consup-292-2027-v9');
   // Publishing froze the base: the release has nothing to return.
   expect(
-    rehearseCalendar({ ...record, status: 'vigente', campus: 'A', year: 2027 } as never, {
-      revision: 1,
-      events: [],
-    }),
+    rehearseCalendar(
+      { ...record, status: 'vigente', campus: 'A', year: 2027, frozen: true } as never,
+      {
+        revision: 1,
+        events: [],
+      },
+    ),
   ).toEqual({ outcome: 'unaffected' });
 });
 
