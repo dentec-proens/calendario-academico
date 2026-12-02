@@ -85,12 +85,18 @@ function Summary({
   render,
   reviewedCount,
   confirmReassessment,
+  notice,
 }: {
-  render: (reviewedCount: number, confirmReassessment?: () => void) => ReactNode;
+  render: (
+    reviewedCount: number,
+    confirmReassessment: (() => void) | undefined,
+    notice: ReactNode,
+  ) => ReactNode;
   reviewedCount: number;
   confirmReassessment?: () => void;
+  notice: ReactNode;
 }) {
-  return render(reviewedCount, confirmReassessment);
+  return render(reviewedCount, confirmReassessment, notice);
 }
 
 export default function ReviewEditor({
@@ -112,10 +118,15 @@ export default function ReviewEditor({
   /** Reports an outcome; confirmations are the default tone. */
   onMessage: (message: string, tone?: NoticeTone) => void;
   /**
-   * What precedes the form, given the criteria assessed in the form so far and how to confirm the
-   * reassessment of the saved parecer, absent while there is nothing to confirm or work to save.
+   * What precedes the form, given the criteria assessed in the form so far, how to confirm the
+   * reassessment of the saved parecer, absent while there is nothing to confirm or work to save,
+   * and the notice of a change from another session, which belongs with the rest of the context.
    */
-  renderSummary: (reviewedCount: number, confirmReassessment?: () => void) => ReactNode;
+  renderSummary: (
+    reviewedCount: number,
+    confirmReassessment: (() => void) | undefined,
+    notice: ReactNode,
+  ) => ReactNode;
   returned?: ReturnedRound;
   /** The decisions about the calendar, shown in the bar beside the state of the save. */
   actions?: ReactNode;
@@ -470,69 +481,70 @@ export default function ReviewEditor({
       onMessage('O parecer mostra a versão atual.');
     });
   }
-  return (
-    <>
-      {remote && dirty ? (
-        <Notice
-          tone="warning"
-          announce="polite"
-          id="review-remote-notice"
-          actions={
-            <Button
-              type="button"
-              id="review-discard-remote"
-              variant="secondary"
-              disabled={busy}
-              onClick={discardForCurrent}
-            >
-              Descartar e usar a versão atual
-            </Button>
-          }
-        >
-          O calendário, a base institucional ou o parecer mudou em outra sessão. Suas alterações
-          foram preservadas, mas não serão salvas sobre a versão atual. Copie as observações que
-          quiser manter e use “Descartar e usar a versão atual”.
-        </Notice>
-      ) : null}
-      <ReviewFormView
-        summary={
-          <Summary
-            render={renderSummary}
-            reviewedCount={draft.entries.filter((entry) => entry.reviewed).length}
-            confirmReassessment={
-              reassessmentToConfirm(draft.opened) && !readOnly && !work && !dirty && !remoteChanged
-                ? confirmReassessment
-                : undefined
-            }
-          />
+  // Said with the rest of the context, above the tabs, whichever of them is open.
+  const remoteNotice =
+    remote && dirty ? (
+      <Notice
+        tone="warning"
+        announce="polite"
+        id="review-remote-notice"
+        actions={
+          <Button
+            type="button"
+            id="review-discard-remote"
+            variant="secondary"
+            disabled={busy}
+            onClick={discardForCurrent}
+          >
+            Descartar e usar a versão atual
+          </Button>
         }
-        draft={draft}
-        returned={returned}
-        busy={busy}
-        saveState={saveState}
-        locked={locked}
-        readOnly={readOnly}
-        heldBy={heldBy}
-        pending={pending ? 'save' : confirming ? 'confirm' : ''}
-        error={error}
-        tab={tab}
-        onTab={onTab}
-        rounds={rounds}
-        actions={actions}
-        reviewExport={reviewExport}
-        conclusionRef={conclusionRef}
-        // Enter in a field saves at once what the autosave would save, and otherwise does nothing:
-        // nothing is validated.
-        saveNow={() => {
-          if (autosave && !remoteChanged) submitNow();
-        }}
-        retry={saveState === 'failed' && !!error && !remote ? () => submitNow() : undefined}
-        conclusionEditable={conclusionEditable}
-        onEditConclusion={() => setConclusionEditable(true)}
-        changeField={changeField}
-        changeEntry={changeEntry}
-        exportReview={exportReview}
-      />
-    </>
+      >
+        O calendário, a base institucional ou o parecer mudou em outra sessão. Suas alterações foram
+        preservadas, mas não serão salvas sobre a versão atual. Copie as observações que quiser
+        manter e use “Descartar e usar a versão atual”.
+      </Notice>
+    ) : null;
+  return (
+    <ReviewFormView
+      summary={
+        <Summary
+          render={renderSummary}
+          reviewedCount={draft.entries.filter((entry) => entry.reviewed).length}
+          confirmReassessment={
+            reassessmentToConfirm(draft.opened) && !readOnly && !work && !dirty && !remoteChanged
+              ? confirmReassessment
+              : undefined
+          }
+          notice={remoteNotice}
+        />
+      }
+      draft={draft}
+      returned={returned}
+      busy={busy}
+      saveState={saveState}
+      locked={locked}
+      readOnly={readOnly}
+      heldBy={heldBy}
+      pending={pending ? 'save' : confirming ? 'confirm' : ''}
+      error={error}
+      tab={tab}
+      onTab={onTab}
+      rounds={rounds}
+      actions={actions}
+      reviewExport={reviewExport}
+      conclusionRef={conclusionRef}
+      // Enter in a field saves at once what the autosave would save, and otherwise does nothing:
+      // nothing is validated.
+      saveNow={() => {
+        if (autosave && !remoteChanged) submitNow();
+      }}
+      retry={saveState === 'failed' && !!error && !remote ? () => submitNow() : undefined}
+      conclusionEditable={conclusionEditable}
+      onEditConclusion={() => setConclusionEditable(true)}
+      changeField={changeField}
+      changeEntry={changeEntry}
+      exportReview={exportReview}
+    />
   );
 }

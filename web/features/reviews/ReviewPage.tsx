@@ -66,7 +66,8 @@ export default function ReviewPage() {
   }, [calendarId, result, drafts]);
   return (
     <section id="review-panel" className="page" aria-busy={!result}>
-      <div className="panel">
+      {/* One card while there is no parecer to show; opened, the parecer brings its own two. */}
+      <div className={opened ? undefined : 'panel'}>
         {!result ? <LoadingIndicator label="Carregando parecer…" /> : null}
         {/* Stays in view while the long form scrolls, so an outcome is never out of sight. */}
         <div id="review-message" role="status" aria-live="polite">
@@ -152,7 +153,8 @@ function OpenedReview({
         }
       : undefined;
   }, [answered, opened.criteria]);
-  return (
+  // Which calendar and which submission, and what its situation allows: the top of the context.
+  const header = (
     <>
       <div className="review-header">
         <div className="review-header__identity">
@@ -196,113 +198,117 @@ function OpenedReview({
               : ''}
         </Notice>
       ) : null}
-      <ReviewEditor
-        key={`${opened.calendar.id}:${opened.submission?.id ?? ''}`}
-        opened={opened}
-        userId={info.user.id}
-        onMessage={onMessage}
-        onWorkChange={setReviewWork}
-        returned={returned}
-        tab={tab}
-        onTab={selectTab}
-        rounds={
-          rounds
-            ? {
-                // What changed since the default base is the one figure worth a glance.
-                label: changes ? `Envios · ${changes}` : 'Envios',
-                content: (
-                  <SubmissionComparison
-                    calendarId={opened.calendar.id}
-                    status={opened.status}
-                    comparison={comparison}
-                  />
-                ),
-              }
-            : undefined
-        }
-        // The decisions sit in the bar, beside the state of the save they wait for.
-        actions={
-          <LifecycleActions
-            className="review-lifecycle"
-            formsIn="dialog"
-            calendar={{
-              id: opened.calendar.id,
-              name: opened.calendar.name,
-              status: opened.status,
-              statusRevision: opened.statusRevision,
-            }}
-            role={info.user.role}
-            notify={(text, error) => onMessage(text, error ? 'danger' : 'success')}
-            // Submitting from here states the base this page shows.
-            prepare={() => Promise.resolve({ baseIdentity: opened.baseIdentity })}
-            // Concluding or returning always acts on the saved review, never on unsaved edits.
-            guard={() =>
-              reviewWorkReason(reviewWork, 'mudar a situação do calendário') || undefined
-            }
-            unavailable={{
-              conclude:
-                (reviewWorkReason(reviewWork, 'concluir a revisão') ||
-                  conclusionBlock({
-                    baseCompatible: opened.baseCompatible,
-                    contentIssues: opened.contentIssues,
-                    reviewCurrent: !!opened.review && (!opened.stale || toConfirm),
-                    reassessmentToConfirm: reassessmentToConfirm(opened),
-                    criteria: opened.criteria,
-                    entries: opened.review?.entries ?? [],
-                  })) ??
-                undefined,
-            }}
-            returnCriteria={criteriaToReturn(opened.criteria, opened.review, {
-              submissionId: submission?.id,
-              rulesetVersion: opened.rulesetVersion,
-            })}
-            returnCriteriaWait={
-              opened.review && opened.reopenedCriteria !== null && !toConfirm
-                ? 'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com os critérios reabertos avaliados.'
-                : undefined
-            }
-            reassessment={
-              toConfirm && opened.review
-                ? {
-                    statement: reassessmentStatement,
-                    reviewRevision: opened.review.revision,
-                    // As the server, which stamps the parecer before reading them.
-                    returnCriteria: criteriaToReturn(
-                      opened.criteria,
-                      {
-                        ...opened.review,
-                        submissionId: submission?.id,
-                        rulesetVersion: opened.rulesetVersion,
-                      },
-                      { submissionId: submission?.id, rulesetVersion: opened.rulesetVersion },
-                    ),
-                  }
-                : undefined
-            }
-            menuActions={['withdraw']}
-            primaryActions={['submit', 'conclude', 'publish']}
-          />
-        }
-        renderSummary={(reviewedCount, confirmReassessment) => (
-          <>
-            <ReviewSummary
-              opened={opened}
-              reviewedCount={reviewedCount}
-              assignment={
-                <ReviewAssignment
-                  calendarId={opened.calendar.id}
-                  assignee={opened.assignee}
-                  userId={info.user.id}
-                  busyReason={reviewWorkReason(reviewWork, 'liberar o parecer')}
-                  onMessage={onMessage}
-                />
-              }
-              comparison={submission ? comparison : null}
-              onConfirmReassessment={confirmReassessment}
-            />
-          </>
-        )}
-      />
     </>
+  );
+  return (
+    <ReviewEditor
+      key={`${opened.calendar.id}:${opened.submission?.id ?? ''}`}
+      opened={opened}
+      userId={info.user.id}
+      onMessage={onMessage}
+      onWorkChange={setReviewWork}
+      returned={returned}
+      tab={tab}
+      onTab={selectTab}
+      rounds={
+        rounds
+          ? {
+              // What changed since the default base is the one figure worth a glance.
+              label: changes ? `Envios · ${changes}` : 'Envios',
+              content: (
+                <SubmissionComparison
+                  calendarId={opened.calendar.id}
+                  status={opened.status}
+                  comparison={comparison}
+                />
+              ),
+            }
+          : undefined
+      }
+      // The decisions sit in the bar, beside the state of the save they wait for.
+      actions={
+        <LifecycleActions
+          className="review-lifecycle"
+          formsIn="dialog"
+          calendar={{
+            id: opened.calendar.id,
+            name: opened.calendar.name,
+            status: opened.status,
+            statusRevision: opened.statusRevision,
+          }}
+          role={info.user.role}
+          notify={(text, error) => onMessage(text, error ? 'danger' : 'success')}
+          // Submitting from here states the base this page shows.
+          prepare={() => Promise.resolve({ baseIdentity: opened.baseIdentity })}
+          // Concluding or returning always acts on the saved review, never on unsaved edits.
+          guard={() => reviewWorkReason(reviewWork, 'mudar a situação do calendário') || undefined}
+          unavailable={{
+            conclude:
+              (reviewWorkReason(reviewWork, 'concluir a revisão') ||
+                conclusionBlock({
+                  baseCompatible: opened.baseCompatible,
+                  contentIssues: opened.contentIssues,
+                  reviewCurrent: !!opened.review && (!opened.stale || toConfirm),
+                  reassessmentToConfirm: reassessmentToConfirm(opened),
+                  criteria: opened.criteria,
+                  entries: opened.review?.entries ?? [],
+                })) ??
+              undefined,
+          }}
+          returnCriteria={criteriaToReturn(opened.criteria, opened.review, {
+            submissionId: submission?.id,
+            rulesetVersion: opened.rulesetVersion,
+          })}
+          returnCriteriaWait={
+            opened.review && opened.reopenedCriteria !== null && !toConfirm
+              ? 'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com os critérios reabertos avaliados.'
+              : undefined
+          }
+          reassessment={
+            toConfirm && opened.review
+              ? {
+                  statement: reassessmentStatement,
+                  reviewRevision: opened.review.revision,
+                  // As the server, which stamps the parecer before reading them.
+                  returnCriteria: criteriaToReturn(
+                    opened.criteria,
+                    {
+                      ...opened.review,
+                      submissionId: submission?.id,
+                      rulesetVersion: opened.rulesetVersion,
+                    },
+                    { submissionId: submission?.id, rulesetVersion: opened.rulesetVersion },
+                  ),
+                }
+              : undefined
+          }
+          menuActions={['withdraw']}
+          primaryActions={['submit', 'conclude', 'publish']}
+        />
+      }
+      renderSummary={(reviewedCount, confirmReassessment, notice) => (
+        <ReviewSummary
+          opened={opened}
+          reviewedCount={reviewedCount}
+          header={
+            <>
+              {header}
+              {notice}
+            </>
+          }
+          assignment={
+            <ReviewAssignment
+              calendarId={opened.calendar.id}
+              assignee={opened.assignee}
+              userId={info.user.id}
+              busyReason={reviewWorkReason(reviewWork, 'liberar o parecer')}
+              onMessage={onMessage}
+            />
+          }
+          comparison={submission ? comparison : null}
+          onConfirmReassessment={confirmReassessment}
+        />
+      )}
+    />
   );
 }

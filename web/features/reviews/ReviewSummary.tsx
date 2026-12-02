@@ -10,8 +10,8 @@ import { reviewTitle, staleReason, type ReviewSupport } from './review-values.ts
 
 /**
  * Which calendar, how far the assessment has gone and which submission, kept at the top once the
- * summary scrolls away along the criteria. It repeats what the page already says, so it stays out
- * of the accessibility tree.
+ * card of context scrolls away along the criteria. It repeats what the page already says, so it
+ * stays out of the accessibility tree.
  */
 function ReviewBand({
   watched,
@@ -28,13 +28,13 @@ function ReviewBand({
 }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
-    const summary = watched.current;
-    if (!summary || typeof IntersectionObserver === 'undefined') return;
-    // Only once the summary has gone above the top, not while the page has yet to reach it.
+    const context = watched.current;
+    if (!context || typeof IntersectionObserver === 'undefined') return;
+    // Only once the context has gone above the top, not while the page has yet to reach it.
     const observer = new IntersectionObserver(([entry]) =>
       setShown(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0),
     );
-    observer.observe(summary);
+    observer.observe(context);
     return () => observer.disconnect();
   }, [watched]);
   return (
@@ -78,12 +78,15 @@ export function roundsHaveDetails(comparison: SubmissionComparisonState) {
 }
 
 /**
- * What the reviewer needs before the tabs: who holds the parecer. The criteria index below is the only score; a problem gets a notice and a
- * clean state stays quiet.
+ * The card of context, apart from the card of work below it: which calendar, who holds the parecer
+ * and what concerns the parecer as a whole, whichever tab is open. The criteria index is the only
+ * score; a problem gets a notice and a clean state stays quiet. The band goes before the card, not
+ * inside it, to stick along the whole page.
  */
 export default function ReviewSummary({
   opened,
   reviewedCount,
+  header,
   assignment,
   comparison,
   onConfirmReassessment,
@@ -91,6 +94,8 @@ export default function ReviewSummary({
   opened: ReviewSupport;
   /** Counted from the form, so it follows what the reviewer confirms before saving. */
   reviewedCount: number;
+  /** Which calendar and submission, and the notices that come before who holds the parecer. */
+  header: ReactNode;
   assignment: ReactNode;
   comparison: SubmissionComparisonState | null;
   /**
@@ -102,7 +107,7 @@ export default function ReviewSummary({
   const total = opened.criteria.length;
   const conflicts = opened.conflicts.length;
   const editable = reviewEditable(opened.status);
-  const summaryRef = useRef<HTMLDivElement>(null);
+  const contextRef = useRef<HTMLDivElement>(null);
   // Which submission comes from the record, so it never blinks while a comparison loads; what
   // changed since the default base joins it once known.
   const sequence = opened.submission?.sequence;
@@ -113,45 +118,48 @@ export default function ReviewSummary({
   return (
     <>
       <ReviewBand
-        watched={summaryRef}
+        watched={contextRef}
         title={reviewTitle(opened.calendar)}
         reviewedCount={reviewedCount}
         total={total}
         round={round}
       />
-      <div id="review-summary" className="review-summary" ref={summaryRef}>
-        {editable ? assignment : null}
+      <div className="panel review-context" ref={contextRef}>
+        {header}
+        <div id="review-summary" className="review-summary">
+          {editable ? assignment : null}
+        </div>
+        {opened.stale ? (
+          <Notice
+            tone="warning"
+            id="review-stale-notice"
+            actions={
+              onConfirmReassessment ? (
+                <Button
+                  type="button"
+                  id="review-confirm-reassessment"
+                  variant="secondary"
+                  onClick={onConfirmReassessment}
+                >
+                  Confirmo que reavaliei
+                </Button>
+              ) : undefined
+            }
+          >
+            {staleReason(opened)}
+          </Notice>
+        ) : null}
+        {conflicts ? (
+          <Notice tone="warning" id="review-conflicts-notice">
+            Conflitos de inclusão/exclusão em{' '}
+            {opened.conflicts.map((conflict) => conflict.date).join(', ')}. Confira no editor.
+          </Notice>
+        ) : opened.countError ? (
+          <Notice tone="warning" id="review-conflicts-notice">
+            {opened.countError}
+          </Notice>
+        ) : null}
       </div>
-      {opened.stale ? (
-        <Notice
-          tone="warning"
-          id="review-stale-notice"
-          actions={
-            onConfirmReassessment ? (
-              <Button
-                type="button"
-                id="review-confirm-reassessment"
-                variant="secondary"
-                onClick={onConfirmReassessment}
-              >
-                Confirmo que reavaliei
-              </Button>
-            ) : undefined
-          }
-        >
-          {staleReason(opened)}
-        </Notice>
-      ) : null}
-      {conflicts ? (
-        <Notice tone="warning" id="review-conflicts-notice">
-          Conflitos de inclusão/exclusão em{' '}
-          {opened.conflicts.map((conflict) => conflict.date).join(', ')}. Confira no editor.
-        </Notice>
-      ) : opened.countError ? (
-        <Notice tone="warning" id="review-conflicts-notice">
-          {opened.countError}
-        </Notice>
-      ) : null}
     </>
   );
 }

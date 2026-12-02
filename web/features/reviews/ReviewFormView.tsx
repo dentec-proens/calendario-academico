@@ -19,7 +19,7 @@ import type { ReviewExport, ReviewSaveState, ReviewTab } from './ReviewEditor.ts
 import { Notice } from '../../components/ui/Notice.tsx';
 
 interface Props {
-  /** What precedes the form: the state of the parecer and its comparison. */
+  /** What precedes the card of work: the band and the card of context. */
   summary: ReactNode;
   draft: ReviewDraft;
   /** The return this submission answers, when it carried criteria. */
@@ -117,267 +117,270 @@ export default function ReviewFormView({
   return (
     <div id="review-content">
       {summary}
-      <form
-        id="review-form"
-        onSubmit={(event) => event.preventDefault()}
-        // With two text fields and no submit button, the browser submits nothing on Enter; nor is
-        // the form submitted.
-        onKeyDown={(event) => {
-          const field = event.target;
-          if (
-            event.key === 'Enter' &&
-            !event.nativeEvent.isComposing &&
-            field instanceof HTMLInputElement &&
-            field.type === 'text'
-          ) {
-            event.preventDefault();
-            saveNow();
-          }
-        }}
-      >
-        <Tabs
-          id="review-section"
-          label="Partes do parecer"
-          tabs={[
-            {
-              value: 'revisao',
-              label: `Revisão ${draft.entries.filter((entry) => entry.reviewed).length}/${opened.criteria.length}`,
-            },
-            ...(rounds ? [{ value: 'envios' as const, label: rounds.label }] : []),
-            { value: 'exportar', label: 'Parecer para o SEI' },
-          ]}
-          selected={tab}
-          onSelect={onTab}
+      {/* The bar stays outside the form: its decisions open forms of their own. */}
+      <div className="panel review-work">
+        <form
+          id="review-form"
+          onSubmit={(event) => event.preventDefault()}
+          // With two text fields and no submit button, the browser submits nothing on Enter; nor is
+          // the form submitted.
+          onKeyDown={(event) => {
+            const field = event.target;
+            if (
+              event.key === 'Enter' &&
+              !event.nativeEvent.isComposing &&
+              field instanceof HTMLInputElement &&
+              field.type === 'text'
+            ) {
+              event.preventDefault();
+              saveNow();
+            }
+          }}
         >
-          {/* Every part stays mounted: changing tabs never loses a filter or what is being typed. */}
-          <div id="review-criteria" hidden={tab !== 'revisao'}>
-            <div className="review-criteria-heading">
-              <div className="review-criteria-heading__title">
-                <h3>Critérios</h3>
-                <p className="help" data-ruleset>
-                  {opened.rulesetVersion
-                    ? opened.source.norm
-                    : `${opened.source.norm} · nenhuma oferta abrangida`}
-                </p>
-              </div>
-              <ReviewIndex
-                total={opened.criteria.length}
-                counts={assessmentCounts(draft.entries)}
-                returned={returned?.criteria.length}
-                filter={filter}
-                onChange={(value) => {
-                  setFilter(value);
-                  setListed(idsIn(value));
-                }}
-              />
-              <p className="visually-hidden" role="status">
-                {filter === 'all'
-                  ? `Mostrando ${opened.criteria.length} critérios.`
-                  : `Mostrando ${listed.size} de ${opened.criteria.length} critérios: ${reviewFilterLabel(filter)}.`}
-              </p>
-            </div>
-            {/* While the rules are not yet current, the summary tells why the parecer is outdated. */}
-            {reassessment && opened.reopenedCriteria === null ? (
-              <Notice tone="info" id="review-reassessment-notice">
-                {reassessmentNotice(opened.criteria, reassessment)}
-              </Notice>
-            ) : null}
-            {!opened.scopeConfirmed ? (
-              <Notice tone="warning" id="review-scope-warning" announce="polite">
-                Escopo da norma a confirmar: EaD, qualificação e pós-graduação dependem de
-                calendário próprio. Confirme o escopo antes de avaliar pelas regras abaixo.
-              </Notice>
-            ) : null}
-            <ul id="review-items" className="records">
-              {opened.criteria.map((criterion, index) => (
-                <ReviewCriterion
-                  key={criterion.id}
-                  calendarYear={opened.calendar.year}
-                  criterion={criterion}
-                  number={index + 1}
-                  entry={
-                    draft.entries.find((entry) => entry.id === criterion.id) || criterion.initial
-                  }
-                  changed={Boolean(draft.changed[criterion.id])}
-                  busy={fieldsDisabled}
-                  hidden={filter !== 'all' && !listed.has(criterion.id)}
-                  reopened={Array.isArray(reopened) && reopened.includes(criterion.id)}
-                  returned={
-                    returned && returnedNotes.has(criterion.id)
-                      ? { sequence: returned.sequence, note: returnedNotes.get(criterion.id) }
-                      : undefined
-                  }
-                  previous={previousOf(criterion.id)}
-                  onChange={(field, value) => changeEntry(criterion.id, field, value)}
-                />
-              ))}
-            </ul>
-            {filter !== 'all' && listed.size === 0 ? (
-              <p className="help" data-review-empty>
-                Nenhum critério nesta situação: {reviewFilterLabel(filter)}.
-              </p>
-            ) : null}
-            {opened.notEvaluated.length ? (
-              <details className="review-not-evaluated">
-                <summary>O que a revisão não avalia</summary>
-                <ul>
-                  {opened.notEvaluated.map((device) => (
-                    <li key={device}>{device}</li>
-                  ))}
-                </ul>
-              </details>
-            ) : null}
-          </div>
-          {rounds ? (
-            <div id="review-comparison-panel" hidden={tab !== 'envios'}>
-              {rounds.content}
-            </div>
-          ) : null}
-          <div id="review-export" hidden={tab !== 'exportar'}>
-            <section className="review-conclusion" aria-labelledby="review-conclusion-title">
-              <div className="review-conclusion__heading">
-                <div>
-                  <h3 id="review-conclusion-title">Conclusão</h3>
-                  <p className="help" id="review-conclusion-help">
-                    {conclusionEditable
-                      ? 'Edite o texto; o encaminhamento ao fim continua acompanhando as avaliações.'
-                      : 'Texto proposto; o encaminhamento ao fim acompanha cada avaliação.'}
+          <Tabs
+            id="review-section"
+            label="Partes do parecer"
+            tabs={[
+              {
+                value: 'revisao',
+                label: `Revisão ${draft.entries.filter((entry) => entry.reviewed).length}/${opened.criteria.length}`,
+              },
+              ...(rounds ? [{ value: 'envios' as const, label: rounds.label }] : []),
+              { value: 'exportar', label: 'Parecer para o SEI' },
+            ]}
+            selected={tab}
+            onSelect={onTab}
+          >
+            {/* Every part stays mounted: changing tabs never loses a filter or what is being typed. */}
+            <div id="review-criteria" hidden={tab !== 'revisao'}>
+              <div className="review-criteria-heading">
+                <div className="review-criteria-heading__title">
+                  <h3>Critérios</h3>
+                  <p className="help" data-ruleset>
+                    {opened.rulesetVersion
+                      ? opened.source.norm
+                      : `${opened.source.norm} · nenhuma oferta abrangida`}
                   </p>
                 </div>
-                {conclusionEditable ? null : (
-                  <Button
-                    type="button"
-                    id="edit-conclusion"
-                    variant="secondary"
-                    disabled={fieldsDisabled}
-                    onClick={onEditConclusion}
-                  >
-                    <Pencil size={16} aria-hidden="true" /> Editar texto
-                  </Button>
-                )}
-              </div>
-              <label>
-                <span className="visually-hidden">Conclusão do parecer</span>
-                <textarea
-                  id="review-conclusion"
-                  ref={conclusionRef}
-                  aria-describedby="review-conclusion-help"
-                  disabled={!conclusionEditable || fieldsDisabled}
-                  maxLength={8000}
-                  rows={5}
-                  value={draft.conclusion}
-                  onChange={(event) => changeField('conclusion', event.target.value)}
+                <ReviewIndex
+                  total={opened.criteria.length}
+                  counts={assessmentCounts(draft.entries)}
+                  returned={returned?.criteria.length}
+                  filter={filter}
+                  onChange={(value) => {
+                    setFilter(value);
+                    setListed(idsIn(value));
+                  }}
                 />
-              </label>
-              {/* The process identifies the document that leaves here, so it sits with its text. */}
-              <TextField
-                label="Processo SEI nº"
-                id="review-process"
-                maxLength={100}
-                placeholder="Informe o número do processo"
-                disabled={fieldsDisabled}
-                value={draft.processNumber}
-                onValueChange={(value) => changeField('processNumber', value)}
-              />
-            </section>
-            {/* What is exported is what is read: the saved parecer, never what is still being typed. */}
-            <section className="review-preview-panel" aria-labelledby="review-preview-title">
-              <div className="review-preview-toolbar">
-                <h3 id="review-preview-title">Parecer salvo</h3>
-                {reviewExport.document ? (
-                  <div className="actions">
-                    <Button
-                      type="button"
-                      id="copy-review"
-                      disabled={reviewExport.waiting}
-                      onClick={() => {
-                        void exportReview('copy');
-                      }}
-                    >
-                      <Copy size={18} aria-hidden="true" /> Copiar
-                    </Button>
-                    <Button
-                      type="button"
-                      id="download-review-html"
-                      variant="secondary"
-                      disabled={reviewExport.waiting}
-                      onClick={() => {
-                        void exportReview('html');
-                      }}
-                    >
-                      <FileCode2 size={18} aria-hidden="true" /> Baixar HTML
-                    </Button>
-                    <Button
-                      type="button"
-                      id="download-review-txt"
-                      variant="secondary"
-                      disabled={reviewExport.waiting}
-                      onClick={() => {
-                        void exportReview('txt');
-                      }}
-                    >
-                      <FileText size={18} aria-hidden="true" /> Baixar TXT
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
-              {reviewExport.problem ? (
-                <Notice tone="warning" id="review-export-problem">
-                  {reviewExport.problem}
-                </Notice>
-              ) : reviewExport.document ? (
-                <div className="review-preview-document" aria-busy={reviewExport.waiting}>
-                  <ReviewPreview document={reviewExport.document} />
-                </div>
-              ) : (
-                <p className="help" id="review-export-empty">
-                  {opened.review
-                    ? 'Carregando o parecer salvo…'
-                    : 'O parecer ainda não foi salvo: avalie um critério ou preencha um campo para gerar o documento.'}
+                <p className="visually-hidden" role="status">
+                  {filter === 'all'
+                    ? `Mostrando ${opened.criteria.length} critérios.`
+                    : `Mostrando ${listed.size} de ${opened.criteria.length} critérios: ${reviewFilterLabel(filter)}.`}
                 </p>
-              )}
-              <p className="help review-disclaimer">
-                A revisão apoia o parecer; assinatura e tramitação ocorrem no SEI. Não constitui
-                aprovação institucional. Confira a formatação ao colar no SEI.
-              </p>
-            </section>
+              </div>
+              {/* While the rules are not yet current, the summary tells why the parecer is outdated. */}
+              {reassessment && opened.reopenedCriteria === null ? (
+                <Notice tone="info" id="review-reassessment-notice">
+                  {reassessmentNotice(opened.criteria, reassessment)}
+                </Notice>
+              ) : null}
+              {!opened.scopeConfirmed ? (
+                <Notice tone="warning" id="review-scope-warning" announce="polite">
+                  Escopo da norma a confirmar: EaD, qualificação e pós-graduação dependem de
+                  calendário próprio. Confirme o escopo antes de avaliar pelas regras abaixo.
+                </Notice>
+              ) : null}
+              <ul id="review-items" className="records">
+                {opened.criteria.map((criterion, index) => (
+                  <ReviewCriterion
+                    key={criterion.id}
+                    calendarYear={opened.calendar.year}
+                    criterion={criterion}
+                    number={index + 1}
+                    entry={
+                      draft.entries.find((entry) => entry.id === criterion.id) || criterion.initial
+                    }
+                    changed={Boolean(draft.changed[criterion.id])}
+                    busy={fieldsDisabled}
+                    hidden={filter !== 'all' && !listed.has(criterion.id)}
+                    reopened={Array.isArray(reopened) && reopened.includes(criterion.id)}
+                    returned={
+                      returned && returnedNotes.has(criterion.id)
+                        ? { sequence: returned.sequence, note: returnedNotes.get(criterion.id) }
+                        : undefined
+                    }
+                    previous={previousOf(criterion.id)}
+                    onChange={(field, value) => changeEntry(criterion.id, field, value)}
+                  />
+                ))}
+              </ul>
+              {filter !== 'all' && listed.size === 0 ? (
+                <p className="help" data-review-empty>
+                  Nenhum critério nesta situação: {reviewFilterLabel(filter)}.
+                </p>
+              ) : null}
+              {opened.notEvaluated.length ? (
+                <details className="review-not-evaluated">
+                  <summary>O que a revisão não avalia</summary>
+                  <ul>
+                    {opened.notEvaluated.map((device) => (
+                      <li key={device}>{device}</li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+            </div>
+            {rounds ? (
+              <div id="review-comparison-panel" hidden={tab !== 'envios'}>
+                {rounds.content}
+              </div>
+            ) : null}
+            <div id="review-export" hidden={tab !== 'exportar'}>
+              <section className="review-conclusion" aria-labelledby="review-conclusion-title">
+                <div className="review-conclusion__heading">
+                  <div>
+                    <h3 id="review-conclusion-title">Conclusão</h3>
+                    <p className="help" id="review-conclusion-help">
+                      {conclusionEditable
+                        ? 'Edite o texto; o encaminhamento ao fim continua acompanhando as avaliações.'
+                        : 'Texto proposto; o encaminhamento ao fim acompanha cada avaliação.'}
+                    </p>
+                  </div>
+                  {conclusionEditable ? null : (
+                    <Button
+                      type="button"
+                      id="edit-conclusion"
+                      variant="secondary"
+                      disabled={fieldsDisabled}
+                      onClick={onEditConclusion}
+                    >
+                      <Pencil size={16} aria-hidden="true" /> Editar texto
+                    </Button>
+                  )}
+                </div>
+                <label>
+                  <span className="visually-hidden">Conclusão do parecer</span>
+                  <textarea
+                    id="review-conclusion"
+                    ref={conclusionRef}
+                    aria-describedby="review-conclusion-help"
+                    disabled={!conclusionEditable || fieldsDisabled}
+                    maxLength={8000}
+                    rows={5}
+                    value={draft.conclusion}
+                    onChange={(event) => changeField('conclusion', event.target.value)}
+                  />
+                </label>
+                {/* The process identifies the document that leaves here, so it sits with its text. */}
+                <TextField
+                  label="Processo SEI nº"
+                  id="review-process"
+                  maxLength={100}
+                  placeholder="Informe o número do processo"
+                  disabled={fieldsDisabled}
+                  value={draft.processNumber}
+                  onValueChange={(value) => changeField('processNumber', value)}
+                />
+              </section>
+              {/* What is exported is what is read: the saved parecer, never what is still being typed. */}
+              <section className="review-preview-panel" aria-labelledby="review-preview-title">
+                <div className="review-preview-toolbar">
+                  <h3 id="review-preview-title">Parecer salvo</h3>
+                  {reviewExport.document ? (
+                    <div className="actions">
+                      <Button
+                        type="button"
+                        id="copy-review"
+                        disabled={reviewExport.waiting}
+                        onClick={() => {
+                          void exportReview('copy');
+                        }}
+                      >
+                        <Copy size={18} aria-hidden="true" /> Copiar
+                      </Button>
+                      <Button
+                        type="button"
+                        id="download-review-html"
+                        variant="secondary"
+                        disabled={reviewExport.waiting}
+                        onClick={() => {
+                          void exportReview('html');
+                        }}
+                      >
+                        <FileCode2 size={18} aria-hidden="true" /> Baixar HTML
+                      </Button>
+                      <Button
+                        type="button"
+                        id="download-review-txt"
+                        variant="secondary"
+                        disabled={reviewExport.waiting}
+                        onClick={() => {
+                          void exportReview('txt');
+                        }}
+                      >
+                        <FileText size={18} aria-hidden="true" /> Baixar TXT
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+                {reviewExport.problem ? (
+                  <Notice tone="warning" id="review-export-problem">
+                    {reviewExport.problem}
+                  </Notice>
+                ) : reviewExport.document ? (
+                  <div className="review-preview-document" aria-busy={reviewExport.waiting}>
+                    <ReviewPreview document={reviewExport.document} />
+                  </div>
+                ) : (
+                  <p className="help" id="review-export-empty">
+                    {opened.review
+                      ? 'Carregando o parecer salvo…'
+                      : 'O parecer ainda não foi salvo: avalie um critério ou preencha um campo para gerar o documento.'}
+                  </p>
+                )}
+                <p className="help review-disclaimer">
+                  A revisão apoia o parecer; assinatura e tramitação ocorrem no SEI. Não constitui
+                  aprovação institucional. Confira a formatação ao colar no SEI.
+                </p>
+              </section>
+            </div>
+          </Tabs>
+        </form>
+        <FormFeedback error={error} />
+        <div className="review-bar">
+          <div className="review-save-status" role="status">
+            {heldBy
+              ? `Parecer com ${heldBy}: assuma-o para alterar.`
+              : readOnly
+                ? 'Parecer em consulta: só pode ser alterado com o calendário enviado ou em revisão.'
+                : saveState === 'saved'
+                  ? opened.review
+                    ? 'Todas as alterações foram salvas.'
+                    : 'O parecer ainda não foi salvo.'
+                  : {
+                      saving: 'Salvando…',
+                      scheduled: 'Alterações ainda não salvas.',
+                      held: opened.assignee
+                        ? 'Alterações guardadas e ainda não salvas: altere o parecer para salvá-las.'
+                        : 'Alterações guardadas e ainda não salvas: assuma o parecer ou altere-o para salvá-las.',
+                      failed: 'Alterações não salvas.',
+                    }[saveState]}
           </div>
-        </Tabs>
-      </form>
-      <FormFeedback error={error} />
-      <div className="review-bar">
-        <div className="review-save-status" role="status">
-          {heldBy
-            ? `Parecer com ${heldBy}: assuma-o para alterar.`
-            : readOnly
-              ? 'Parecer em consulta: só pode ser alterado com o calendário enviado ou em revisão.'
-              : saveState === 'saved'
-                ? opened.review
-                  ? 'Todas as alterações foram salvas.'
-                  : 'O parecer ainda não foi salvo.'
-                : {
-                    saving: 'Salvando…',
-                    scheduled: 'Alterações ainda não salvas.',
-                    held: opened.assignee
-                      ? 'Alterações guardadas e ainda não salvas: altere o parecer para salvá-las.'
-                      : 'Alterações guardadas e ainda não salvas: assuma o parecer ou altere-o para salvá-las.',
-                    failed: 'Alterações não salvas.',
-                  }[saveState]}
+          {retry && !readOnly ? (
+            <div className="actions">
+              <Button
+                type="button"
+                id="review-retry"
+                variant="secondary"
+                disabled={busy}
+                onClick={retry}
+              >
+                Tentar novamente
+              </Button>
+            </div>
+          ) : null}
+          {actions}
         </div>
-        {retry && !readOnly ? (
-          <div className="actions">
-            <Button
-              type="button"
-              id="review-retry"
-              variant="secondary"
-              disabled={busy}
-              onClick={retry}
-            >
-              Tentar novamente
-            </Button>
-          </div>
-        ) : null}
-        {actions}
       </div>
     </div>
   );

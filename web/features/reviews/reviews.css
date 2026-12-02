@@ -71,14 +71,45 @@
   }
 }
 
-/* The parecer: who and what at the top, its state at a glance, the form, and saving always in reach. */
-#review-panel > .panel {
+/*
+ * The parecer, in two cards: the context (who and what, its state at a glance) and the work (the
+ * tabs, the form and saving always in reach). What sticks to the top stays outside both, to follow
+ * the whole page.
+ */
+#review-panel {
   --review-inset: 24px;
 }
 @media (max-width: 560px) {
-  #review-panel > .panel {
+  #review-panel {
     --review-inset: var(--ui-space-4);
   }
+}
+/* On screen only: printed, a panel has no frame to keep a distance from. */
+@media screen {
+  /* Lower than a panel of content, so it reads as the heading of the page. */
+  #review-content > .review-context {
+    padding: var(--ui-space-4) var(--review-inset);
+  }
+  /* The bar reaches the card's edges by this inset; the tabs take the place of the top padding. */
+  #review-content > .review-work {
+    padding: 0 var(--review-inset) var(--review-inset);
+  }
+  /* First in their card and from edge to edge, the tabs head it instead of being one more row. */
+  #review-form > .ui-tabs {
+    margin-inline: calc(-1 * var(--review-inset));
+    padding: var(--ui-space-2) var(--review-inset) 0;
+    border-radius: 9px 9px 0 0;
+    background: var(--ui-surface-subtle);
+  }
+}
+/* One distance between what the context holds, however many notices it has. */
+.review-context {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+#review-content > .review-context > * {
+  margin: 0;
 }
 #review-message:not(:empty) {
   position: sticky;
@@ -91,7 +122,6 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--ui-space-3);
-  margin-bottom: var(--ui-space-4);
 }
 .review-header__identity {
   flex: 1 1 20rem;
@@ -132,11 +162,11 @@
 .review-summary {
   display: grid;
   gap: var(--ui-space-2);
-  margin: 0 0 var(--ui-space-4);
   font-size: 0.875rem;
 }
+/* Out of the flow, so a parecer nobody can assume leaves no gap in the context. */
 .review-summary:empty {
-  margin: 0;
+  display: none;
 }
 .review-summary > .ui-notice {
   margin: 0;
@@ -164,9 +194,6 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-}
-#review-content > .ui-notice {
-  margin-bottom: var(--ui-space-4);
 }
 /* Opened from the line above it, the comparison reads as its continuation, with no frame. */
 .review-comparison {
@@ -270,9 +297,10 @@
   padding-left: var(--ui-space-4);
 }
 /*
- * Which calendar and how far its assessment has gone, back in view once the summary scrolls away.
- * It takes no room in the flow, so appearing never moves the page; what else sticks to the top, the
- * outcome and the export actions, and what keyboard focus reaches, start below it.
+ * Which calendar and how far its assessment has gone, back in view once the card of context
+ * scrolls away. It comes before both cards, as wide as they are, and takes no room in the flow, so
+ * appearing never moves the page; what else sticks to the top, the outcome and the export actions,
+ * and what keyboard focus reaches, start below it.
  */
 .review-band {
   container: review-band / inline-size;
@@ -281,14 +309,14 @@
   top: var(--scroll-inset-top, 0px);
   z-index: 4;
   height: 0;
-  margin-inline: calc(-1 * var(--review-inset));
 }
 .review-band__bar {
   display: flex;
   align-items: center;
   gap: var(--ui-space-3);
   height: 44px;
-  padding: 0 var(--review-inset);
+  /* As wide as the cards, frame included: the text lines up with what is inside them. */
+  padding: 0 calc(var(--review-inset) + 1px);
   /* The portal's own tint, as in the sidebar, so it reads as the page's context, not as content. */
   border-bottom: 1px solid var(--ui-success-border);
   box-shadow:
