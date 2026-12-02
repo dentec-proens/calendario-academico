@@ -9,7 +9,7 @@ import {
   type CalendarStatus,
   type LifecycleAction,
 } from '../../src/domain/calendar/lifecycle';
-import { rulesetVersion } from '../../src/domain/policies/registry';
+import { equivalentRulesets, rulesetVersion } from '../../src/domain/policies/registry';
 import { conclusionBlock } from '../../src/domain/reviews/conclusion-block';
 import { reviewCriteriaFor } from '../../src/domain/reviews/criteria';
 import { criteriaToReturn } from '../../src/domain/reviews/returned-criteria';
@@ -71,6 +71,19 @@ export interface TransitionRequest {
 }
 
 const actor = (user: Member) => ({ id: user.id, name: user.name });
+
+/** Why a parecer of this submission no longer answers the calendar, said before reopening it. */
+function outdatedParecer(
+  review: Doc<'reviews'>,
+  row: Doc<'calendars'>,
+  state: Parameters<typeof rulesetVersion>[0],
+) {
+  if (!equivalentRulesets(review.rulesetVersion, rulesetVersion(state)))
+    return 'As regras mudaram depois do parecer. Reabra a revisão e reavalie os critérios que elas reabriram.';
+  if (review.calendarVersion !== row.version)
+    return 'O calendário mudou depois do parecer. Reabra a revisão.';
+  return 'Os eventos da base institucional mudaram depois do parecer. Reabra a revisão, confira o efeito no calendário e confirme a reavaliação.';
+}
 
 /**
  * A submission states what it was made under: the rules and references in force. Without this, the
@@ -257,7 +270,6 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       const submission = await submissionRow(ctx, row.currentSubmissionId);
       if (request.action === 'conclude') {
         const block = conclusionBlock({
-          baseCompatible: compatibility.compatible,
           contentIssues: contentIssues(record.state, compatibility.snapshot.events).map(
             (issue) => issue.message,
           ),
@@ -279,11 +291,9 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
     case 'publish': {
       const sei = domainRule(() => validSei(request.sei ?? ''));
       const submission = await submissionRow(ctx, row.currentSubmissionId);
-      // Changed events are solved only by a return, so they are reported before the review.
-      if (!compatibility.compatible)
-        fail('A base institucional mudou depois do envio. Devolva o calendário ao campus.', 409);
-      if (!reviewMatches(submission._id) || !reviewCurrent())
-        fail('O parecer não corresponde ao envio revisado. Reabra a revisão.', 409);
+      if (!reviewMatches(submission._id))
+        fail('O parecer salvo não é deste envio. Reabra a revisão.', 409);
+      if (!reviewCurrent()) fail(outdatedParecer(review!, row, record.state), 409);
       if (
         row.version !== submission.contentVersion ||
         contentHash(content) !== submission.contentHash
@@ -291,14 +301,16 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
         fail('O conteúdo do calendário difere do envio revisado.', 409);
       if (!readiness.ready) fail('Resolva as pendências da conferência antes de publicar.', 409);
       await assertLabel(ctx, row);
-      // The copy frozen now states the rules it was approved under, which may be newer than those
-      // of the submission. Only the stamp changes, after the hash check, and the version stays: the
+      // The copy frozen now is the base and the rules it was approved under, which may be newer than
+      // those of the submission. It is written after the content check, and the version stays: the
       // campus's content is the one reviewed, and the parecer keeps answering it.
-      const approvedRules = rulesetVersion(record.state);
-      if (content.state.rulesetVersion !== approvedRules)
-        await ctx.db.patch(content._id, {
-          state: clean({ ...content.state, rulesetVersion: approvedRules }),
-        });
+      await ctx.db.patch(content._id, {
+        state: clean({ ...content.state, rulesetVersion: compatibility.snapshot.rulesetVersion }),
+        catalogueRevision: compatibility.snapshot.revision,
+        institutionalSnapshot: clean(
+          compatibility.snapshot.events,
+        ) as Doc<'calendarContents'>['institutionalSnapshot'],
+      });
       // Read now: the calendars in force may have changed since the submission.
       const replaced = await publicationTargets(ctx, row, request.replaces ?? []);
       for (const other of replaced) {

@@ -5,7 +5,6 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import { equalValues } from '../../shared/equal.ts';
 import type { CalendarOffer, InstitutionalEventSnapshot } from './model.ts';
 import { kinds } from './offers.ts';
-import { isEditable, type CalendarStatus } from './lifecycle.ts';
 import {
   bindsRuleset,
   equivalentRulesets,
@@ -111,11 +110,11 @@ function identity(snapshot: BaseSnapshot, scope: BaseScope) {
 
 /**
  * The only policy for institutional-base equivalence. Revision is a concurrency marker, not content.
- * A calendar being edited always follows the current base, so nothing there asks for anything; what
- * differs from the stored copy is told and recorded on the next save. A locked one keeps the events
- * it was submitted with, and a change in them is solved by a return. New rules never ask for one:
- * the checks always run under the rules in force, the criteria they reopen are reassessed in the
- * parecer, and a pendency they create is the campus's to correct like any other.
+ * Until it is published, a calendar always follows the base and the rules in force, whatever its
+ * status: this tells what differs from the copy it stored, and nothing here asks for anything. A
+ * calendar being edited records the difference on its next save. Under review, a change of events
+ * outdates the parecer, whose identity is this one, and the reviewer reassesses it; new rules reopen
+ * the criteria they reach. Only a pendency they leave, which the campus corrects, asks for a return.
  *
  * Documents are reference material and never make a calendar differ. Each calendar's stored list
  * stays in the identity only so that the identities recorded by existing reviews keep matching.
@@ -124,7 +123,6 @@ export function inspect<E extends InstitutionalEventSnapshot, D extends BaseDocu
   previous: BaseSnapshot<E, D>,
   current: Omit<BaseSnapshot<E, D>, 'documents'>,
   scope: BaseScope,
-  editing: boolean,
 ) {
   const events = changes(previous.events, current.events, (event) => eventContent(event, scope));
   const rules = {
@@ -139,7 +137,6 @@ export function inspect<E extends InstitutionalEventSnapshot, D extends BaseDocu
   const kind = hasChanges(events) ? 'events' : rules.changed ? 'rules' : unchanged;
   return {
     kind,
-    compatible: editing || kind !== 'events',
     identity: identity({ ...current, documents: previous.documents }, scope),
     rules,
     events,
@@ -197,7 +194,6 @@ export function reviewIsCurrent(
 /** Read the same assessment from persisted calendar records in either adapter. */
 export function inspectCalendar<E extends InstitutionalEventSnapshot, D extends BaseDocument>(
   record: {
-    status: CalendarStatus;
     state: BaseScope;
     catalogueRevision: number;
     institutionalSnapshot: E[];
@@ -222,17 +218,7 @@ export function inspectCalendar<E extends InstitutionalEventSnapshot, D extends 
       rulesetVersion: latest.currentRulesetVersion ?? rulesetVersion(record.state),
     },
     record.state,
-    isEditable(record.status),
   );
-}
-
-/** Minimal legacy records do not contain enough evidence to infer semantic equivalence. */
-export function referenceIsCurrent(
-  previousRevision: number,
-  currentRevision: number,
-  assessment?: { compatible: boolean },
-) {
-  return assessment ? assessment.compatible : previousRevision === currentRevision;
 }
 
 /** Inspect removals even when a campus adjustment refers to an event no longer published.

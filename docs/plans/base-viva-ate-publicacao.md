@@ -87,7 +87,12 @@ antes de a fase 4 apagar `documentSnapshot`. Cada fase é publicável sozinha e 
 Só a fase 4 migra dados, seguindo `docs/migracao-schema.md` (ampliar, migrar, estreitar), com ensaio
 restaurado em backend local.
 
-### Fase 1: avaliação ao vivo dos travados
+### Fase 1: avaliação ao vivo dos travados (feita)
+
+Na execução, três itens mudaram em relação ao plano, como registrado em cada um. A publicação
+também passou a congelar a base viva (eventos, revisão do catálogo e regras), e não só as regras.
+A formatação das mudanças (`eventChangeItems`, `teachingDayEffects`) foi para
+`src/domain/calendar/base-changes.ts`, usada pelo editor e pelo parecer (`baseChanges`).
 
 Servidor:
 
@@ -105,11 +110,14 @@ Servidor:
 - `confirmReassessment` (`convex/reviews/stamp.ts`): a confirmação passa a ser o caminho normal para
   eventos mudados. Sai o comentário "an incompatible base still asks for a return".
 - `saveReview` recusa por identidade da base (`convex/reviews.ts:~322`) antes de guardar o trabalho.
-  Com a base viva, isso passa a ser comum. O parecer em edição precisa sobreviver: o salvamento guarda
-  o trabalho com os carimbos antigos, e a reconfirmação carimba depois. Isso precisa de teste.
-- Fila de pareceres (`convex/reviews/model.ts:48-53`): hoje ela só olha regras. Precisa marcar também
-  o calendário revisado cujo parecer os eventos desatualizaram, para isso não ficar escondido até a
-  ADMIN tentar publicar.
+  **Sem mudança:** a identidade de um calendário travado já era calculada com a base viva, então essa
+  recusa e o aviso "mudou em outra sessão", que preserva o rascunho, já valiam e continuam iguais. A
+  fase 1 não a torna mais frequente: só uma edição do catálogo a provoca.
+- Fila de pareceres (`convex/reviews/model.ts:48-53`): **adiado.** Marcar o parecer que os eventos
+  desatualizaram exige a identidade da base de cada linha, o que significa ler o catálogo e o conteúdo
+  de cada calendário a cada atualização da consulta reativa. Em vez disso, o `catalogueImpact` mostra
+  à ADMIN, no ato da mudança, quantos calendários em revisão ela alcança, e a publicação recusa
+  dizendo a causa.
 - `catalogueImpact` (`convex/catalogue.ts`) conta também os enviados, em revisão e revisados,
   separados dos em edição, para a ADMIN ver quem será reavaliado.
 - Ensaio da release (`rehearsal.ts`): o calendário travado é "a devolver" só por pendência de conteúdo.
@@ -125,8 +133,8 @@ Interface:
   reaproveitando a lógica de `BaseChangesNotice`.
 - Devolução por pendência de conteúdo: o diálogo de devolver já vem com a nota preenchida com as
   pendências, porque o `return` exige nota ou critério (`transitions.ts:230`).
-- Impressão de calendário não publicado: traz "Base institucional de <data e hora da consulta>", para
-  não parecer documento final.
+- Impressão de calendário não publicado: **descartado.** As marcas de situação (`printMark`) já dizem
+  "sem validade" do rascunho ao em revisão, e "aguardando publicação" no revisado.
 
 ### Fase 3: identidade só de eventos no parecer
 

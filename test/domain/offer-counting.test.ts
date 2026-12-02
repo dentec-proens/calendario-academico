@@ -146,7 +146,7 @@ test('an existing assessment stage outside its own semester remains a readiness 
 
 function readiness(state: ActivityState) {
   return releaseReadiness(
-    { id: 'synthetic', catalogueRevision: 1, institutionalSnapshot: [], state },
+    { id: 'synthetic', institutionalSnapshot: [], state },
     { catalogue: { revision: 1 }, reviews: [] },
   );
 }

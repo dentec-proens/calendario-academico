@@ -4,7 +4,6 @@ import { conclusionBlock } from '../../src/domain/reviews/conclusion-block.ts';
 const criteria = [{ id: 'I' }, { id: 'II' }];
 const confirmed = (id: string, status = 'ATENDIDO') => ({ id, reviewed: true, status });
 const ready = {
-  baseCompatible: true,
   reviewCurrent: true,
   criteria,
   entries: [confirmed('I'), confirmed('II')],
@@ -12,12 +11,6 @@ const ready = {
 
 test('a saved, current and fully confirmed review can be concluded', () => {
   expect(conclusionBlock(ready)).toBeNull();
-});
-
-test('a changed base is reported first, because only returning resolves it', () => {
-  expect(conclusionBlock({ ...ready, baseCompatible: false, reviewCurrent: false })).toMatch(
-    /base institucional mudou/,
-  );
 });
 
 test('a content pendency points to returning, before the review, and quotes the first', () => {

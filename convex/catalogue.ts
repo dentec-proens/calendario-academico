@@ -6,7 +6,7 @@ import { validCategory } from '../src/domain/calendar/activities/categories';
 import { contentIssues } from '../src/domain/calendar/readiness';
 import { applicableEvents } from '../src/domain/calendar/base';
 import { readActivityDates } from '../src/domain/calendar/civil-dates.ts';
-import { isEditable } from '../src/domain/calendar/lifecycle';
+import { isEditable, isPublished } from '../src/domain/calendar/lifecycle';
 import { equalValues } from '../src/shared/equal';
 import type { Doc } from './_generated/dataModel';
 import { mutation, query } from './_generated/server';
@@ -46,12 +46,19 @@ function catalogueChange(
 }
 
 /**
- * How many calendars in editing a change reaches. They follow the base as soon as it is saved and
- * nobody confirms it for them, so the administration sees the reach before confirming.
+ * How many calendars a change reaches, in editing and under review: every calendar not yet
+ * published follows the base as soon as it is saved, and nobody confirms it for them, so the
+ * administration sees the reach before confirming. Under review, the parecer is reassessed, and a
+ * new pendency sends the calendar back to the campus.
  */
 export const catalogueImpact = query({
   args: { body: contracts.catalogueInput },
-  returns: v.object({ reached: v.number(), withNewIssues: v.number(), partial: v.boolean() }),
+  returns: v.object({
+    reached: v.number(),
+    withNewIssues: v.number(),
+    underReview: v.object({ reached: v.number(), withNewIssues: v.number() }),
+    partial: v.boolean(),
+  }),
   handler: async (ctx, { body }) => {
     const { user } = await requireNativeUser(ctx);
     admin(user);
@@ -65,8 +72,8 @@ export const catalogueImpact = query({
           .withIndex('by_code', (q) => q.eq('code', body.id!))
           .unique()
       : null;
-    let reached = 0;
-    let withNewIssues = 0;
+    const editing = { reached: 0, withNewIssues: 0 };
+    const underReview = { reached: 0, withNewIssues: 0 };
     let examined = 0;
     let partial = false;
     // Moving an event to another year also takes it away from the calendars of the old one.
@@ -86,7 +93,8 @@ export const catalogueImpact = query({
         .take(impactCalendars);
       if (calendars.length === impactCalendars) partial = true;
       for (const row of calendars) {
-        if (row.deletedAt !== undefined || !isEditable(row.status)) continue;
+        if (row.deletedAt !== undefined || isPublished(row.status)) continue;
+        const tally = isEditable(row.status) ? editing : underReview;
         // Contents are large: past this the answer says "at least" instead of hitting read limits.
         if (examined === impactContents) {
           partial = true;
@@ -98,16 +106,16 @@ export const catalogueImpact = query({
         const before = applicableEvents(current, state);
         const after = applicableEvents(changed, state);
         if (equalValues(before, after)) continue;
-        reached++;
+        tally.reached++;
         const issues = (events: typeof before) =>
           new Set(
             contentIssues(state, events.map(readActivityDates) as never).map((issue) => issue.key),
           );
         const known = issues(before);
-        if ([...issues(after)].some((issue) => !known.has(issue))) withNewIssues++;
+        if ([...issues(after)].some((issue) => !known.has(issue))) tally.withNewIssues++;
       }
     }
-    return { reached, withNewIssues, partial };
+    return { ...editing, underReview, partial };
   },
 });
 

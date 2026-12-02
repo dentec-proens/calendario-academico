@@ -1,5 +1,6 @@
 import { reviewIsCurrent } from '../src/domain/calendar/base';
 import { contentIssues } from '../src/domain/calendar/readiness';
+import { eventChangeItems, teachingDayEffects } from '../src/domain/calendar/base-changes';
 import {
   equivalentRulesets,
   reopenedCriteria,
@@ -275,7 +276,15 @@ export const review = query({
       calendar: { ...support.calendar, id: record.id, campus: record.state.campus },
       initialConclusion: initialConclusion(support),
       catalogueRevision: compatibility.snapshot.revision,
-      baseCompatible: compatibility.compatible,
+      // What the base in force changed since the copy the calendar was submitted with.
+      baseChanges: [
+        ...eventChangeItems(compatibility.events, record.state.year),
+        ...teachingDayEffects(
+          record.state,
+          record.institutionalSnapshot,
+          compatibility.snapshot.events,
+        ),
+      ],
       contentIssues: contentIssues(record.state, compatibility.snapshot.events).map(
         (issue) => issue.message,
       ),

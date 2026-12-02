@@ -393,7 +393,8 @@ export const reviewSupportDto = v.object({
   countError: v.union(v.string(), v.null()),
   initialConclusion: v.string(),
   catalogueRevision: v.number(),
-  baseCompatible: v.boolean(),
+  /** The institutional events changed since the submission, and their effect on teaching days. */
+  baseChanges: v.array(v.string()),
   /** The content pendencies under the rules and base in force: only a return resolves them. */
   contentIssues: v.array(v.string()),
   review: v.union(reviewDto, v.null()),

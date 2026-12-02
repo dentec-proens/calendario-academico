@@ -29,6 +29,7 @@ import SubmissionComparison, {
 } from '../lifecycle/SubmissionComparison.tsx';
 import { statusLabels } from '#src/domain/calendar/lifecycle.ts';
 import { conclusionBlock } from '#src/domain/reviews/conclusion-block.ts';
+import { pendencyNote } from '#src/domain/reviews/pendency-note.ts';
 import { criteriaToReturn } from '#src/domain/reviews/returned-criteria.ts';
 import { editorUrl } from '#src/app/routes.ts';
 import ReviewAssignment from './ReviewAssignment.tsx';
@@ -246,7 +247,6 @@ function OpenedReview({
             conclude:
               (reviewWorkReason(reviewWork, 'concluir a revisão') ||
                 conclusionBlock({
-                  baseCompatible: opened.baseCompatible,
                   contentIssues: opened.contentIssues,
                   reviewCurrent: !!opened.review && (!opened.stale || toConfirm),
                   reassessmentToConfirm: reassessmentToConfirm(opened),
@@ -260,6 +260,7 @@ function OpenedReview({
             submissionId: submission?.id,
             rulesetVersion: opened.rulesetVersion,
           })}
+          returnNote={pendencyNote(opened.contentIssues)}
           returnCriteriaWait={
             opened.review && opened.reopenedCriteria !== null && !toConfirm
               ? 'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com os critérios reabertos avaliados.'

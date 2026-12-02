@@ -1,8 +1,8 @@
-import { compactRange, longDate } from '#src/domain/date-labels.ts';
+import { longDate } from '#src/domain/date-labels.ts';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Notice } from '../../components/ui/Notice.tsx';
-import { teachingDayEffects } from './base-changes.ts';
+import { eventChangeItems, teachingDayEffects } from '#src/domain/calendar/base-changes.ts';
 import { announcedRuleChanges } from '#src/domain/policies/registry.ts';
 import type { CalendarRecord, CalendarState } from './types.ts';
 import { editorPages } from './editor-steps.ts';
@@ -47,24 +47,11 @@ export default function BaseChangesNotice() {
   );
 }
 
-/** What the current base changed, compared with the copy stored by the last save. */
-function eventItems({ added, removed, changed }: BaseUpdate['events'], year: number) {
-  const dateRange = (dates: { start: string; end: string }) => compactRange(dates, year);
-  return [
-    ...added.map((event) => `Incluído: ${event.name}, ${dateRange(event)}.`),
-    ...removed.map((event) => `Retirado: ${event.name}, ${dateRange(event)}.`),
-    ...changed.map(({ before, after }) =>
-      dateRange(before) === dateRange(after)
-        ? `Alterado: ${after.name}.`
-        : `Alterado: ${after.name}, de ${dateRange(before)} para ${dateRange(after)}.`,
-    ),
-  ];
-}
-
 function announcement(record: CalendarRecord, state: CalendarState, update: BaseUpdate) {
   const { rules, events } = update;
   const changes = announcedRuleChanges(rules, record.updatedAt);
-  const dates = eventItems(events, state.year);
+  // What the current base changed, compared with the copy stored by the last save.
+  const dates = eventChangeItems(events, state.year);
   const effects = dates.length
     ? teachingDayEffects(state, record.institutionalSnapshot, record.institutionalEvents)
     : [];

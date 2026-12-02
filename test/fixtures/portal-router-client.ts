@@ -46,7 +46,7 @@ export function portalReview(id: string): Awaited<ReturnType<typeof reviews.get>
     ...support,
     // Held by the person of the fixture (`user` in portal-navigation.ts): only the holder edits.
     assignee: { id: 'user-a' as Id<'users'>, name: 'Pessoa de teste', at: '2026-10-23T15:00:00Z' },
-    baseCompatible: true,
+    baseChanges: [],
     contentIssues: [],
     criteria: support.criteria.map((criterion) => ({
       ...criterion,
@@ -130,7 +130,12 @@ export const convex = {
   query: (reference: FunctionReference<'query'>, args: Record<string, unknown>) => {
     if (getFunctionName(reference) === 'catalogue:catalogueImpact')
       return Promise.resolve(
-        window.portalRouterTest.catalogueImpact ?? { reached: 0, withNewIssues: 0, partial: false },
+        window.portalRouterTest.catalogueImpact ?? {
+          reached: 0,
+          withNewIssues: 0,
+          underReview: { reached: 0, withNewIssues: 0 },
+          partial: false,
+        },
       );
     if (getFunctionName(reference) === 'workspace:logs')
       return olderAuditPage((args.paginationOpts as { cursor?: string }).cursor);
@@ -267,7 +272,12 @@ declare global {
   interface Window {
     portalRouterTest: {
       catalogue: Bootstrap['catalogue'];
-      catalogueImpact?: { reached: number; withNewIssues: number; partial: boolean };
+      catalogueImpact?: {
+        reached: number;
+        withNewIssues: number;
+        underReview: { reached: number; withNewIssues: number };
+        partial: boolean;
+      };
       members: Bootstrap['users'];
       mutations: { name: string; args: Record<string, unknown> }[];
       requireRecentAuth: boolean;

@@ -49,3 +49,20 @@ test('a published calendar reads only its frozen base and has nothing to return'
   const published = { ...calendar('enviado', 'consup-292-2027-v6'), status: 'vigente' as const };
   expect(rehearseCalendar(published, base)).toEqual({ outcome: 'unaffected' });
 });
+
+test('a calendar under review with changed events and no pendency has its parecer reassessed', () => {
+  const holiday = {
+    id: 'feriado',
+    name: 'Feriado',
+    start: '2027-04-21',
+    end: '2027-04-21',
+    effect: 'exclude',
+    category: 'feriado',
+    evidence: 'Lei',
+    modalities: ['integrado'],
+    active: true,
+  } as unknown as RehearsalBase['events'][number];
+  expect(rehearseCalendar(calendar('enviado'), { revision: 2, events: [holiday] })).toEqual({
+    outcome: 'reassess',
+  });
+});

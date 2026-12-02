@@ -115,6 +115,7 @@ export default function LifecycleActions({
   formsIn = 'page',
   returnCriteria,
   returnCriteriaWait,
+  returnNote,
   reassessment,
 }: {
   calendar: LifecycleCalendar;
@@ -143,6 +144,8 @@ export default function LifecycleActions({
   returnCriteria?: readonly ReturnedCriterion[];
   /** Why the saved parecer gives no criteria yet, such as rules adopted since it was saved. */
   returnCriteriaWait?: string;
+  /** What the return note starts with, such as the pendencies only the campus corrects. */
+  returnNote?: string;
   /**
    * The saved parecer answers an earlier calendar, base or submission: concluding or returning
    * first asks the reviewer to state the reassessment, which the decision records with it.
@@ -263,6 +266,7 @@ export default function LifecycleActions({
         <ReturnForm
           criteria={reassessed && reassessment ? reassessment.returnCriteria : returnCriteria}
           criteriaWait={reassessed ? undefined : returnCriteriaWait}
+          initialNote={returnNote}
           pending={pending}
           onCancel={() => setForm(null)}
           onSubmit={(note) =>
@@ -387,19 +391,21 @@ export default function LifecycleActions({
 function ReturnForm({
   criteria,
   criteriaWait,
+  initialNote = '',
   pending,
   onSubmit,
   onCancel,
 }: {
   criteria?: readonly ReturnedCriterion[];
   criteriaWait?: string;
+  initialNote?: string;
   pending: boolean;
   onSubmit: (note: string) => void;
   onCancel: () => void;
 }) {
   // The unmet criteria of the saved parecer go with the return as they are, said once; the note is
   // only what the reviewer wants to add, and required when no criterion says what to adjust.
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(initialNote);
   const unmet = criteria ?? [];
   return (
     <form

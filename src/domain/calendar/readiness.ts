@@ -1,7 +1,7 @@
 import { diagnoseCalendar, diagnoseTeachingDays } from './diagnostics.ts';
 import { compactDate, longDate, longRange } from '../date-labels.ts';
 import { assessmentStageCounts } from './config.ts';
-import { referenceIsCurrent, reviewIsCurrent } from './base.ts';
+import { reviewIsCurrent } from './base.ts';
 import {
   projectDates,
   type InstitutionalEventSnapshot,
@@ -284,8 +284,6 @@ export function contentAssessment(record: ContentRecord) {
     }
   // Campus event requirements come from the same checklist displayed in the editor.
   // Do not add hidden, duplicate keyword requirements when generating the calendar.
-  // The release check places the base issue here, before the counting issues.
-  const baseIssueAt = issues.length;
   // The structure is reported on its own, and the count runs only on a complete structure: what
   // the campus has still to fill is never mistaken for a failure of the count.
   const organization = { group: 'structure', target: { area: 'organization' } } as const;
@@ -402,7 +400,7 @@ export function contentAssessment(record: ContentRecord) {
     }
   }
   const warnings = notes.map((note) => note.message);
-  return { issues, warnings, notes, events, baseIssueAt };
+  return { issues, warnings, notes, events };
 }
 
 /** What keeps the campus from submitting: every finding the campus or the base must correct. */
@@ -421,38 +419,19 @@ export function submitRefusal(issues: readonly ContentIssue[]): string | undefin
   return `Há pendências de conteúdo a corrigir antes do envio, listadas no passo Conferir e enviar. A primeira: ${issues[0].message}`;
 }
 
-export const baseOutdatedIssue = 'Salve o calendário com a base institucional atualizada.';
-export const lockedBaseIssue =
-  'A base institucional mudou depois do envio. Devolva o calendário para o campus reconciliar e reenviar.';
-
+/**
+ * The base a calendar is assessed against: the one in force until publication, the frozen copy
+ * after it. The rules come with it, so a calendar in force answers those it was approved under.
+ */
 type BaseReference = {
   catalogue: { revision: number };
-  base?: { compatible: boolean; identity: string };
-  /** The calendar is locked: the campus cannot reconcile a changed base before a return. */
-  locked?: boolean;
+  base?: { identity: string; rulesetVersion?: string };
 };
 
-/** The content and base pendencies, without the review: what any campus may see of a calendar. */
-export function contentReadiness(
-  record: ContentRecord & { catalogueRevision: number },
-  db: BaseReference,
-) {
-  const { issues, warnings } = baseAwareAssessment(record, db);
-  return { issues, warnings };
-}
-
-function baseAwareAssessment(
-  record: ContentRecord & { catalogueRevision: number },
-  db: BaseReference,
-) {
-  const assessment = contentAssessment(record);
-  const issues = assessment.issues.map((item) => item.message),
-    warnings = assessment.warnings;
-  if (!referenceIsCurrent(record.catalogueRevision, db.catalogue.revision, db.base)) {
-    issues.splice(assessment.baseIssueAt, 0, db.locked ? lockedBaseIssue : baseOutdatedIssue);
-    if (db.locked) warnings.push(lockedBaseIssue);
-  }
-  return { issues, warnings, events: assessment.events };
+/** The content pendencies, without the review: what any campus may see of a calendar. */
+export function contentReadiness(record: ContentRecord) {
+  const { issues, warnings } = contentAssessment(record);
+  return { issues: issues.map((item) => item.message), warnings };
 }
 
 // Fail closed: machine checks never replace a current, evidenced human review.
@@ -460,7 +439,6 @@ export function releaseReadiness(
   record: ContentRecord & {
     id: string;
     version?: number;
-    catalogueRevision: number;
   },
   db: BaseReference & {
     reviews?: CalendarReview[];
@@ -468,14 +446,14 @@ export function releaseReadiness(
     submissionId?: string | null;
   },
 ) {
-  const { issues, warnings } = baseAwareAssessment(record, db);
+  const { issues, warnings } = contentReadiness(record);
   const policy = policyFor(record.state.year);
   const review = (db.reviews || []).find((r) => r.calendarId === record.id);
   const current =
     reviewIsCurrent(review, record.version, {
       revision: db.catalogue.revision,
       identity: db.base?.identity,
-      rulesetVersion: policy.rulesetVersion(record.state),
+      rulesetVersion: db.base?.rulesetVersion ?? policy.rulesetVersion(record.state),
     }) &&
     (db.submissionId === undefined ||
       (db.submissionId !== null && review?.submissionId === db.submissionId));

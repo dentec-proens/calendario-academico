@@ -102,14 +102,10 @@ export default function CataloguePanel({
       if (!value.start || !value.end || value.end < value.start)
         throw new Error('Confira o intervalo do evento.');
       const body = { ...value, id: value.id || undefined, revision: value.revision };
-      const { reached, withNewIssues, partial } = await institution.catalogueImpact(body);
-      if (reached || partial) {
-        const atLeast = partial ? 'ao menos ' : '';
+      const impact = await institution.catalogueImpact(body);
+      if (impact.reached || impact.underReview.reached || impact.partial) {
         const confirmed = await confirmAction({
-          title: `Esta mudança alcança ${atLeast}${reached} ${reached === 1 ? 'calendário' : 'calendários'} em edição`,
-          description: withNewIssues
-            ? `${atLeast}${withNewIssues} ${withNewIssues === 1 ? 'ganha' : 'ganham'} novas pendências.`
-            : 'Nenhum dos conferidos ganha novas pendências.',
+          ...impactMessage(impact),
           consequence: 'Eles passam a seguir a base assim que ela for salva, sem nova confirmação.',
           confirmLabel: 'Salvar mudança',
           intent: 'warning',
@@ -121,7 +117,7 @@ export default function CataloguePanel({
       clearDraft();
       form.reset(emptyEvent(catalogue.revision));
       await navigate({ to: '/eventos-institucionais', search: (previous) => previous });
-      notify('Base atualizada. Os calendários em edição já seguem esta mudança.');
+      notify('Base atualizada. Os calendários ainda não publicados já seguem esta mudança.');
     },
   });
   const remoteChanged = event.revision !== catalogue.revision;
@@ -404,4 +400,42 @@ export default function CataloguePanel({
       ) : null}
     </CollectionPanel>
   );
+}
+
+/**
+ * What a change reaches, in editing and under review. Under review, the parecer is reassessed,
+ * and only a new pendency, which the campus corrects, sends the calendar back.
+ */
+function impactMessage({
+  reached,
+  withNewIssues,
+  underReview,
+  partial,
+}: Awaited<ReturnType<typeof institution.catalogueImpact>>) {
+  const atLeast = partial ? 'ao menos ' : '';
+  const calendars = (count: number) => `${count} ${count === 1 ? 'calendário' : 'calendários'}`;
+  const reach =
+    reached && underReview.reached
+      ? `${calendars(reached)} em edição e ${underReview.reached} em revisão`
+      : underReview.reached
+        ? `${calendars(underReview.reached)} em revisão`
+        : `${calendars(reached)} em edição`;
+  const editing = !reached
+    ? []
+    : withNewIssues
+      ? [`${withNewIssues} em edição ${withNewIssues === 1 ? 'ganha' : 'ganham'} novas pendências.`]
+      : ['Nenhum dos em edição conferidos ganha novas pendências.'];
+  const review = !underReview.reached
+    ? []
+    : [
+        `${underReview.reached === 1 ? 'O calendário em revisão terá o parecer reavaliado' : 'Os calendários em revisão terão o parecer reavaliado'}${
+          underReview.withNewIssues
+            ? `; ${underReview.withNewIssues} ${underReview.withNewIssues === 1 ? 'ganha pendência e precisará' : 'ganham pendências e precisarão'} voltar ao campus.`
+            : '.'
+        }`,
+      ];
+  return {
+    title: `Esta mudança alcança ${atLeast}${reach}`,
+    description: [...editing, ...review].join(' '),
+  };
 }

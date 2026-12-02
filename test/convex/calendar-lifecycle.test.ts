@@ -659,7 +659,7 @@ test('reinstating is refused while a successor or a version is in force, or the 
   );
 });
 
-test('a base change warns in review and refuses publication, but never alters a published one', async () => {
+test('a base change outdates the parecer of a reviewed calendar, but never alters a published one', async () => {
   const f = await fixture();
   const id = await f.create(['integrado'], { ready: true });
   await publish(f, id);
@@ -686,12 +686,11 @@ test('a base change warns in review and refuses publication, but never alters a 
   const after = (await calendarStatus(f.campus, id)).record;
   expect(after.readiness).toEqual(before.readiness);
   expect(after.institutionalEvents).toEqual(before.institutionalEvents);
-  const locked = (await calendarStatus(f.campus, sent)).record;
-  expect(locked.readiness.warnings.some((warning) => /mudou depois do envio/.test(warning))).toBe(
-    true,
-  );
+  const review = await f.reviewer.query(api.reviews.review, { id: sent });
+  expect(review.stale).toBe(true);
+  expect(review.baseChanges.join(' ')).toMatch(/Incluído: Feriado/);
   await expect(act(f.admin, sent, 'publish', { sei })).rejects.toThrow(
-    /parecer não corresponde|base institucional mudou/,
+    'Os eventos da base institucional mudaram depois do parecer. Reabra a revisão, confira o efeito no calendário e confirme a reavaliação.',
   );
 });
 
@@ -864,7 +863,7 @@ test('publication replaces the calendars in force that the administration chose,
   expect(left.supersededByName).toBeUndefined();
 });
 
-test('the review starts only by saving, and a changed base blocks conclusion before the review check', async () => {
+test('the review starts only by saving, and changed events are reassessed and frozen at publication, without a return', async () => {
   const f = await fixture();
   const id = await f.create(['integrado'], { ready: true });
   await act(f.campus, id, 'submit');
@@ -883,7 +882,17 @@ test('the review starts only by saving, and a changed base blocks conclusion bef
       modalities: ['integrado'],
     },
   });
-  await expect(act(f.reviewer, id, 'conclude')).rejects.toThrow(/base institucional mudou/);
+  await expect(act(f.reviewer, id, 'conclude')).rejects.toThrow(/confirme a reavaliação/);
+  const review = await f.reviewer.query(api.reviews.review, { id });
+  expect(review.baseChanges.join(' ')).toMatch(/Incluído: Feriado/);
+  await act(f.reviewer, id, 'conclude', {
+    reassessed: true,
+    reviewRevision: review.review!.revision,
+  });
+  await act(f.admin, id, 'publish', { sei });
+  const published = (await calendarStatus(f.campus, id)).record;
+  expect(published.status).toBe('vigente');
+  expect(published.institutionalSnapshot.map((event) => event.name)).toContain('Feriado');
 });
 
 test('restoring always returns a draft, even for a row deleted outside the lifecycle', async () => {

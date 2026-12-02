@@ -65,9 +65,9 @@ test('projection is idempotent, restores originals and preserves base identity',
     documents: [],
     rulesetVersion: policyFor(2027).rulesetVersion(state),
   });
-  expect(inspect(snapshot(original), snapshot(moved), state, false).compatible).toBe(true);
-  expect(inspect(snapshot(original), snapshot(original), state, false).identity).toBe(
-    inspect(snapshot(moved), snapshot(moved), state, false).identity,
+  expect(inspect(snapshot(original), snapshot(moved), state).kind).toBe('current');
+  expect(inspect(snapshot(original), snapshot(original), state).identity).toBe(
+    inspect(snapshot(moved), snapshot(moved), state).identity,
   );
 });
 

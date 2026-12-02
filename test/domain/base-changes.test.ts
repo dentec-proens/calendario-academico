@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { civilDate } from '../../src/domain/civil-date.ts';
-import { teachingDayEffects } from '../../web/features/calendar-editor/base-changes.ts';
+import { teachingDayEffects } from '../../src/domain/calendar/base-changes.ts';
 import { calendarOffersFixture } from '../fixtures/calendar-offers.ts';
 import type { CalendarState } from '../../web/features/calendar-editor/types.ts';
 

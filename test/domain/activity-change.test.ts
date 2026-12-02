@@ -323,7 +323,7 @@ describe('readiness', () => {
     const state = ivaiporaAnnual();
     const readiness = (content: PendingLinksFixture) =>
       releaseReadiness(
-        { id: 'c', version: 1, catalogueRevision: 1, institutionalSnapshot: [], state: content },
+        { id: 'c', version: 1, institutionalSnapshot: [], state: content },
         { catalogue: { revision: 1 } },
       ).issues.filter((issue) => issue.startsWith('Vínculo a conferir'));
     const toReview = auditedToReview(state);

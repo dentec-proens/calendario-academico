@@ -49,7 +49,7 @@ function semanticProjection(
     documents: [],
     rulesetVersion: state.rulesetVersion,
   };
-  const base = inspect(baseSnapshot, baseSnapshot, state, false);
+  const base = inspect(baseSnapshot, baseSnapshot, state);
   const label = (message: string) =>
     [...requirements]
       .sort((a, b) => b.name.length - a.name.length)
@@ -107,7 +107,6 @@ function semanticProjection(
     {
       id: 'oracle-calendar',
       version: 7,
-      catalogueRevision: catalogue.revision,
       institutionalSnapshot: institutional,
       state,
     },

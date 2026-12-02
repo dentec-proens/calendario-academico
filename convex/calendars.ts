@@ -252,7 +252,7 @@ export const saveCalendar = mutation({
       if (!equalValues(row.offerKinds, prepared.offerKinds))
         await ctx.db.patch(id, { offerKinds: prepared.offerKinds });
       return {
-        base: inspectBase(status, state, content, base).dto,
+        base: inspectBase(state, content, base).dto,
         version: row.version,
         state: record.state,
         updatedAt: iso(row.updatedAt),

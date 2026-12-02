@@ -62,7 +62,7 @@ export function currentStamps({ row, record, base, compatibility }: Loaded) {
  * submission changed: it is stamped with the current ones, as a new revision. The rules are not
  * confirmed here, since the criteria they reopened are reassessed one by one, unless they reopened
  * none. On a new submission, the reassessment the parecer carries keeps only the criteria still to
- * assess. An incompatible base still asks for a return: the stamps never make it compatible.
+ * assess.
  */
 export async function confirmReassessment(
   ctx: MutationCtx,

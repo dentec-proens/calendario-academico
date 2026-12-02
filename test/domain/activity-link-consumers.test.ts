@@ -163,7 +163,7 @@ describe('dates under “Vínculo a conferir”', () => {
     }
     for (const state of drafts) {
       const readiness = releaseReadiness(
-        { id: 'draft', version: 1, catalogueRevision: 1, institutionalSnapshot: [], state },
+        { id: 'draft', version: 1, institutionalSnapshot: [], state },
         { catalogue: { revision: 1 }, reviews: [] },
       );
       expect(

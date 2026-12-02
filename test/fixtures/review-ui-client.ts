@@ -45,7 +45,7 @@ const initial = {
     campus: support.calendar.campus ?? '',
   },
   catalogueRevision: 1,
-  baseCompatible: true,
+  baseChanges: [],
   contentIssues: [],
   initialConclusion: initialConclusion(support),
   // Held by the person of the fixture, `user` below: only the holder changes a parecer, so most

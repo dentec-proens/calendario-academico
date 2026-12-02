@@ -1,27 +1,7 @@
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { expect, test } from 'vitest';
-import {
-  inspect as inspectBase,
-  reviewIsCurrent,
-  reviewStampsCurrent,
-} from '../../src/domain/calendar/base.ts';
+import { inspect, reviewIsCurrent, reviewStampsCurrent } from '../../src/domain/calendar/base.ts';
 import { announcedRuleChanges } from '../../src/domain/policies/registry.ts';
-
-/** A locked calendar: every difference counts. */
-const inspect = (
-  ...args: [
-    Parameters<typeof inspectBase>[0],
-    Parameters<typeof inspectBase>[1],
-    Parameters<typeof inspectBase>[2],
-  ]
-) => locked(...args);
-function locked(
-  previous: Parameters<typeof inspectBase>[0],
-  current: Parameters<typeof inspectBase>[1],
-  scope: Parameters<typeof inspectBase>[2],
-) {
-  return inspectBase(previous, current, scope, false);
-}
 
 const scope = {
   year: 2027,
@@ -65,11 +45,10 @@ test('equivalent revisions ignore ordering, operational metadata and offers outs
   expect(result.identity).toBe(inspect(snapshot, snapshot, scope).identity);
 });
 test('a calendar is never compared with the documents in force, only identified by its own', () => {
-  const locked = inspect(snapshot, { revision: 2, events: [event] }, scope);
-  expect(locked.kind).toBe('equivalent');
-  expect(locked.compatible).toBe(true);
+  const result = inspect(snapshot, { revision: 2, events: [event] }, scope);
+  expect(result.kind).toBe('equivalent');
   const other = { ...snapshot, documents: [{ ...document, hash: 'new' }] };
-  expect(inspect(other, other, scope).identity).not.toBe(locked.identity);
+  expect(inspect(other, other, scope).identity).not.toBe(result.identity);
 });
 test('event changes are identified even at the same revision and change the identity', () => {
   const result = inspect(
@@ -93,7 +72,7 @@ test('campus adjustments do not manufacture institutional changes', () => {
       },
     ],
   };
-  expect(inspect(previous, snapshot, scope).compatible).toBe(true);
+  expect(inspect(previous, snapshot, scope).kind).toBe('current');
 });
 test('human reviews follow evidenced content; legacy reviews conservatively follow their original revision', () => {
   const identity = inspect(snapshot, snapshot, scope).identity;
@@ -114,11 +93,10 @@ test('human reviews follow evidenced content; legacy reviews conservatively foll
   ).toBe(false);
 });
 
-test('2027 rules invalidate reviews without changing dates or asking for a return', () => {
+test('2027 rules invalidate reviews without changing dates', () => {
   const rulesetVersion = 'consup-292-2027-v1';
   const result = inspect(snapshot, { ...snapshot, rulesetVersion }, scope);
   expect(result.kind).toBe('rules');
-  expect(result.compatible).toBe(true);
   expect(result.rules).toMatchObject({ before: undefined, after: rulesetVersion, changed: true });
   expect(result.rules.changes.map((change) => change.version)).toEqual([rulesetVersion]);
   expect(result.identity).toMatch(/^base-v2:consup-292-2027-v1:/);
@@ -127,8 +105,8 @@ test('2027 rules invalidate reviews without changing dates or asking for a retur
   expect(reviewIsCurrent(old, 1, current)).toBe(false);
   expect(reviewIsCurrent({ ...old, rulesetVersion }, 1, current)).toBe(true);
   expect(
-    inspect({ ...snapshot, rulesetVersion }, { ...snapshot, rulesetVersion }, scope).compatible,
-  ).toBe(true);
+    inspect({ ...snapshot, rulesetVersion }, { ...snapshot, rulesetVersion }, scope).kind,
+  ).toBe('current');
 });
 
 test('a relaxing ruleset version keeps base identity and reviews made under the previous one', () => {
@@ -140,7 +118,6 @@ test('a relaxing ruleset version keeps base identity and reviews made under the 
     scope,
   );
   expect(result.kind).toBe('current');
-  expect(result.compatible).toBe(true);
   expect(result.rules.changed).toBe(false);
   expect(result.rules.changes).toMatchObject([{ version: after, effect: 'relaxes' }]);
   expect(result.identity).toBe(previous.identity);
@@ -166,24 +143,7 @@ test('a version that binds no ruleset, as with every offer outside the norm, kee
   const before = inspect(snapshot, snapshot, scope);
   const after = inspect(snapshot, { ...snapshot, rulesetVersion: 'unconfigured:2027' }, scope);
   expect(after.identity).toBe(before.identity);
-  expect(after.compatible).toBe(true);
-});
-
-test('new rules ask nothing of a calendar, edited or locked; only its events do', () => {
-  const scope = { year: 2027, offers: [] };
-  const stored = {
-    revision: 1,
-    events: [],
-    documents: [],
-    rulesetVersion: 'consup-292-2027-v6',
-  };
-  const inForce = { ...stored, rulesetVersion: 'consup-292-2027-v8' };
-  const rules = inspectBase(stored, inForce, scope, true);
-  expect(rules).toMatchObject({ kind: 'rules', compatible: true });
-  expect(inspectBase(stored, inForce, scope, false)).toMatchObject({
-    kind: 'rules',
-    compatible: true,
-  });
+  expect(after.kind).toBe('current');
 });
 
 test('only what a campus needs to hear about is announced', () => {

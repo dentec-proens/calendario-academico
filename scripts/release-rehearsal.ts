@@ -16,7 +16,10 @@ export interface RehearsalReport {
   changes: Record<string, number>;
   /** The first calendar found at each path. It can quote what was typed: never for the terminal. */
   examples: Record<string, { calendarId: string; before: string; after: string }>;
+  /** Under review with a pendency under the candidate rules: only the campus corrects it. */
   needReturn: string[];
+  /** Under review with changed events and no pendency: the parecer is reassessed. */
+  needReassessment: string[];
 }
 
 const exampleLimit = 200;
@@ -55,6 +58,7 @@ export function rehearseBackup(zip: string): RehearsalReport {
     changes: {},
     examples: {},
     needReturn: [],
+    needReassessment: [],
   };
   for (const row of rows<{
     status: RehearsalCalendar['status'];
@@ -98,7 +102,13 @@ export function rehearseBackup(zip: string): RehearsalReport {
       },
     );
     if (result.outcome === 'needs-return') report.needReturn.push(row._id);
-    if (result.outcome === 'unaffected' || result.outcome === 'needs-return') continue;
+    if (result.outcome === 'reassess') report.needReassessment.push(row._id);
+    if (
+      result.outcome === 'unaffected' ||
+      result.outcome === 'needs-return' ||
+      result.outcome === 'reassess'
+    )
+      continue;
     report.editable++;
     if (result.outcome === 'fails')
       report.failures.push({ calendarId: row._id, error: result.error });
@@ -145,6 +155,10 @@ export function assertRehearsal(backupDirectory: string, skip: boolean) {
   if (report.needReturn.length)
     console.log(
       `  ${report.needReturn.length} em análise precisarão de devolução: ${report.needReturn.join(', ')}.`,
+    );
+  if (report.needReassessment.length)
+    console.log(
+      `  ${report.needReassessment.length} em análise terão o parecer reavaliado: ${report.needReassessment.join(', ')}.`,
     );
   if (!report.failures.length) return;
   console.error(

@@ -146,7 +146,21 @@ export default function ReviewSummary({
               ) : undefined
             }
           >
-            {staleReason(opened)}
+            {opened.baseChanges.length ? (
+              <>
+                <p>{staleReason(opened)}</p>
+                <p>
+                  A base institucional mudou desde o envio, e o calendário já segue a base vigente:
+                </p>
+                <ul id="review-base-changes">
+                  {opened.baseChanges.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              staleReason(opened)
+            )}
           </Notice>
         ) : null}
         {conflicts ? (

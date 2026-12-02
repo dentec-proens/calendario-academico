@@ -52,7 +52,7 @@ test('local diagnostics and confirmed readiness require the same missing semeste
     { code: 'period-count', offerId: 'graduacao', expected: 2, actual: 1 },
   ]);
   const readiness = releaseReadiness(
-    { id: 'calendar', catalogueRevision: 1, institutionalSnapshot: [], state },
+    { id: 'calendar', institutionalSnapshot: [], state },
     { catalogue: { revision: 1 } },
   );
   expect(readiness.issues).toContain('Graduação — Cadastre os dois semestres letivos.');
@@ -76,7 +76,7 @@ test('local diagnostics and confirmed readiness require the same missing semeste
   expect(diagnoseCalendar(state).structure).toHaveLength(1);
   expect(
     releaseReadiness(
-      { id: 'calendar', catalogueRevision: 1, institutionalSnapshot: [], state: applied },
+      { id: 'calendar', institutionalSnapshot: [], state: applied },
       { catalogue: { revision: 1 } },
     ).humanReview.current,
   ).toBe(false);

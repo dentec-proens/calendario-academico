@@ -2,12 +2,7 @@ import { readActivityDates } from '../../src/domain/calendar/civil-dates.ts';
 import { calendarName } from '../../src/domain/calendar/label';
 import { matchesSearch } from '../../src/shared/search-text';
 import { frozenBase, inspectBase } from './base';
-import {
-  isEditable,
-  isPublished,
-  isUnderReview,
-  officialApproval,
-} from '../../src/domain/calendar/lifecycle';
+import { isPublished, officialApproval } from '../../src/domain/calendar/lifecycle';
 import { lastReturn, outcome } from './lifecycle';
 import { contentReadiness, releaseReadiness } from '../../src/domain/calendar/readiness';
 import type { Doc, Id } from '../_generated/dataModel';
@@ -47,27 +42,24 @@ async function loadRecord(ctx: Context, row: Doc<'calendars'>, own: boolean) {
     documentSnapshot: content.documentSnapshot.map(documentDto),
     institutionalSnapshot: content.institutionalSnapshot.map(readActivityDates),
   };
-  // A later base change never alters a published calendar.
+  // Until publication the calendar follows the base in force; a later change never alters one
+  // published, which reads the copy frozen then.
   const compatibility = isPublished(status)
-    ? frozenBase(status, record.state, content)
-    : inspectBase(status, record.state, content, base);
-  // While editing, pending issues follow the current base; a locked calendar keeps its own copy.
-  const assessed = isEditable(status)
-    ? { ...record, institutionalSnapshot: compatibility.snapshot.events }
-    : record;
-  const reference = {
-    base: compatibility,
-    catalogue: { revision: compatibility.snapshot.revision },
-    locked: isUnderReview(status),
-  };
+    ? frozenBase(record.state, content)
+    : inspectBase(record.state, content, base);
+  const assessed = { ...record, institutionalSnapshot: compatibility.snapshot.events };
   const readiness = {
     ...(own
       ? releaseReadiness(assessed, {
-          ...reference,
+          base: {
+            identity: compatibility.identity,
+            rulesetVersion: compatibility.snapshot.rulesetVersion,
+          },
+          catalogue: { revision: compatibility.snapshot.revision },
           reviews: review ? [reviewDto(review)] : [],
           submissionId: row.currentSubmissionId ?? null,
         })
-      : contentReadiness(assessed, reference)),
+      : contentReadiness(assessed)),
     officialApproval: officialApproval(status),
   } as Infer<typeof contracts.readiness>;
   return { row, status, content, record, base, review, readiness, compatibility };

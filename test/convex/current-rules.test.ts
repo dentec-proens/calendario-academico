@@ -71,7 +71,6 @@ test('a draft under older rules saves without any acceptance', async () => {
     .query(api.calendars.calendar, { id: record.id })
     .then(calendarRecordDates);
   const assessment = inspectCalendar(fresh, fresh);
-  expect(assessment.compatible).toBe(true);
   expect(assessment.kind).toBe('rules');
   expect(assessment.rules.after).toBe(current);
   expect(assessment.rules.changes.map((change) => change.version)).toContain(current);
@@ -103,7 +102,7 @@ test('submitting records the current rules, and the review can go on', async () 
   expect(after.status).toBe('enviado');
   expect(after.version).toBe(record.version + 1);
   expect(after.state.rulesetVersion).toBe(current);
-  expect(inspectCalendar(after, after).compatible, 'not born outdated').toBe(true);
+  expect(inspectCalendar(after, after).kind, 'not born outdated').toBe('current');
   const [submission] = await client.run((ctx) => ctx.db.query('calendarSubmissions').collect());
   expect(submission!.contentVersion).toBe(after.version);
   expect(submission!.state.rulesetVersion).toBe(current);
@@ -140,7 +139,6 @@ test('rules changed during the review are reassessed in the parecer, without a r
   const locked = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
   const assessment = inspectCalendar(locked, locked);
   expect(assessment.kind).toBe('rules');
-  expect(assessment.compatible).toBe(true);
   expect((await account.query(api.reviews.review, { id })).contentIssues).toEqual([]);
 
   await saveReview(account, id);
@@ -247,7 +245,7 @@ test('submitting what was seen records the current base first, so publication ca
   );
 });
 
-test('the administration sees the reach of a catalogue change before saving', async () => {
+test('the administration sees the reach of a catalogue change, in editing and under review, before saving', async () => {
   const { account, record } = await draftUnderOldRules();
   const body = {
     revision: 1,
@@ -272,6 +270,7 @@ test('the administration sees the reach of a catalogue change before saving', as
   await act(account, record.id, 'submit');
   await expect(account.query(api.catalogue.catalogueImpact, { body })).resolves.toMatchObject({
     reached: 0,
+    underReview: { reached: 1 },
   });
 });
 

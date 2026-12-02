@@ -129,10 +129,8 @@ function useSession(record: CalendarRecord) {
     },
     enableBeforeUnload: false,
   });
-  // A calendar in editing follows the current base; a locked one reads the copy it was submitted with.
-  const baseEvents = locked
-    ? snapshot.record.institutionalSnapshot
-    : snapshot.record.institutionalEvents;
+  // Until publication the calendar follows the base in force; one published, the copy frozen then.
+  const baseEvents = snapshot.record.institutionalEvents;
   const institutional = useMemo(
     () => applyObservances(baseEvents, snapshot.state),
     [baseEvents, snapshot.state],

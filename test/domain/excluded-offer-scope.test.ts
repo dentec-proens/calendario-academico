@@ -17,7 +17,7 @@ const source = structuredClone(
 );
 const readiness = (state: ActivityState) =>
   releaseReadiness(
-    { id: 'synthetic', version: 1, catalogueRevision: 1, institutionalSnapshot: [], state },
+    { id: 'synthetic', version: 1, institutionalSnapshot: [], state },
     { catalogue: { revision: 1 }, reviews: [] },
   );
 for (const status of [undefined, 'covered', 'own-regulation'] as const)

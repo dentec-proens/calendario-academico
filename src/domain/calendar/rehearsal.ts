@@ -32,6 +32,7 @@ export type RehearsalResult =
   | { outcome: 'saves'; changed: RehearsalChange[] }
   | { outcome: 'fails'; error: string }
   | { outcome: 'unaffected' }
+  | { outcome: 'reassess' }
   | { outcome: 'needs-return' };
 
 /**
@@ -85,7 +86,6 @@ export function rehearseCalendar(
     ) as InstitutionalEventSnapshot[];
     const assessment = inspectCalendar(
       {
-        status: calendar.status,
         state,
         catalogueRevision: calendar.catalogueRevision,
         institutionalSnapshot: calendar.institutionalSnapshot.map((event) =>
@@ -99,13 +99,14 @@ export function rehearseCalendar(
         currentRulesetVersion: rulesetVersion(state),
       },
     );
-    // Under review, the rules in force only ask for a return through a pendency they create.
+    // Under review, only a pendency asks for a return; changed events outdate the parecer.
     if (!isEditable(calendar.status))
       return {
-        outcome:
-          assessment.compatible && !contentIssues(state as never, events).length
-            ? 'unaffected'
-            : 'needs-return',
+        outcome: contentIssues(state as never, events).length
+          ? 'needs-return'
+          : assessment.kind === 'events'
+            ? 'reassess'
+            : 'unaffected',
       };
     const prepared = prepareOfferCalendarSave(
       state as never,

@@ -310,7 +310,7 @@ describe('links kept without generated activity', () => {
   test('dates to review block the conclusion once each, with their reason', () => {
     const state = conflictingLinks();
     const readiness = releaseReadiness(
-      { id: 'c', version: 1, catalogueRevision: 1, state, institutionalSnapshot: [] },
+      { id: 'c', version: 1, state, institutionalSnapshot: [] },
       { catalogue: { revision: 1 } },
     );
     const blocking = readiness.issues.filter((issue) => issue.startsWith('Vínculo a conferir'));

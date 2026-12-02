@@ -205,10 +205,10 @@ test('a change in the documents table leaves a calendar under review and its par
     .query(api.calendars.calendar, { id: record.id })
     .then(calendarRecordDates);
   expect(fresh.currentCatalogueRevision).toBe(1);
-  expect(inspectCalendar(fresh, fresh).compatible).toBe(true);
+  expect(inspectCalendar(fresh, fresh).kind).toBe('current');
   const after = await account.query(api.reviews.review, { id: record.id });
   expect(after.stale).toBe(false);
-  expect(after.baseCompatible).toBe(true);
+  expect(after.baseChanges).toEqual([]);
   expect(after.baseIdentity).toBe(support.baseIdentity);
   const data = await inspect();
   const [submission] = await client.run((ctx) => ctx.db.query('calendarSubmissions').collect());

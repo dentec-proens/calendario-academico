@@ -3,7 +3,6 @@
  * the review page uses it to state the reason before the click, so both read the same answer.
  */
 export function conclusionBlock({
-  baseCompatible,
   contentIssues = [],
   reviewCurrent,
   reassessmentToConfirm = false,
@@ -11,8 +10,6 @@ export function conclusionBlock({
   criteria,
   entries,
 }: {
-  /** Whether the institutional base still matches the one the calendar was submitted with. */
-  baseCompatible: boolean;
   /**
    * The content pendencies under the rules and base in force, which only the campus corrects. A
    * submission has none, so only what changed during the review brings one.
@@ -30,8 +27,6 @@ export function conclusionBlock({
   criteria: readonly { id: string }[];
   entries: readonly { id: string; reviewed?: boolean; status: string }[];
 }) {
-  if (!baseCompatible)
-    return 'A base institucional mudou depois do envio. Devolva o calendário ao campus.';
   if (contentIssues.length)
     return `${
       contentIssues.length === 1
