@@ -53,7 +53,7 @@ A transição trava novas edições antes da navegação e oferece cancelamento 
 
 ## Estado do editor e concorrência
 
-1. O snapshot **confirmado** possui versão aceita pelo backend e a cópia da base gravada no último salvamento.
+1. O snapshot **confirmado** possui versão aceita pelo backend e a base vigente que a assinatura entregou.
 2. O calendário **aplicado** contém as ações Aplicar/Adicionar da sessão e pode aguardar gravação.
 3. O **preenchimento** pertence ao formulário e só altera o calendário quando aplicado.
 

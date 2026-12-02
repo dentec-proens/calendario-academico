@@ -165,7 +165,7 @@ test('the export tells a human assessment from a suggestion saved before this in
 
 test('a review of the previous version keeps holding under the wording version', () => {
   expect(equivalentRulesets('consup-292-2027-v8', 'consup-292-2027-v9')).toBe(true);
-  expect(announcedRuleChanges('consup-292-2027-v9', '2026-11-05T00:00:00.000Z')).toEqual([]);
+  expect(announcedRuleChanges('consup-292-2027-v9', '2026-11-05T12:00:00.000Z')).toEqual([]);
 });
 
 test('a name match stays apart from the dates linked to the activity', () => {

@@ -9,7 +9,8 @@ import { useCalendarEditor } from './session/CalendarEditorProvider.tsx';
 
 /**
  * Tells the rules adopted since the calendar was last saved, which already apply: nothing here asks
- * for a decision. The next save ends the news, so the notice stays for the session it appeared in.
+ * for a decision. A save that changes the calendar ends the news; the notice stays for the session
+ * it appeared in.
  *
  * Institutional events are not told here: the calendar keeps no copy of the base to compare with
  * before its publication, and what a changed event leaves inconsistent is an ordinary pendency.

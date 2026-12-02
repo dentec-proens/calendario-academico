@@ -122,6 +122,24 @@ test('submitting records the rules in force in the submission, and the review ca
   expect((await storedContent(fixture, id))!.state.rulesetVersion).toBe(current);
 });
 
+test('the publication refuses content that differs from the submission reviewed', async () => {
+  const fixture = await draftUnderOldRules();
+  const { account, record, client } = fixture;
+  const id = record.id as Id<'calendars'>;
+  await act(account, id, 'submit');
+  await saveReview(account, id);
+  await act(account, id, 'conclude');
+  const content = (await storedContent(fixture, id))!;
+  await client.run((ctx) =>
+    ctx.db.patch(content._id, {
+      state: { ...content.state, weekConfirmed: !content.state.weekConfirmed },
+    }),
+  );
+  await expect(act(account, id, 'publish', { sei: '23411.000001/2027-11' })).rejects.toThrow(
+    'O conteúdo do calendário difere do envio revisado.',
+  );
+});
+
 test('rules changed during the review are reassessed in the parecer, without a return', async () => {
   const fixture = await draftUnderOldRules();
   const { account, record, client, current } = fixture;

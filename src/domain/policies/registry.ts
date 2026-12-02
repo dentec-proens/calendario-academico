@@ -121,18 +121,21 @@ export function rulesetChangesBetween(
   return changes.slice(changes.findIndex((change) => change.version === before) + 1, end + 1);
 }
 
+/** The civil date in Brasília of an instant, the calendar in which versions are dated. */
+const civilDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' });
+
 /**
- * What a campus needs to hear about: the versions adopted up to `current` after the calendar's last
+ * What a campus needs to hear about: the versions adopted up to `current` since the calendar's last
  * save, since the rest already held when it was edited. Wording changes say nothing, and establishing
  * the rules is not news. No calendar stores the rules it follows before its publication, so the date
- * of the last save is the reference.
+ * of the last save is the reference. A version carries only its day, so a save on that day may
+ * precede it and still hears about it.
  */
 export function announcedRuleChanges(current: string | undefined, updatedAt: string) {
+  const saved = civilDay.format(new Date(updatedAt));
   return rulesetChangesBetween(undefined, current).filter(
     (change) =>
-      change.effect !== 'editorial' &&
-      change.effect !== 'establishes' &&
-      change.date > updatedAt.slice(0, 10),
+      change.effect !== 'editorial' && change.effect !== 'establishes' && change.date >= saved,
   );
 }
 

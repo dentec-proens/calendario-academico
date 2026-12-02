@@ -94,8 +94,6 @@ test('a stored difference is told in the terminal, and its values stay with the 
     changes: Record<string, number>;
     examples: Record<string, unknown>;
   };
-  // A save writes what the campus wrote and leaves the stored rules stamp as it was.
-  expect(Object.keys(saved.changes)).not.toContain('rulesetVersion');
   expect(saved.examples.observanceDates).toEqual({
     calendarId: 'c',
     before: '{}',

@@ -143,17 +143,23 @@ test('only what a campus needs to hear about since its last save is announced', 
   const announced = (current: string, updatedAt: string) =>
     announcedRuleChanges(current, updatedAt).map((item) => item.version);
   // Adopted after the save, up to the rules in force; wording changes say nothing.
-  expect(announced('consup-292-2027-v18', '2026-11-25T12:00:00.000Z')).toEqual([
+  expect(announced('consup-292-2027-v18', '2026-11-26T12:00:00.000Z')).toEqual([
     'consup-292-2027-v15',
     'consup-292-2027-v16',
     'consup-292-2027-v17',
   ]);
-  expect(announced('consup-292-2027-v16', '2026-11-25T12:00:00.000Z')).toEqual([
+  expect(announced('consup-292-2027-v16', '2026-11-26T12:00:00.000Z')).toEqual([
     'consup-292-2027-v15',
     'consup-292-2027-v16',
   ]);
-  // A save on the day a version was adopted was already made under it.
-  expect(announced('consup-292-2027-v18', '2026-12-01T09:00:00.000Z')).toEqual([]);
+  // Versions carry only the day, in Brasília: a save on that day may precede the version.
+  expect(announced('consup-292-2027-v18', '2026-12-01T09:00:00.000Z')).toEqual([
+    'consup-292-2027-v17',
+  ]);
+  expect(announced('consup-292-2027-v18', '2026-12-02T01:00:00.000Z')).toEqual([
+    'consup-292-2027-v17',
+  ]);
+  expect(announced('consup-292-2027-v18', '2026-12-02T09:00:00.000Z')).toEqual([]);
 });
 
 test('a review stamped against the same base events holds whatever rules are in force', () => {
