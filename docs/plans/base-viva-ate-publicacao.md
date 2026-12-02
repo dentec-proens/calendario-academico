@@ -217,8 +217,11 @@ documentos saem também da evidência dos envios e pareceres (revogação declar
 havia). Sem manutenção: cada lote é transacional, a publicação nova já grava `publication` e a
 migração não reescreve o que já tem; o salvamento de um rascunho migrado não traz o carimbo de volta.
 
-**Release A (alargar e migrar), feita no código.** Falta o ensaio sobre o backup restaurado num
-backend local, antes da publicação. Desvios e detalhes da execução:
+**Release A (alargar e migrar), publicada em 1d2b5481 (2026-12-02).** O ensaio sobre o backup
+restaurado num backend local e a conferência das exportações de produção antes e depois não acharam
+divergências: mudaram só 67 conteúdos, 25 envios, 4 pareceres e 77 versões de parecer, como
+esperado, e o schema estreito da release B foi aceito sobre os dados migrados. O recibo está na pasta
+privada da release. Desvios e detalhes da execução:
 
 - `documentSnapshot` saiu de `reviewFields` e `submissionFields` (validadores compartilhados com os
   contratos) e ficou opcional só no schema de cada tabela, como `legacyDocumentSnapshot`. Sem uso
