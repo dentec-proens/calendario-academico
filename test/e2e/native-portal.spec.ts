@@ -308,7 +308,8 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   await expect(page.locator('#editor-locked')).toContainText('Recolha o envio');
   await page.goto(base);
   await page.locator('[data-page="review-panel"]').click();
-  await page.locator(`[data-open-review="${calendarId}"]`).click();
+  // Only the holder assesses: assuming from the queue opens the parecer already held.
+  await page.locator(`[data-assume-review="${calendarId}"]`).click();
   await expect(page.locator('#review-content')).toBeVisible();
   const criterion = await page.locator('[data-fields]').first().getAttribute('data-fields');
   assert(criterion);

@@ -145,6 +145,23 @@ test('a confirmation states what the reviewer saw and is the holder’s', async 
     await ctx.db.patch(id, { assignee: { id: other, name: 'Bruno', at: Date.now() } });
   });
   await expect(confirm(f, id)).rejects.toThrow(/Bruno assumiu este parecer/);
+  // Nor is a parecer nobody holds confirmed before it is assumed.
+  await f.client.run((ctx) => ctx.db.patch(id, { assignee: undefined }));
+  await expect(confirm(f, id)).rejects.toThrow(/sem responsável/);
+});
+
+test('a decision confirms the reassessment only for the holder', async () => {
+  const f = await fixture();
+  const id = await f.resubmitted();
+  // The save starts the review of the new submission, which the decisions act on.
+  await saveReview(f.ana, id);
+  await f.ana.mutation(api.reviews.releaseReview, { id });
+  await expect(act(f.ana, id, 'conclude', { reassessed: true })).rejects.toThrow(/sem responsável/);
+  await expect(act(f.ana, id, 'return', { note: 'Ajuste.', reassessed: true })).rejects.toThrow(
+    /sem responsável/,
+  );
+  // A return that confirms nothing does not depend on the holder.
+  await act(f.ana, id, 'return', { note: 'Ajuste.' });
 });
 
 test('concluding with the reassessment stamps the parecer in the same decision', async () => {

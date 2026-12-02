@@ -60,13 +60,10 @@ export interface ReviewExport {
   problem: string;
 }
 
-export type ReviewSaveState = 'saved' | 'saving' | 'scheduled' | 'held' | 'failed';
+export type ReviewSaveState = 'saved' | 'saving' | 'scheduled' | 'failed';
 
-/**
- * What the lifecycle actions wait for: a save on its way, a failed one, changes kept while the
- * parecer was read only or a change elsewhere.
- */
-export type ReviewWork = '' | 'saving' | 'held' | 'failed' | 'remote';
+/** What the lifecycle actions wait for: a save on its way, a failed one or a change elsewhere. */
+export type ReviewWork = '' | 'saving' | 'failed' | 'remote';
 
 /** Why `action` must wait for the parecer, or nothing when it need not. */
 export function reviewWorkReason(work: ReviewWork, action: string) {
@@ -74,7 +71,6 @@ export function reviewWorkReason(work: ReviewWork, action: string) {
     ? ''
     : {
         saving: `Aguarde o parecer ser salvo antes de ${action}.`,
-        held: `Altere o parecer ou assuma-o para salvar as alterações guardadas antes de ${action}.`,
         failed: `Tente salvar o parecer novamente antes de ${action}.`,
         remote: `O parecer mudou em outra sessão: use “Descartar e usar a versão atual”, acima dos critérios, antes de ${action}.`,
       }[work];
@@ -229,26 +225,13 @@ export default function ReviewEditor({
   }
   const draft = values.draft;
   const dirty = draft.dirty;
-  // Someone else's parecer is read only; a draft in progress stays, for assuming it back.
+  // Only who holds the parecer changes it: without a holder or with someone else it is read only,
+  // until the reviewer assumes it. A draft in progress when a colleague assumed it stays, and is
+  // saved once the reviewer assumes the parecer back.
   const heldBy =
     opened.assignee && opened.assignee.id !== userId ? opened.assignee.name : undefined;
   const locked = !reviewEditable(opened.status);
-  const readOnly = locked || !!heldBy;
-  const mine = opened.assignee?.id === userId;
-  // Changes kept while the parecer is read only wait, once it is editable again, for a new edit or
-  // for the reviewer to assume it: a colleague releasing it never saves and assumes them.
-  useEffect(() => {
-    if (readOnly && dirty && !draft.held)
-      form.setFieldValue('draft', (current) => ({ ...current, held: true }));
-  }, [readOnly, dirty, draft.held, form]);
-  const wasMine = useRef(mine);
-  useEffect(() => {
-    const assumed = mine && !wasMine.current;
-    wasMine.current = mine;
-    if (assumed && !readOnly && form.state.values.draft.held)
-      form.setFieldValue('draft', (current) => ({ ...current, held: false }));
-  }, [mine, readOnly, form]);
-  const held = draft.held && !readOnly;
+  const readOnly = locked || opened.assignee?.id !== userId;
   const busy = pending || confirming;
   const setDraft = (update: SetStateAction<ReviewDraft>) =>
     form.setFieldValue('draft', (current) =>
@@ -281,12 +264,12 @@ export default function ReviewEditor({
     form.reset({ draft: initialDraft(opened, draft.round + 1) });
     onMessage('O parecer foi atualizado com as alterações recebidas de outra sessão.');
   }, [remoteChanged, dirty, pending, confirming, opened, form, onMessage, draft.round]);
-  // Only what the reviewer did is saved by itself: opening a parecer never marks it changed, so
-  // it never assumes it. A refusal waits for the next edit or "Tentar novamente", and a remote
-  // change for the reviewer to discard the draft for the current version. A draft kept while the
-  // parecer is read only, held by someone else or out of review, waits for it to become editable
-  // again. An outdated parecer is saved all the same: its stamps tell what it still answers.
-  const autosave = dirty && !readOnly && !held;
+  // Only what the reviewer did is saved by itself: opening a parecer never marks it changed. A
+  // refusal waits for the next edit or "Tentar novamente", and a remote change for the reviewer to
+  // discard the draft for the current version. A draft kept while the parecer is read only, not
+  // held by the reviewer or out of review, waits for it to become editable again. An outdated
+  // parecer is saved all the same: its stamps tell what it still answers.
+  const autosave = dirty && !readOnly;
   // A draft kept while the parecer is read only waits without asking for a retry it cannot offer.
   const saveState: ReviewSaveState = pending
     ? 'saving'
@@ -294,19 +277,15 @@ export default function ReviewEditor({
       ? 'saved'
       : error || remote
         ? 'failed'
-        : held
-          ? 'held'
-          : 'scheduled';
+        : 'scheduled';
   const work: ReviewWork =
     saveState === 'saving' || saveState === 'scheduled'
       ? 'saving'
-      : saveState === 'held'
-        ? saveState
-        : saveState === 'failed'
-          ? remote
-            ? 'remote'
-            : 'failed'
-          : '';
+      : saveState === 'failed'
+        ? remote
+          ? 'remote'
+          : 'failed'
+        : '';
   useEffect(() => {
     onWorkChange?.(work);
   }, [work, onWorkChange]);
@@ -358,7 +337,7 @@ export default function ReviewEditor({
     setLastDocument(exported);
   const exportProblem = !savedRevision
     ? ''
-    : work === 'held' || work === 'failed' || work === 'remote'
+    : work === 'failed' || work === 'remote'
       ? reviewWorkReason(work, 'exportar')
       : exported instanceof Error && !work && !remoteChanged
         ? nativeError(exported).message
@@ -373,7 +352,7 @@ export default function ReviewEditor({
   }, [conclusionEditable]);
 
   function withConclusion(current: ReviewDraft, changes: Partial<ReviewDraft>) {
-    const next = { ...current, ...changes, dirty: true, held: false };
+    const next = { ...current, ...changes, dirty: true };
     return {
       ...next,
       conclusion: updateConclusion(

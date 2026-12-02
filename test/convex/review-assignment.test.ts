@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { api } from '../../convex/_generated/api.js';
 import type { Id } from '../../convex/_generated/dataModel.js';
 import { createNativeFixture } from '../helpers/native-database.ts';
-import { act, readyContent, saveReview } from '../helpers/lifecycle.ts';
+import { act, readyContent, saveReview, saveReviewAsIs } from '../helpers/lifecycle.ts';
 
 const paginationOpts = { numItems: 10, cursor: null };
 
@@ -89,16 +89,18 @@ test('opening a parecer takes nothing; assuming it leaves the status for the fir
   await act(f.campus, id, 'withdraw');
 });
 
-test('only the holder saves, and a parecer without one belongs to whoever saves it', async () => {
+test('only the holder saves: a parecer nobody holds is assumed first', async () => {
   const f = await fixture();
   const id = await f.submitted();
-  await saveReview(f.ana, id);
-  expect(await holder(f.bruno, id)).toBe('Ana');
-  expect(await audit(f, id)).toContainEqual(['ASSUME_REVIEW', null]);
-  await expect(saveReview(f.bruno, id)).rejects.toThrow(/Ana assumiu este parecer/);
-  await saveReview(f.ana, id);
+  await expect(saveReviewAsIs(f.ana, id)).rejects.toThrow(/sem responsável/);
+  await f.ana.mutation(api.reviews.assumeReview, { id, expectedAssigneeId: null });
+  await saveReviewAsIs(f.ana, id);
+  await expect(saveReviewAsIs(f.bruno, id)).rejects.toThrow(/Ana assumiu este parecer/);
+  // Released, it is nobody's again, whoever saved it before included.
   await f.ana.mutation(api.reviews.releaseReview, { id });
-  await saveReview(f.bruno, id);
+  await expect(saveReviewAsIs(f.ana, id)).rejects.toThrow(/sem responsável/);
+  await f.bruno.mutation(api.reviews.assumeReview, { id, expectedAssigneeId: null });
+  await saveReviewAsIs(f.bruno, id);
   expect(await holder(f.ana, id)).toBe('Bruno');
 });
 

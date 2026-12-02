@@ -58,6 +58,7 @@ test('reviewer reads across campuses and issues reviews but cannot modify calend
       reviewed: false,
     })),
   };
+  await reviewer.mutation(api.reviews.assumeReview, { id: record.id, expectedAssigneeId: null });
   assert.equal(
     (await reviewer.mutation(api.reviews.saveReview, { id: record.id, body })).revision,
     1,
@@ -377,6 +378,7 @@ test('the review queue reports each parecer state without exposing it to campus 
   assert.equal(await queue(), null);
   const support = await reviewer.query(api.reviews.review, { id: record.id });
   const criteria = reviewCriteriaFor(2027);
+  await reviewer.mutation(api.reviews.assumeReview, { id: record.id, expectedAssigneeId: null });
   await reviewer.mutation(api.reviews.saveReview, {
     id: record.id,
     body: {

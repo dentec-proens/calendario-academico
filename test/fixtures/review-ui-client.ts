@@ -48,7 +48,13 @@ const initial = {
   baseCompatible: true,
   contentIssues: [],
   initialConclusion: initialConclusion(support),
-  assignee: null,
+  // Held by the person of the fixture, `user` below: only the holder changes a parecer, so most
+  // tests start from one already assumed, and `publishRelease` gives one nobody holds.
+  assignee: {
+    id: 'synthetic-reviewer' as Id<'users'>,
+    name: 'Parecerista de teste',
+    at: '2026-10-23T15:00:00Z',
+  },
   review: null,
   reopenedCriteria: null,
   stale: false,
@@ -99,6 +105,13 @@ const nextTask = () =>
 function publish() {
   listeners.forEach((listener) => listener.refresh());
   listeners.forEach((listener) => listener.notify());
+}
+/** As the server: only who holds the parecer changes it. */
+function assertHolder(purpose: string) {
+  if (snapshot.assignee?.id !== user.id)
+    throw new Error(
+      `${snapshot.assignee ? `${snapshot.assignee.name} assumiu este parecer` : 'Este parecer está sem responsável'}. Assuma-o para ${purpose}.`,
+    );
 }
 function setAssignee(id: Id<'users'>, name: string) {
   snapshot.assignee = { id, name, at: '2026-10-23T15:00:00Z' };
@@ -350,6 +363,7 @@ export const convex = {
     if (getFunctionName(reference) === 'reviews:confirmReviewReassessment') {
       calls.confirmations++;
       if (!snapshot.review) throw new Error('Salve o parecer antes de confirmar a reavaliação.');
+      assertHolder('confirmar a reavaliação');
       // As the server, the confirmation stamps the parecer with the current calendar and base.
       snapshot.review = {
         ...snapshot.review,
@@ -391,7 +405,7 @@ export const convex = {
       throw new Error('O calendário ou a base mudou. Reabra a revisão.');
     if (body.revision !== (snapshot.review?.revision ?? 0))
       throw new Error('Outro revisor atualizou este parecer. Reabra antes de salvar.');
-    snapshot.assignee ??= { id: user.id, name: user.name, at: '2026-10-23T15:00:00Z' };
+    assertHolder('salvar');
     const prior = snapshot.review;
     // As the server, an outdated parecer is saved with the stamps it had until it is confirmed,
     // and keeps what the rules reopened while it answers the same submission.

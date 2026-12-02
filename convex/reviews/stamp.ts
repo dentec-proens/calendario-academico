@@ -13,6 +13,7 @@ import { reviewCriteriaFor } from '../../src/domain/reviews/criteria';
 import { pendingPart } from '../../src/domain/reviews/reassessment';
 import { appendAudit } from '../lib/audit';
 import { fail } from '../lib/shared';
+import { assertHolder } from './model';
 
 type Loaded = Pick<
   Awaited<ReturnType<typeof baseRecord>>,
@@ -74,8 +75,7 @@ export async function confirmReassessment(
     fail('O parecer só pode ser alterado enquanto o calendário está enviado ou em revisão.', 409);
   if (!row.currentSubmissionId)
     fail('O calendário foi reenviado ou recolhido. Reabra a revisão do envio atual.', 409);
-  if (row.assignee && row.assignee.id !== user.id)
-    fail(`${row.assignee.name} assumiu este parecer. Assuma-o para confirmar a reavaliação.`, 409);
+  assertHolder(row, user, 'confirmar a reavaliação');
   const currentRules = rulesetVersion(record.state);
   const fresh = equivalentRulesets(review.rulesetVersion, currentRules)
     ? null

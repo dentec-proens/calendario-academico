@@ -44,7 +44,8 @@ export function portalReview(id: string): Awaited<ReturnType<typeof reviews.get>
   );
   return {
     ...support,
-    assignee: null,
+    // Held by the person of the fixture (`user` in portal-navigation.ts): only the holder edits.
+    assignee: { id: 'user-a' as Id<'users'>, name: 'Pessoa de teste', at: '2026-10-23T15:00:00Z' },
     baseCompatible: true,
     contentIssues: [],
     criteria: support.criteria.map((criterion) => ({

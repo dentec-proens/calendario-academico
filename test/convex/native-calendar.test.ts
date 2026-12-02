@@ -312,6 +312,7 @@ test('a legacy review without submission cannot certify current rules or export 
     entries: prior.entries,
     conclusion: prior.conclusion,
   };
+  await admin.mutation(api.reviews.assumeReview, { id: record.id, expectedAssigneeId: null });
   await expect(admin.mutation(api.reviews.saveReview, { id: record.id, body })).rejects.toThrow(
     'conjunto de regras',
   );

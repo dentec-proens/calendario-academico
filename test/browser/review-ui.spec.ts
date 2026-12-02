@@ -725,7 +725,7 @@ test('a failed save of a parecer a colleague then takes waits without offering a
   await expect(page.getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
   await page.evaluate(() => window.reviewUiTest.publishAssignee('Fulana'));
   await expect(page.locator('.review-save-status')).toHaveText(
-    'Parecer com Fulana: assuma-o para alterar.',
+    'Parecer com Fulana: assuma-o para salvar as alterações guardadas.',
   );
   await expect(page.getByRole('button', { name: 'Tentar novamente' })).toHaveCount(0);
   await expect(page.locator('#review-process')).toHaveValue('Processo do rascunho local');
@@ -799,6 +799,7 @@ test('the review list states each parecer and names the next step', async ({
   fixtureServer,
 }) => {
   await page.goto(await fixtureServer('review'));
+  await page.evaluate(() => window.reviewUiTest.publishRelease());
   const row = page.locator('#review-calendars > li').first();
   const action = page.locator('[data-open-review="synthetic-review"]');
   await expect(row.locator('[data-review-label]')).toHaveText('Parecer não iniciado');
@@ -827,6 +828,7 @@ test('"Meus pareceres" comes first and gathers the person\'s pareceres by situat
   fixtureServer,
 }) => {
   await page.goto(await fixtureServer('review'));
+  await page.evaluate(() => window.reviewUiTest.publishRelease());
   const tabs = page.getByRole('tab');
   await expect(tabs.first()).toHaveText('Meus pareceres');
   // Without a choice in the address, the list opens on what awaits review.
@@ -849,6 +851,28 @@ test('"Meus pareceres" comes first and gathers the person\'s pareceres by situat
   await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
 });
 
+test('a parecer nobody holds is read only until the reviewer assumes it', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('review')).origin;
+  await page.goto(origin + '/revisoes/synthetic-review');
+  await page.evaluate(() => window.reviewUiTest.publishRelease());
+  await expect(page.locator('#review-unassigned-notice')).toContainText(
+    'Assuma o parecer para avaliá-lo.',
+  );
+  const choice = page.locator('#review-items > li').first().locator('[data-choice="ATENDIDO"]');
+  await expect(choice).toBeDisabled();
+  await expect(page.locator('.review-save-status')).toHaveText(
+    'Parecer sem responsável: assuma-o para alterar.',
+  );
+  // Assuming is the one action in evidence, and what opens the parecer for assessing.
+  await page.locator('#review-unassigned-notice').getByRole('button').click();
+  await expect(page.locator('#review-assignee')).toHaveText('você');
+  await choice.click();
+  await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
+});
+
 test('a parecer held by a colleague is read only until assumed, and keeps the draft', async ({
   page,
   fixtureServer,
@@ -865,7 +889,7 @@ test('a parecer held by a colleague is read only until assumed, and keeps the dr
   await expect(page.locator('#review-assignee')).toHaveText('Fulana');
   await expect(process).toBeDisabled();
   await expect(page.locator('.review-save-status')).toHaveText(
-    'Parecer com Fulana: assuma-o para alterar.',
+    'Parecer com Fulana: assuma-o para salvar as alterações guardadas.',
   );
   // More than the autosave's wait goes by: someone else's parecer is never written.
   await page.clock.runFor(3000);
@@ -896,18 +920,19 @@ test('changes kept while a colleague held the parecer wait, once released, to be
   await page.evaluate(() => window.reviewUiTest.publishAssignee('Fulana'));
   await expect(process).toBeDisabled();
   await page.clock.runFor(3000);
-  // Released, the parecer is editable again, but no one asked to save and assume it.
+  // Released, the parecer is nobody's: still read only, with what was typed kept for assuming it.
   await page.evaluate(() => window.reviewUiTest.publishRelease());
-  await expect(process).toBeEnabled();
+  await expect(page.locator('#review-assignee')).toHaveText('Sem responsável');
+  await expect(process).toBeDisabled();
   await expect(process).toHaveValue('Processo guardado durante a consulta');
   await expect(page.locator('.review-save-status')).toHaveText(
-    'Alterações guardadas e ainda não salvas: assuma o parecer ou altere-o para salvá-las.',
+    'Parecer sem responsável: assuma-o para salvar as alterações guardadas.',
   );
   await page.clock.runFor(3000);
   expect(await saves(page)).toBe(0);
-  await expect(page.locator('#review-assignee')).toHaveText('Sem responsável');
   await page.locator('#assume-review').click();
   await expect(page.locator('#review-assignee')).toHaveText('você');
+  await expect(process).toBeEnabled();
   await page.clock.runFor(2000);
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   expect(await page.evaluate(() => window.reviewUiTest.calls.lastSave?.processNumber)).toBe(

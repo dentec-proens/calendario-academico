@@ -9,8 +9,9 @@ import {
   reopenedCriteria,
   rulesetVersionOfKinds,
 } from '../../src/domain/policies/registry';
+import type { Member } from '../access/contracts';
 import type { Context } from '../lib/shared';
-import { iso } from '../lib/shared';
+import { fail, iso } from '../lib/shared';
 
 export function reviewDto(row: Doc<'reviews'>) {
   const { _id, _creationTime, ...fields } = row;
@@ -34,6 +35,16 @@ export function reviewAssignee(row: Doc<'calendars'>) {
   return row.assignee && reviewEditable(row.status)
     ? { id: row.assignee.id, name: row.assignee.name, at: iso(row.assignee.at) }
     : null;
+}
+
+/**
+ * Only who holds the parecer changes it. One without a holder is first assumed, as one held by
+ * someone else is: nothing written makes a person its holder but assuming it.
+ */
+export function assertHolder(row: Doc<'calendars'>, user: Member, purpose: string) {
+  if (!row.assignee) fail(`Este parecer está sem responsável. Assuma-o para ${purpose}.`, 409);
+  if (row.assignee.id !== user.id)
+    fail(`${row.assignee.name} assumiu este parecer. Assuma-o para ${purpose}.`, 409);
 }
 
 /**

@@ -908,6 +908,7 @@ test('a suggestion sent without an assessment is saved as pending, and a decisio
   await act(f.campus, id, 'submit');
   const support = await f.reviewer.query(api.reviews.review, { id });
   const [assessed, suggested] = reviewCriteriaFor(2027).map((criterion) => criterion.id);
+  await f.reviewer.mutation(api.reviews.assumeReview, { id: id, expectedAssigneeId: null });
   await f.reviewer.mutation(api.reviews.saveReview, {
     id,
     body: {

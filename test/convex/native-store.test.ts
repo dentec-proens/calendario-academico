@@ -101,6 +101,7 @@ test('review saves preserve earlier authorship and rejected edits append no revi
       reviewed: false,
     })),
   };
+  await admin.mutation(api.reviews.assumeReview, { id: created.id, expectedAssigneeId: null });
   await admin.mutation(api.reviews.saveReview, { id: created.id, body });
   await admin.mutation(api.reviews.saveReview, {
     id: created.id,

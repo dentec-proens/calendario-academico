@@ -145,8 +145,21 @@ async function seenBase(client: Client, id: Id<'calendars'>) {
   return inspectCalendar(record, record).identity;
 }
 
-/** Saves a review of the current submission with every criterion confirmed. */
-export async function saveReview(
+/**
+ * Saves a review of the current submission with every criterion confirmed. Only the holder saves:
+ * `saveReview` first assumes a parecer nobody holds, as the reviewer does on the page;
+ * `saveReviewAsIs` saves as things are, for what the holder rule itself decides.
+ */
+export async function saveReview(...args: Parameters<typeof saveReviewAsIs>) {
+  const [reviewer, id] = args;
+  const { assignee, status } = await reviewer.query(api.reviews.review, { id });
+  if (!assignee && (status === 'enviado' || status === 'em_revisao'))
+    await reviewer.mutation(api.reviews.assumeReview, { id, expectedAssigneeId: null });
+  return saveReviewAsIs(...args);
+}
+
+/** The save over the parecer as it is, with or without a holder. */
+export async function saveReviewAsIs(
   reviewer: Client,
   id: Id<'calendars'>,
   options: {

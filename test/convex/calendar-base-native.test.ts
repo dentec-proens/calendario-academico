@@ -47,6 +47,7 @@ test('an equivalent base writes nothing and keeps the review evidence', async ()
   const { account, record } = await opened();
   await act(account, record.id, 'submit');
   const review = await account.query(api.reviews.review, { id: record.id });
+  await account.mutation(api.reviews.assumeReview, { id: record.id, expectedAssigneeId: null });
   await account.mutation(api.reviews.saveReview, {
     id: record.id,
     body: {
@@ -179,6 +180,7 @@ test('a change in the documents table leaves a calendar under review and its par
   });
   await act(account, record.id, 'submit');
   const support = await account.query(api.reviews.review, { id: record.id });
+  await account.mutation(api.reviews.assumeReview, { id: record.id, expectedAssigneeId: null });
   await account.mutation(api.reviews.saveReview, {
     id: record.id,
     body: {

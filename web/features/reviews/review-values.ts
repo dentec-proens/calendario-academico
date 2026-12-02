@@ -262,12 +262,6 @@ export function initialDraft(
      * counts: what it recalculates, such as the conclusion's closing, is saved with the first edit.
      */
     dirty: false,
-    /**
-     * Whether the changes were kept while the parecer was read only, as when a colleague held it:
-     * they are saved again only after a new edit or after the reviewer assumes the parecer, never
-     * just because it became editable.
-     */
-    held: false,
   };
 }
 

@@ -7,6 +7,7 @@ export function conclusionBlock({
   contentIssues = [],
   reviewCurrent,
   reassessmentToConfirm = false,
+  holder = true,
   criteria,
   entries,
 }: {
@@ -24,6 +25,8 @@ export function conclusionBlock({
    * changes nothing there, only confirming the reassessment does.
    */
   reassessmentToConfirm?: boolean;
+  /** Whether who asks holds the parecer: only its holder confirms the reassessment. */
+  holder?: boolean;
   criteria: readonly { id: string }[];
   entries: readonly { id: string; reviewed?: boolean; status: string }[];
 }) {
@@ -37,7 +40,9 @@ export function conclusionBlock({
     } “${contentIssues[0]}” Devolva o calendário ao campus.`;
   if (!reviewCurrent)
     return reassessmentToConfirm
-      ? 'O parecer salvo é de uma situação anterior do calendário: confirme a reavaliação antes de concluir a revisão.'
+      ? `O parecer salvo é de uma situação anterior do calendário: ${
+          holder ? 'confirme a reavaliação' : 'assuma o parecer e confirme a reavaliação'
+        } antes de concluir a revisão.`
       : 'Salve o parecer deste envio antes de concluir a revisão.';
   const missing = criteria.filter((criterion) => {
     const entry = entries.find((item) => item.id === criterion.id);

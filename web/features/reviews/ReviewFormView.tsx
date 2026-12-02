@@ -35,7 +35,7 @@ interface Props {
   saveState: ReviewSaveState;
   /** The review is saved only while the calendar is submitted or under review. */
   locked: boolean;
-  /** Locked, or held by someone else. */
+  /** Locked, or not held by the reviewer: without a holder or with someone else. */
   readOnly: boolean;
   /** Who holds the parecer, when it is someone else. */
   heldBy?: string;
@@ -335,7 +335,9 @@ export default function ReviewFormView({
                   <p className="help" id="review-export-empty">
                     {opened.review
                       ? 'Carregando o parecer salvo…'
-                      : 'O parecer ainda não foi salvo: avalie um critério ou preencha um campo para gerar o documento.'}
+                      : readOnly
+                        ? 'O parecer ainda não foi salvo.'
+                        : 'O parecer ainda não foi salvo: avalie um critério ou preencha um campo para gerar o documento.'}
                   </p>
                 )}
                 <p className="help review-disclaimer">
@@ -349,10 +351,13 @@ export default function ReviewFormView({
         <FormFeedback error={error} />
         <div className="review-bar">
           <div className="review-save-status" role="status">
-            {heldBy
-              ? `Parecer com ${heldBy}: assuma-o para alterar.`
+            {locked
+              ? 'Parecer em consulta: só pode ser alterado com o calendário enviado ou em revisão.'
               : readOnly
-                ? 'Parecer em consulta: só pode ser alterado com o calendário enviado ou em revisão.'
+                ? // What was typed before a colleague assumed the parecer is kept, and saved on assuming.
+                  `${heldBy ? `Parecer com ${heldBy}` : 'Parecer sem responsável'}: assuma-o para ${
+                    draft.dirty ? 'salvar as alterações guardadas' : 'alterar'
+                  }.`
                 : saveState === 'saved'
                   ? opened.review
                     ? 'Todas as alterações foram salvas.'
@@ -360,9 +365,6 @@ export default function ReviewFormView({
                   : {
                       saving: 'Salvando…',
                       scheduled: 'Alterações ainda não salvas.',
-                      held: opened.assignee
-                        ? 'Alterações guardadas e ainda não salvas: altere o parecer para salvá-las.'
-                        : 'Alterações guardadas e ainda não salvas: assuma o parecer ou altere-o para salvá-las.',
                       failed: 'Alterações não salvas.',
                     }[saveState]}
           </div>

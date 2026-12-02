@@ -132,10 +132,10 @@ function OpenedReview({
     if (reviewWork) onClearConfirmation();
   }, [reviewWork, onClearConfirmation]);
   const { submission } = opened;
-  // Only a confirmation keeps the saved parecer outdated, and this reviewer may give it: concluding
-  // or returning asks for it, and the decision records it.
-  const toConfirm =
-    reassessmentToConfirm(opened) && (!opened.assignee || opened.assignee.id === info.user.id);
+  // Only a confirmation keeps the saved parecer outdated, and this reviewer may give it, as its
+  // holder: concluding or returning asks for it, and the decision records it.
+  const mine = opened.assignee?.id === info.user.id;
+  const toConfirm = reassessmentToConfirm(opened) && mine;
   // What the return this submission answers carried: the criteria the reviewer looks at first. A
   // draft restored from a return still answers it, so the link counts, not where it was sent from.
   const previous = comparison.page.find((item) => item.id === submission?.previousSubmissionId);
@@ -250,6 +250,7 @@ function OpenedReview({
                   contentIssues: opened.contentIssues,
                   reviewCurrent: !!opened.review && (!opened.stale || toConfirm),
                   reassessmentToConfirm: reassessmentToConfirm(opened),
+                  holder: mine,
                   criteria: opened.criteria,
                   entries: opened.review?.entries ?? [],
                 })) ??

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Id } from '../../../convex/_generated/dataModel.js';
+import { Button } from '../../components/ui/Button.tsx';
 import { Notice, type NoticeTone } from '../../components/ui/Notice.tsx';
 import { nativeError } from '../../shared/convex/errors.ts';
 import { reviews } from '../../shared/convex/reviews.ts';
@@ -48,19 +49,26 @@ export default function ReviewAssignment({
     >
       Liberar parecer
     </button>
-  ) : (
+  ) : assignee ? (
     <button
       id="assume-review"
       type="button"
       className="review-summary__action"
       disabled={pending}
-      onClick={() => {
-        if (assignee) void assumeReview(calendarId, assignee);
-        else void run(() => reviews.assume(calendarId, null), 'Parecer assumido.');
-      }}
+      onClick={() => void assumeReview(calendarId, assignee)}
     >
       Assumir parecer
     </button>
+  ) : (
+    // Without a holder, assuming is the way in: the one action in evidence at the top.
+    <Button
+      type="button"
+      id="assume-review"
+      disabled={pending}
+      onClick={() => void run(() => reviews.assume(calendarId, null), 'Parecer assumido.')}
+    >
+      Assumir parecer
+    </Button>
   );
   // Held by someone else, the parecer is read only: said once, as the warning that offers the way
   // out, rather than as one more line of context.
@@ -71,18 +79,23 @@ export default function ReviewAssignment({
         {updatedLabel(assignee.at)}: fica em consulta até que você o assuma.
       </Notice>
     );
+  // Nobody's yet, the parecer is read only as well: the same kind of notice, without the warning.
+  if (!assignee)
+    return (
+      <Notice
+        tone="info"
+        id="review-unassigned-notice"
+        title="Sem responsável"
+        titleProps={{ id: 'review-assignee' }}
+        actions={action}
+      >
+        Assuma o parecer para avaliá-lo.
+      </Notice>
+    );
   return (
     <p className="review-summary__holder">
       <span>
-        {assignee ? (
-          <>
-            Parecer com <strong id="review-assignee">você</strong> desde {updatedLabel(assignee.at)}
-          </>
-        ) : (
-          <>
-            <strong id="review-assignee">Sem responsável</strong>: quem salvar o parecer assume
-          </>
-        )}
+        Parecer com <strong id="review-assignee">você</strong> desde {updatedLabel(assignee.at)}
       </span>
       {action}
     </p>

@@ -29,7 +29,13 @@ import { appendAudit } from './lib/audit';
 import { assertCampus, reviewer } from './lib/authorization';
 import { pageBound } from './lib/pagination';
 import { fail, iso, clean } from './lib/shared';
-import { reviewAssignee, reviewRow, reviewDto, reviewProgress } from './reviews/model';
+import {
+  assertHolder,
+  reviewAssignee,
+  reviewRow,
+  reviewDto,
+  reviewProgress,
+} from './reviews/model';
 import {
   confirmReassessment,
   currentStamps,
@@ -312,8 +318,7 @@ export const saveReview = mutation({
       fail('O parecer só pode ser alterado enquanto o calendário está enviado ou em revisão.', 409);
     if (!body.submissionId || body.submissionId !== row.currentSubmissionId)
       fail('O calendário foi reenviado ou recolhido. Reabra a revisão do envio atual.', 409);
-    if (row.assignee && row.assignee.id !== user.id)
-      fail(`${row.assignee.name} assumiu este parecer. Assuma-o para salvar.`, 409);
+    assertHolder(row, user, 'salvar');
     const currentRules = rulesetVersion(record.state);
     const criteria = reviewCriteriaFor(record.state.year);
     if (!equivalentRulesets(body.rulesetVersion, currentRules))
@@ -419,8 +424,6 @@ export const saveReview = mutation({
       { type: 'calendar', id },
       { calendarId: id, campusId: record.campusId, version: record.version },
     );
-    // A parecer without a holder belongs to whoever saves it.
-    if (!row.assignee) await assign(ctx, user, row);
     // The first save of the current submission starts its review.
     if (status === 'enviado')
       await applyTransition(ctx, user, {
@@ -541,7 +544,6 @@ export const confirmReviewReassessment = mutation({
       { row, record, base, compatibility },
       prior,
     );
-    if (!row.assignee) await assign(ctx, user, row);
     if (status === 'enviado')
       await applyTransition(ctx, user, {
         id,

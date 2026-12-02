@@ -37,8 +37,17 @@ test('a review not saved for this submission asks for saving before counting cri
 
 test('a parecer of an earlier situation asks for the reassessment, which saving would not give', () => {
   expect(conclusionBlock({ ...ready, reviewCurrent: false, reassessmentToConfirm: true })).toMatch(
-    /confirme a reavaliação/,
+    /: confirme a reavaliação/,
   );
+  // Only the holder confirms it: anyone else is told to assume the parecer first.
+  expect(
+    conclusionBlock({
+      ...ready,
+      reviewCurrent: false,
+      reassessmentToConfirm: true,
+      holder: false,
+    }),
+  ).toMatch(/assuma o parecer e confirme a reavaliação/);
 });
 
 test('the reason counts the criteria missing, confirmed or still pending', () => {

@@ -204,23 +204,29 @@ export async function createNativeFixture(overrides: Seed = {}) {
         if (path === '/api/campuses')
           return mutation(api.campuses.createCampus, { name: body.name });
         const review = path.match(/^\/api\/reviews\/([^/]+)(\/export)?$/);
-        if (review)
-          return review[2]
-            ? query(api.reviews.exportReview, {
-                id: calendarId(review[1]),
-                revision: body.revision,
-              })
-            : mutation(api.reviews.saveReview, {
-                id: calendarId(review[1]),
-                // Reviews bind to the open submission, as the review page does.
-                body: {
-                  ...body,
-                  schemaVersion: 7,
-                  submissionId:
-                    body.submissionId ??
-                    (await query(api.reviews.review, { id: calendarId(review[1]) })).submission?.id,
-                },
-              });
+        if (review) {
+          if (review[2])
+            return query(api.reviews.exportReview, {
+              id: calendarId(review[1]),
+              revision: body.revision,
+            });
+          const opened = await query(api.reviews.review, { id: calendarId(review[1]) });
+          // Only the holder saves: as on the review page, a parecer nobody holds is assumed first.
+          if (!opened.assignee && (opened.status === 'enviado' || opened.status === 'em_revisao'))
+            await mutation(api.reviews.assumeReview, {
+              id: calendarId(review[1]),
+              expectedAssigneeId: null,
+            });
+          return mutation(api.reviews.saveReview, {
+            id: calendarId(review[1]),
+            // Reviews bind to the open submission, as the review page does.
+            body: {
+              ...body,
+              schemaVersion: 7,
+              submissionId: body.submissionId ?? opened.submission?.id,
+            },
+          });
+        }
         const calendar = path.match(/^\/api\/calendars\/([^/]+)(?:\/(restore|transition))?$/);
         if (calendar) {
           const id = calendarId(calendar[1]);
