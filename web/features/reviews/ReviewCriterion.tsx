@@ -78,6 +78,7 @@ export default function ReviewCriterion({
       <div className="review-item__content">
         <div className="review-item__heading">
           <h3 id={`criterion-title-${criterion.id}`}>{criterion.title}</h3>
+          <span className="review-item__source">{criterion.source}</span>
           <StatusBadge
             tone={changed ? 'warning' : !pending && !proposal ? 'success' : 'neutral'}
             data-origin={criterion.id}
@@ -100,23 +101,22 @@ export default function ReviewCriterion({
             <h4>A regra exige</h4>
             {criterion.requirement ? <p>{criterion.requirement}</p> : null}
             <RuleScope scope={criterion.scope} />
-            <p className="review-item__source">{criterion.source}</p>
           </section>
           <section className="review-item__registered" data-registered={criterion.id}>
             <h4>Registrado no calendário</h4>
             <ReviewEvidence criterion={criterion} calendarYear={calendarYear} />
+            {criterion.toCheck.length ? (
+              <div className="review-item__check" data-check={criterion.id}>
+                <h5>Confira</h5>
+                <ul>
+                  {criterion.toCheck.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </section>
         </div>
-        {criterion.toCheck.length ? (
-          <div className="review-item__check" data-check={criterion.id}>
-            <h4>Confira</h4>
-            <ul>
-              {criterion.toCheck.map((text) => (
-                <li key={text}>{text}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
       </div>
       <div className="review-item__evaluation" data-fields={criterion.id}>
         <ChoiceGroup

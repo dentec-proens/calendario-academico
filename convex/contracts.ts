@@ -315,6 +315,9 @@ const reviewEvidence = v.union(
       v.object({
         offer: v.string(),
         activity: v.string(),
+        title: v.string(),
+        slot: v.union(v.string(), v.null()),
+        dates: v.array(v.object({ name: v.string(), start: v.string(), end: v.string() })),
         applicability: planApplicability,
         coverage: planCoverage,
         issues: v.array(v.string()),

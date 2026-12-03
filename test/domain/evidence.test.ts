@@ -14,7 +14,7 @@ import { inheritedEvents, initialCatalogue } from '../../src/domain/institution/
 import { reviewSupport } from '../../src/domain/reviews/technical-support.ts';
 import { reviewDocument } from '../../src/printing/review-export.ts';
 import { calendarOffersFixture } from '../fixtures/calendar-offers.ts';
-import { definedStage } from '../helpers/activity-links.ts';
+import { definedStage, semesterLink } from '../helpers/activity-links.ts';
 
 const support = (state: ReturnType<typeof calendarOffersFixture>) =>
   reviewSupport({ id: 'synthetic', name: 'Calendário sintético', version: 1, state }, state.events);
@@ -188,6 +188,86 @@ test('a name match stays apart from the dates linked to the activity', () => {
   expect(council.candidates.map((record) => record.id)).toEqual(['unlinked']);
   expect(council.linkedRecords.map((record) => record.id)).not.toContain('unlinked');
   expect(criterionOf(result, 'I').linkedRecords.length).toBeGreaterThan(0);
+});
+
+test('a date that counts for another criterion is no hint for this one', () => {
+  const state = calendarOffersFixture();
+  const plan = {
+    id: 'teaching-plan-1',
+    name: 'Prazo de entrega do Plano de Ensino — 1º semestre',
+    start: civilDate('2027-02-19'),
+    end: civilDate('2027-02-19'),
+    effect: 'note' as const,
+    category: 'prazo',
+    offers: state.offers.map((offer) => offer.id),
+    activity: semesterLink('teaching-plan', 'first'),
+  };
+  const { activity: _link, ...unlinked } = { ...plan, id: 'teaching-plan-unlinked' };
+  const result = reviewSupport({ id: 's', name: 'S', version: 1, state }, [
+    ...state.events,
+    plan,
+    unlinked,
+  ]);
+  // “Ensino” in its name matches the events of art. 11, XVII; the link makes it evidence of XII.
+  expect(criterionOf(result, 'XII').linkedRecords.map((record) => record.id)).toContain(plan.id);
+  const hints = criterionOf(result, 'XVII').candidates.map((record) => record.id);
+  expect(hints).toContain(unlinked.id);
+  expect(hints).not.toContain(plan.id);
+});
+
+test('an activity row reads under its title, with its slot and its own dates', () => {
+  const state = calendarOffersFixture();
+  state.events.push({
+    id: 'results-integrado-1',
+    name: 'Prazo de lançamento dos resultados da 1ª etapa',
+    activity: definedStage('results', 'integrado', 'annual', 1),
+    offers: ['integrado'],
+    start: civilDate('2027-05-11'),
+    end: civilDate('2027-05-11'),
+    effect: 'note' as const,
+    category: 'prazo',
+  });
+  const evidence = criterionOf(support(state), 'IX').evidence;
+  expect(evidence.kind).toBe('coverage');
+  if (evidence.kind !== 'coverage') return;
+  const first = evidence.rows.find(
+    (row) => row.offer === 'Técnico integrado' && row.slot === '1ª etapa',
+  );
+  expect(first).toMatchObject({
+    title: expect.stringMatching(
+      /^Prazo de lançamento dos resultados .* de cada etapa — /,
+    ) as string,
+    dates: [
+      {
+        name: 'Prazo de lançamento dos resultados da 1ª etapa',
+        start: '2027-05-11',
+        end: '2027-05-11',
+      },
+    ],
+  });
+});
+
+test('a row of a semester or cycle reads its slot; an activity asked once, its name alone', () => {
+  const result = support(calendarOffersFixture());
+  const rows = (id: string) => {
+    const evidence = criterionOf(result, id).evidence;
+    return evidence.kind === 'coverage' ? evidence.rows : [];
+  };
+  expect(rows('XII')).toContainEqual(
+    expect.objectContaining({ title: 'Prazo de entrega do PIT', slot: '1º semestre' }),
+  );
+  expect(rows('X')).toContainEqual(
+    expect.objectContaining({
+      title: 'Prazo de lançamento do resultado final (rendimento e frequência)',
+      slot: 'ano letivo',
+    }),
+  );
+  expect(rows('XVII')).toContainEqual(
+    expect.objectContaining({
+      title: 'Eventos de ensino, pesquisa, extensão e inovação do campus',
+      slot: null,
+    }),
+  );
 });
 
 test('holidays read by date, apart by who set them, with the base date of a moved observance', () => {

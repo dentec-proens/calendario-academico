@@ -8,6 +8,7 @@ import { initialConclusion } from '../../src/domain/reviews/conclusion.ts';
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { calendarOffersFixture } from './calendar-offers.ts';
 import { definedStage } from '../helpers/activity-links.ts';
+import { activityPlan } from '../../src/domain/calendar/activities/plan.ts';
 import { assessed, carryOver } from '../../src/domain/reviews/carry-over.ts';
 import { reviewEditable } from '../../src/domain/calendar/lifecycle.ts';
 import { mergeReassessment, pendingReassessment } from '../../src/domain/reviews/reassessment.ts';
@@ -735,6 +736,30 @@ window.reviewUiTest = {
     listeners.forEach((listener) => listener.refresh());
     listeners.forEach((listener) => listener.notify());
   },
+  /**
+   * Every stage of the partial results dated, but the 3rd of one offer: a long list where only one
+   * offer's line asks for attention.
+   */
+  publishStagesMissingOne() {
+    const state = calendarOffersFixture();
+    for (const row of activityPlan(state)) {
+      if (row.activity.activityId !== 'results' || row.id === 'results-3:graduacao') continue;
+      state.events.push({
+        id: `dated-${row.id}`,
+        name: row.name,
+        activity: row.activity,
+        offers: [row.offerId!],
+        start: civilDate('2027-06-30'),
+        end: civilDate('2027-06-30'),
+        effect: 'note',
+        category: 'prazo',
+      });
+    }
+    snapshot.criteria = reviewSupport({ ...reviewRecord(), state }, state.events)
+      .criteria as Support['criteria'];
+    listeners.forEach((listener) => listener.refresh());
+    listeners.forEach((listener) => listener.notify());
+  },
   /** A calendar with covered offers and counted days, so the system has something to suggest. */
   publishCountedCalendar() {
     const state = calendarOffersFixture();
@@ -786,6 +811,7 @@ declare global {
       publishInternalDates: () => void;
       publishResultsPerOffer: () => void;
       publishCountedCalendar: () => void;
+      publishStagesMissingOne: () => void;
       publishSavedSuggestion: () => void;
       resolvePendingSave: () => void;
     };

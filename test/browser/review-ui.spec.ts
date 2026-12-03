@@ -998,16 +998,46 @@ test('coverage reads by activity, without optional activities that have nothing 
   await page.locator('[data-open-review]').first().click();
   await expect(page.locator('#review-scope-warning')).toHaveCount(0);
   const family = page.locator('[data-registered="XVI"]');
-  await expect(family.locator('.review-coverage li')).toHaveCount(1);
+  await expect(family.locator('.review-line')).toHaveCount(1);
   // What the norm asks reads with the rule; the records say only what was registered.
   await expect(page.locator('[data-rule="XVI"] .review-item__scope')).toContainText(
     /^Obrigatória para /,
   );
-  await expect(family.locator('.review-coverage small').first()).not.toContainText('Obrigatória');
-  // Many activities collapse behind how many have no date or a warning.
-  // The partial results of each stage are asked of every offer (Art. 11, IX).
-  const stages = page.locator('[data-registered="IX"] .review-item__coverage-all summary');
-  await expect(stages).toContainText(/^Ver \d+ atividades/);
+  await expect(family).not.toContainText('Obrigatória');
+  // Many activities keep open what has no date or a warning, as the partial results of each stage
+  // (Art. 11, IX), none registered yet; the rest, all dated, read behind a count.
+  const results = page.locator('[data-registered="IX"]');
+  await expect(results.locator('.review-line__dates')).toHaveText(Array(13).fill('sem data'));
+  const stages = page.locator('[data-registered="I"] .review-item__coverage-all');
+  await expect(stages.locator('summary')).toHaveText('Ver os 13 itens, todos com data registrada');
+  await stages.locator('summary').click();
+  await expect(stages.locator('.review-line__dates').first()).toBeVisible();
+});
+
+test('a long list keeps open the line without date, under the name of its offer', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.goto(await fixtureServer('review'));
+  await page.evaluate(() => window.reviewUiTest.publishStagesMissingOne());
+  await page.locator('[data-open-review]').first().click();
+  const results = page.locator('[data-registered="IX"]');
+  // Open, only the stage without date; its offer is named, as the other offers are in the list.
+  const open = results.locator(':scope > .review-item__offer-group');
+  await expect(open.locator('.review-item__offer-label')).toHaveText(['Licenciatura em Química']);
+  await expect(open.locator('.review-line__label')).toHaveText([
+    /de cada etapa — trimestral — 3ª etapa$/,
+  ]);
+  await expect(open.locator('.review-line__dates')).toHaveText(['sem data']);
+  const rest = results.locator('.review-item__coverage-all');
+  await expect(rest.locator('summary')).toHaveText('Ver os outros 12 itens, com data registrada');
+  await rest.locator('summary').click();
+  await expect(rest.locator('.review-item__offer-label')).toHaveText([
+    'Técnico integrado',
+    'Licenciatura em Química',
+    'Engenharia Elétrica',
+    'Tecnologia em Análise de Sistemas',
+  ]);
 });
 
 test('a closed parecer shows a suggestion saved long ago as a proposal, not as an assessment', async ({
@@ -1039,7 +1069,10 @@ for (const width of [1360, 390]) {
     await page.locator('[data-open-review]').first().click();
     const item = page.locator('#criterion-title-XXVI').locator('xpath=ancestor::li');
     const related = item.locator('.review-item__records:not([data-internal-dates])');
-    await expect(related.locator('li')).toHaveText(['5 out · Semana Cultural Interescolar']);
+    await expect(related.locator('.review-line__label')).toHaveText([
+      'Semana Cultural Interescolar',
+    ]);
+    await expect(related.locator('.review-line__dates')).toHaveText(['5 out']);
     const internal = item.locator('[data-internal-dates="XXVI"]');
     await expect(internal.locator('summary')).toHaveText(
       'Datas internas do campus, só para consulta (1)',
@@ -1057,7 +1090,7 @@ for (const width of [1360, 390]) {
 }
 
 for (const width of [1360, 390]) {
-  test(`holidays read by date, what the campus set or moved apart from the base at ${width}px`, async ({
+  test(`holidays read by date, each tagged with who set or moved it, at ${width}px`, async ({
     page,
     fixtureServer,
   }) => {
@@ -1066,17 +1099,25 @@ for (const width of [1360, 390]) {
     await page.evaluate(() => window.reviewUiTest.publishHolidays());
     await page.locator('[data-open-review]').first().click();
     const item = page.locator('#criterion-title-II').locator('xpath=ancestor::li');
-    const campus = item.locator('[data-records="campus"]');
-    await expect(campus.locator('.review-item__records-label')).toHaveText(
-      'Encontrados por nome e categoria: definidos ou ajustados pelo campus',
-    );
-    await expect(campus.locator('li')).toHaveText([
-      '8 set · Feriado - Padroeira do município',
-      '13 out · Dia do Professor — feriado escolar (data ajustada pelo campus; na base: 15 out)',
+    // Without links, the dates found by name are what the calendar shows: open, by date.
+    const related = item.locator('[data-records="related"]');
+    await expect(related.locator('.review-line__label')).toHaveText([
+      'Confraternização Universal',
+      'Feriado - Padroeira do município',
+      'Dia do Professor — feriado escolar',
+      'Natal',
     ]);
-    await expect(item.locator('[data-records="base"] li')).toHaveText([
-      '1 jan · Confraternização Universal',
-      '25 dez · Natal',
+    await expect(related.locator('.review-line__dates')).toHaveText([
+      '1 jan',
+      '8 set',
+      '13 out',
+      '25 dez',
+    ]);
+    await expect(related.locator('[data-origin-tag]')).toHaveText([
+      'institucional',
+      'do campus',
+      'Ajustada pelo campus; institucional: 15 out',
+      'institucional',
     ]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
@@ -1085,7 +1126,7 @@ for (const width of [1360, 390]) {
 }
 
 for (const width of [1360, 390]) {
-  test(`dates read by the offers they reach, a repeated deadline in one line at ${width}px`, async ({
+  test(`activities read with their dates by offer, a repeated deadline in one line at ${width}px`, async ({
     page,
     fixtureServer,
   }) => {
@@ -1093,31 +1134,48 @@ for (const width of [1360, 390]) {
     await page.goto(await fixtureServer('review'));
     await page.evaluate(() => window.reviewUiTest.publishResultsPerOffer());
     await page.locator('[data-open-review]').first().click();
-    const records = (id: string, label: RegExp) =>
-      page
-        .locator(`#criterion-title-${id}`)
-        .locator('xpath=ancestor::li')
-        .locator('.review-item__records')
-        .filter({ has: page.locator('.review-item__records-label', { hasText: label }) });
-    // A day shared by both offers reads once; a day of one offer reads under its name.
-    const partial = records('IX', /^Datas$/);
-    await expect(partial.locator('.review-item__offer-label')).toHaveText([
+    const registered = (id: string) => page.locator(`[data-registered="${id}"]`);
+    // Each offer reads its own stages, under the activity's title, with the date on each stage.
+    const partial = registered('IX');
+    await expect(
+      partial.locator(':scope > .review-item__offer-group > .review-item__offer-label'),
+    ).toHaveText(['Técnico integrado', 'Licenciatura em Química']);
+    await expect(partial.locator('.review-lines__title')).toHaveText([
+      /de cada etapa — bimestral$/,
+      /de cada etapa — trimestral$/,
+    ]);
+    const integrated = partial.locator('.review-item__offer-group').first();
+    await expect(integrated.locator('.review-line__label')).toHaveText([
+      '1ª etapa',
+      '2ª etapa',
+      '3ª etapa',
+      '4ª etapa',
+    ]);
+    await expect(integrated.locator('.review-line__dates')).toHaveText([
+      '11 mai',
+      '3 set',
+      'sem data',
+      'sem data',
+    ]);
+    // A date named otherwise than its activity keeps its name under the line.
+    await expect(integrated.locator('.review-line__name').first()).toHaveText(
+      'Prazo de lançamento dos resultados da 1ª etapa',
+    );
+    // An unlinked deadline repeated in three dates reads as one line; with a required activity
+    // still without date, the other dates open by themselves.
+    const final = registered('X');
+    await expect(final.locator('.review-line__dates').first()).toHaveText('sem data');
+    const other = final.locator('[data-records="other"]');
+    await expect(other).toHaveAttribute('open', '');
+    await expect(other.locator('summary')).toHaveText('Outras datas que podem atender (3)');
+    // Nothing else says which offers a date found by name reaches: its offers are named.
+    await expect(other.locator('.review-item__offer-label')).toHaveText([
       'Técnico integrado e Licenciatura em Química',
-      'Técnico integrado',
-      'Licenciatura em Química',
     ]);
-    await expect(partial.locator('li')).toHaveText([
-      '11 mai · Prazo de lançamento dos resultados da 1ª etapa',
-      '3 set · Prazo de lançamento dos resultados da 2ª etapa',
-      '5 set · Prazo de lançamento dos resultados da 2ª etapa',
+    await expect(other.locator('.review-line__label')).toHaveText([
+      'Prazo de lançamento do resultado final — ano letivo',
     ]);
-    const final = records('X', /^Encontrados por nome e categoria/);
-    await expect(final.locator('.review-item__offer-label')).toHaveText([
-      'Técnico integrado e Licenciatura em Química',
-    ]);
-    await expect(final.locator('li')).toHaveText([
-      '2 jun, 27 set e 17 dez · Prazo de lançamento do resultado final — ano letivo',
-    ]);
+    await expect(other.locator('.review-line__dates')).toHaveText(['2 jun, 27 set e 17 dez']);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -1353,7 +1411,9 @@ test('concluding states why it is unavailable until the review allows it', async
   await expect(reason).toContainText('Salve o parecer deste envio');
   const item = page.locator('#review-items > li').first();
   await item.locator('[data-choice="ATENDIDO"]').click();
-  await expect(reason).toContainText('Aguarde o parecer ser salvo antes de encaminhar para publicação.');
+  await expect(reason).toContainText(
+    'Aguarde o parecer ser salvo antes de encaminhar para publicação.',
+  );
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await expect(reason).toContainText(/^Faltam \d+ critérios:/);
   await expect(conclude).toBeDisabled();

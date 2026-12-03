@@ -7,7 +7,7 @@ import {
   type CalendarPeriod,
   type TeachingState,
 } from '../calendar/model.ts';
-import { calendarOffers, labelFor, offerFor } from '../calendar/offers.ts';
+import { calendarOffers, labelFor, offerFor, stageCycle } from '../calendar/offers.ts';
 import { automaticEventSource } from '../calendar/counting/core.ts';
 import { isInternalDate } from '../calendar/internal-dates.ts';
 import { evaluatePlan, type ActivityEvaluation } from '../calendar/activities/plan-evaluation.ts';
@@ -47,6 +47,12 @@ export type ReviewEvidence =
       rows: {
         offer: string;
         activity: string;
+        /** The activity without its slot, shared by the rows of each stage, cycle or semester. */
+        title: string;
+        /** The stage, cycle or semester of the row; `null` for an activity asked once a year. */
+        slot: string | null;
+        /** The linked dates that may be presented as evidence for this offer, by date. */
+        dates: CoverageDate[];
         applicability: Applicability;
         coverage: ActivityEvaluation['coverage'];
         issues: string[];
@@ -86,6 +92,12 @@ const reviewCandidate = (e: SearchableEvent) => ({
     : {}),
   offerIds: e.offers,
 });
+
+/**
+ * A date as it reads on an activity's line: the activity already says the offers and the source,
+ * and only a date of the calendar itself links to an activity, so none is institutional.
+ */
+type CoverageDate = Pick<CalendarEvent, 'name' | 'start' | 'end'>;
 
 /** Chronological, so the reviewer can follow the list against the norm, which goes by date. */
 const byDate = <T extends { start: string; end: string }>(records: readonly T[]) =>
@@ -362,9 +374,32 @@ export const measuredCriteria: Readonly<Record<string, (context: EvidenceContext
   IV: teacherVacations,
 };
 
-const coverageRow = (state: TeachingState, row: ActivityEvaluation) => ({
+/**
+ * The activity's title and slot, from its link, never from its name: the rows of one activity read
+ * under its title, one line per stage, cycle or semester.
+ */
+function activityParts(policy: CalendarPolicy, row: ActivityEvaluation) {
+  const ref = row.requirement.activity;
+  const title =
+    policy.catalogue.find((rule) => rule.id === ref.activityId)?.title ?? row.requirement.name;
+  if ('position' in ref) {
+    const { number, term } = ref.position;
+    const cycle = stageCycle(row.offer);
+    return {
+      title: cycle ? `${title} — ${cycle}` : title,
+      slot: `${number}ª etapa${term === 'annual' ? '' : ` do ${termLabels[term]}`}`,
+    };
+  }
+  if ('semester' in ref) return { title, slot: termLabels[ref.semester] };
+  if ('term' in ref) return { title, slot: termLabels[ref.term] };
+  return { title: row.requirement.name, slot: null };
+}
+
+const coverageRow = (policy: CalendarPolicy, state: TeachingState, row: ActivityEvaluation) => ({
   offer: labelFor(state, row.offerId),
   activity: row.requirement.name,
+  ...activityParts(policy, row),
+  dates: byDate(row.evidence.map(({ name, start, end }): CoverageDate => ({ name, start, end }))),
   applicability: row.applicability,
   coverage: row.coverage,
   issues: row.issues.map((item) => item.detail),
@@ -489,17 +524,24 @@ export function criterionSupport(
       !(keptForOldLinks(row.requirement) && !row.events.length),
   );
   if (linked.length)
-    evidence = { kind: 'coverage', rows: linked.map((row) => coverageRow(state, row)) };
+    evidence = { kind: 'coverage', rows: linked.map((row) => coverageRow(policy, state, row)) };
   // Dates under “Vínculo a conferir” are never presented as evidence.
   const linkedById = new Map(
     linked.flatMap((row) => row.evidence.map(reviewCandidate)).map((record) => [record.id, record]),
   );
   const linkedRecords = byDate(acrossOffers(state, [...linkedById.values()]));
   // A name is only a hint: a record found by it stays apart from the dates linked to the activity.
+  // A date that already counts for an activity, of this criterion or another, is no hint either: a
+  // deadline of the teaching plan is evidence of art. 11, XII, never an event of art. 11, XVII.
+  const counted = new Set(
+    coverage
+      .filter((row) => row.requirement.reviewCriterionId)
+      .flatMap((row) => row.evidence.map((event) => event.id)),
+  );
   const candidates = byDate(
     acrossOffers(
       state,
-      found.filter((record) => !linkedById.has(record.id)),
+      found.filter((record) => !counted.has(record.id)),
     ),
   );
   const notes = (policy.review.notes?.[criterion.id] ?? []).map((note) => note.text);
