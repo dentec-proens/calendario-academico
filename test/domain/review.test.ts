@@ -252,7 +252,12 @@ test('review coverage follows the criterion identity when its citation text chan
       result.evidence.kind === 'coverage' &&
         result.evidence.rows.some((row) => row.coverage === 'complete'),
     );
-    assert(result.linkedRecords.some((event) => event.id === 'meeting'));
+    assert(
+      result.evidence.kind === 'coverage' &&
+        result.evidence.rows.some((row) =>
+          row.dates.some((date) => date.name === 'Atividade com ata'),
+        ),
+    );
     assert.equal(result.item, item);
   } finally {
     policy.review.criteria = original;

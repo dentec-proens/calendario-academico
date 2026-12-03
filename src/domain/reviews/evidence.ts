@@ -525,11 +525,6 @@ export function criterionSupport(
   );
   if (linked.length)
     evidence = { kind: 'coverage', rows: linked.map((row) => coverageRow(policy, state, row)) };
-  // Dates under “Vínculo a conferir” are never presented as evidence.
-  const linkedById = new Map(
-    linked.flatMap((row) => row.evidence.map(reviewCandidate)).map((record) => [record.id, record]),
-  );
-  const linkedRecords = byDate(acrossOffers(state, [...linkedById.values()]));
   // A name is only a hint: a record found by it stays apart from the dates linked to the activity.
   // A date that already counts for an activity, of this criterion or another, is no hint either: a
   // deadline of the teaching plan is evidence of art. 11, XII, never an event of art. 11, XVII.
@@ -547,7 +542,7 @@ export function criterionSupport(
   const notes = (policy.review.notes?.[criterion.id] ?? []).map((note) => note.text);
   const finding =
     measured?.finding ??
-    (linkedRecords.length || candidates.length
+    (linked.some((row) => row.evidence.length) || candidates.length
       ? 'REGISTROS_LOCALIZADOS'
       : criterion.pattern
         ? 'NAO_LOCALIZADO'
@@ -555,7 +550,6 @@ export function criterionSupport(
   return {
     evidence,
     scope: scopeOf(policy, state, linked),
-    linkedRecords,
     candidates,
     internalDates,
     toCheck: [

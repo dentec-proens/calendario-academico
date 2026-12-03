@@ -563,7 +563,12 @@ describe('the evidence of the review', () => {
     });
     const iii = criterion(state, 'III');
     expect(iii.evidence.kind).toBe('coverage');
-    expect(iii.linkedRecords.map((record) => record.id)).toEqual(['p']);
+    const linked =
+      iii.evidence.kind === 'coverage' ? iii.evidence.rows.flatMap((row) => row.dates) : [];
+    // One row per offer, all on the same period.
+    expect(new Set(linked.map(({ start, end }) => `${start}/${end}`))).toEqual(
+      new Set(['2027-07-05/2027-07-20']),
+    );
     expect(iii.candidates.map((record) => record.id)).toEqual(['both']);
   });
 

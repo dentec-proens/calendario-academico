@@ -346,8 +346,6 @@ const criterion = v.object({
       note: v.union(v.string(), v.null()),
     }),
   ),
-  /** Dates linked to the activities of the criterion. */
-  linkedRecords: v.array(candidate),
   /** Records found only by name and category: a hint, never evidence. */
   candidates: v.array(candidate),
   /** Internal dates (art. 18): listed apart, never evidence of the criterion. */

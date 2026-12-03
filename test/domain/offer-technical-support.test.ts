@@ -108,23 +108,7 @@ test('an offer with its own regulation does not change the semester criterion of
   expect(mixed.initial.finding).toBe('APLICABILIDADE');
 });
 
-test('coverage-linked candidates carry only the fields of the review contract', () => {
-  const state = calendarOffersFixture();
-  const records = support(state).criteria.flatMap((item) => item.linkedRecords);
-  expect(records.some((item) => item.id === 'integrado-stage-1')).toBe(true);
-  for (const item of records)
-    expect(Object.keys(item).sort()).toEqual([
-      'end',
-      'evidence',
-      'id',
-      'name',
-      'offers',
-      'origin',
-      'start',
-    ]);
-});
-
-test('dates under “Vínculo a conferir” are never coverage-linked candidates', () => {
+test('dates under “Vínculo a conferir” are never linked dates of the criterion', () => {
   const state = calendarOffersFixture();
   const offer = state.offers[0].id;
   // A second date for the same stage: both become “Etapa duplicada”.
@@ -141,9 +125,10 @@ test('dates under “Vínculo a conferir” are never coverage-linked candidates
   });
   const criterion = support(state).criteria.find((item) => item.id === 'I')!;
   expect(JSON.stringify(criterion.evidence)).toContain('Etapa duplicada');
-  const ids = support(state)
-    .criteria.flatMap((item) => item.linkedRecords)
-    .map((item) => item.id);
-  expect(ids).not.toContain('linked-stage');
-  expect(ids).not.toContain('integrado-stage-1');
+  const rows = criterion.evidence.kind === 'coverage' ? criterion.evidence.rows : [];
+  const duplicated = rows.filter((row) =>
+    row.warnings.some((warning) => warning.includes('Etapa duplicada')),
+  );
+  expect(duplicated.length).toBeGreaterThan(0);
+  expect(duplicated.flatMap((row) => row.dates)).toEqual([]);
 });

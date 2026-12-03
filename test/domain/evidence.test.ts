@@ -20,6 +20,9 @@ const support = (state: ReturnType<typeof calendarOffersFixture>) =>
   reviewSupport({ id: 'synthetic', name: 'Calendário sintético', version: 1, state }, state.events);
 const criterionOf = (result: ReturnType<typeof support>, id: string) =>
   result.criteria.find((criterion) => criterion.id === id)!;
+/** The dates linked to the activities of a criterion, as its coverage rows show them. */
+const linkedDates = (criterion: ReturnType<typeof criterionOf>) =>
+  criterion.evidence.kind === 'coverage' ? criterion.evidence.rows.flatMap((row) => row.dates) : [];
 
 test('every review policy declares the criteria the system measures', () => {
   for (const year of calendarYears) {
@@ -186,8 +189,8 @@ test('a name match stays apart from the dates linked to the activity', () => {
   const council = criterionOf(result, 'XV');
   expect(council.evidence.kind).toBe('coverage');
   expect(council.candidates.map((record) => record.id)).toEqual(['unlinked']);
-  expect(council.linkedRecords.map((record) => record.id)).not.toContain('unlinked');
-  expect(criterionOf(result, 'I').linkedRecords.length).toBeGreaterThan(0);
+  expect(linkedDates(council).map((date) => date.name)).not.toContain(unlinked.name);
+  expect(linkedDates(criterionOf(result, 'I')).length).toBeGreaterThan(0);
 });
 
 test('a date that counts for another criterion is no hint for this one', () => {
@@ -209,7 +212,11 @@ test('a date that counts for another criterion is no hint for this one', () => {
     unlinked,
   ]);
   // “Ensino” in its name matches the events of art. 11, XVII; the link makes it evidence of XII.
-  expect(criterionOf(result, 'XII').linkedRecords.map((record) => record.id)).toContain(plan.id);
+  expect(linkedDates(criterionOf(result, 'XII'))).toContainEqual({
+    name: plan.name,
+    start: plan.start,
+    end: plan.end,
+  });
   const hints = criterionOf(result, 'XVII').candidates.map((record) => record.id);
   expect(hints).toContain(unlinked.id);
   expect(hints).not.toContain(plan.id);
@@ -435,11 +442,10 @@ test('art. 11, VII, asks nothing of integrated offers and suggests it does not a
 
 test('a date registered once per offer reads once, naming the offers it reaches', () => {
   const state = calendarOffersFixture();
-  // One deadline per offer, as the editor saves a stage of each offer, on the same day.
+  // One deadline per offer, on the same day, left without a link: the name alone finds them.
   const results = (offer: string, start: string, number = 1) => ({
     id: `results-${offer}-${number}`,
     name: `Prazo de lançamento dos resultados (rendimento e frequência) da ${number}ª etapa`,
-    activity: definedStage('results', offer, 'annual', number),
     offers: [offer],
     start: civilDate(start),
     end: civilDate(start),
@@ -452,7 +458,7 @@ test('a date registered once per offer reads once, naming the offers it reaches'
     results('integrado', '2027-09-03', 2),
   );
   const partial = criterionOf(support(state), 'IX');
-  const records = partial.linkedRecords.filter((record) =>
+  const records = partial.candidates.filter((record) =>
     record.name.startsWith('Prazo de lançamento dos resultados'),
   );
   expect(records.map(({ start, offers }) => ({ start, offers }))).toEqual([
@@ -464,10 +470,20 @@ test('a date registered once per offer reads once, naming the offers it reaches'
 test('a calendar with a single offer names no offer in its records', () => {
   const state = calendarOffersFixture();
   state.offers = state.offers.filter((offer) => offer.id === 'integrado');
+  // Found by its name alone: a record the review lists as a hint.
+  state.events.push({
+    id: 'council',
+    name: 'Conselho de classe extraordinário',
+    start: civilDate('2027-12-20'),
+    end: civilDate('2027-12-20'),
+    effect: 'note' as const,
+    category: 'evento',
+    offers: ['integrado'],
+  });
   const result = support(state);
   const records = result.criteria.flatMap((criterion) => [
-    ...criterion.linkedRecords,
     ...criterion.candidates,
+    ...criterion.internalDates,
   ]);
   expect(records.length).toBeGreaterThan(0);
   expect(records.every((record) => record.offers.length === 0)).toBe(true);
