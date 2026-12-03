@@ -160,6 +160,10 @@ test('step 6 lists activities and opens one in the side panel', async ({ page, f
   await selectEditorSection(page, 'events');
   await expect(page.locator('#activity-checklist')).toBeVisible();
   await assertNoOverflow(page);
+  // Opening a step scrolls to its heading, sooner or later, and the sticky summary is drawn where
+  // that scroll stands: the capture starts from the top of the page, where it sits in the flow.
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   // Keep the full list and persistent count, without moving the emulated viewport.
   expect(await fullPageScreenshot(page)).toMatchSnapshot('activity-list.png');
   await page.locator('[data-activity-open="recognition:cycle:annual"]').click();

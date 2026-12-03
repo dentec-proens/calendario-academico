@@ -12,5 +12,10 @@ test('newer rules leave only an informative notice', async ({ page, fixtureServe
   });
   const notice = page.locator('#base-changes-notice');
   await expect(notice).toContainText('As novas regras não alteraram suas datas.');
+  // The list of changes grows with each version: a viewport that holds it whole keeps the capture
+  // from scrolling under the sticky summary, which would land at a different place each time.
+  const { width } = page.viewportSize()!;
+  await page.setViewportSize({ width, height: 3200 });
+  await page.evaluate(() => scrollTo(0, 0));
   await expect(notice).toHaveScreenshot('rules-notice.png');
 });

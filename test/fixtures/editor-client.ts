@@ -59,8 +59,10 @@ export const record: WireCalendarRecord = {
 };
 record.state.rulesetVersion = rulesetVersion(record.state);
 record.institutionalSnapshot = structuredClone(record.institutionalEvents);
-// Saved on the day of the latest rules, so no rule change is news when the editor opens.
-record.updatedAt = `${rulesetChangesBetween(undefined, record.state.rulesetVersion).at(-1)!.date}T12:00:00Z`;
+// Saved the day after the latest rules, so no rule change is news when the editor opens: a save on
+// the very day of a version may precede it and still hears about it (`announcedRuleChanges`).
+const latestRules = rulesetChangesBetween(undefined, record.state.rulesetVersion).at(-1)!.date;
+record.updatedAt = new Date(Date.parse(`${latestRules}T12:00:00-03:00`) + 86_400_000).toISOString();
 export const calls = {
   saves: 0,
   transitions: 0,
