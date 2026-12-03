@@ -275,6 +275,36 @@ test('the institutional base group opens when an action shows one of its dates',
   await expect(base.locator('[data-date-row]')).toHaveCount(1);
 });
 
+test('two dates with the same problem say it once, under the activity', async ({
+  page,
+  fixtureServer,
+}) => {
+  const state = ivaiporaDraft();
+  // Both weeks fall outside March, the month the norm asks: one sentence for the two of them.
+  for (const [id, start, end] of [
+    ['women-week-april', '2027-04-05', '2027-04-09'],
+    ['women-week-may', '2027-05-03', '2027-05-07'],
+  ] as const)
+    state.events.push({
+      id,
+      name: 'Semana sintética',
+      start: civilDate(start),
+      end: civilDate(end),
+      effect: 'note',
+      category: 'comemorativo',
+      activity: onceLink('women-week'),
+      offers: ['integrado'],
+    });
+  await open(page, fixtureServer, state);
+  const key = activityKey(onceLink('women-week'));
+  await page.locator(`[data-activity-open="${key}"]`).click();
+  const detail = page.locator(`#event-panel [data-activity-detail="${key}"]`);
+  await expect(detail).toHaveAttribute('open', '');
+  await expect(
+    detail.locator('.activity-coverage small').filter({ hasText: 'o mês exigido' }),
+  ).toHaveCount(1);
+});
+
 test('a stage under review opens its details, can have its dates edited and be removed', async ({
   page,
   fixtureServer,

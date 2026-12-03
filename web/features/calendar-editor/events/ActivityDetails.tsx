@@ -14,7 +14,6 @@ import { longRange } from '#src/domain/date-labels.ts';
 import { Button } from '../../../components/ui/Button.tsx';
 import { PanelFooter } from '../../../components/ui/Panel.tsx';
 import IntakeRequirementForm from '../forms/IntakeRequirementForm.tsx';
-import { findingKey } from '#src/domain/calendar/checks.ts';
 
 const formatHours = (hours: number) => `${hours.toLocaleString('pt-BR')} h`;
 
@@ -125,8 +124,13 @@ export default function ActivityDetails({
                   </small>
                 )}
                 {noteFor(row.offerId) && <small>{noteFor(row.offerId)}</small>}
-                {[...row.issues, ...row.warnings, ...row.reviewNotes].map((item) => (
-                  <small key={findingKey(item.check, item.eventId)}>{item.detail}</small>
+                {/* A finding is kept per date, to lead to it; here, under the activity, it reads once. */}
+                {[
+                  ...new Set(
+                    [...row.issues, ...row.warnings, ...row.reviewNotes].map((item) => item.detail),
+                  ),
+                ].map((detail) => (
+                  <small key={detail}>{detail}</small>
                 ))}
               </li>
             ))}
