@@ -482,7 +482,9 @@ export default function ReviewEditor({
           reviewedCount={draft.entries.filter((entry) => entry.reviewed).length}
           confirmReassessment={
             reassessmentToConfirm(draft.opened) && !readOnly && !work && !dirty && !remoteChanged
-              ? confirmReassessment
+              ? () => {
+                  void confirmReassessment();
+                }
               : undefined
           }
           notice={remoteNotice}

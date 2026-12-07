@@ -1,8 +1,5 @@
 import { expect, test } from 'vitest';
-import {
-  conclusionBlock,
-  onlyReturnRemains,
-} from '../../src/domain/reviews/conclusion-block.ts';
+import { conclusionBlock, onlyReturnRemains } from '../../src/domain/reviews/conclusion-block.ts';
 
 const message = (...args: Parameters<typeof conclusionBlock>) =>
   conclusionBlock(...args)?.message ?? null;
@@ -21,9 +18,7 @@ test('a saved, current and fully confirmed review can be concluded', () => {
 });
 
 test('a content pendency points to returning, before the review, and quotes the first', () => {
-  expect(
-    message({ ...ready, contentIssues: ['Faltam férias.'], reviewCurrent: false }),
-  ).toBe(
+  expect(message({ ...ready, contentIssues: ['Faltam férias.'], reviewCurrent: false })).toBe(
     'O calendário tem uma pendência que só o campus corrige: “Faltam férias.” Devolva o calendário ao campus.',
   );
   expect(message({ ...ready, contentIssues: ['Faltam férias.', 'Outra.'] })).toMatch(

@@ -42,9 +42,9 @@ export function conclusionBlock({
     return block(
       'content',
       `${
-      contentIssues.length === 1
-        ? 'O calendário tem uma pendência que só o campus corrige:'
-        : `O calendário tem ${contentIssues.length} pendências que só o campus corrige. A primeira:`
+        contentIssues.length === 1
+          ? 'O calendário tem uma pendência que só o campus corrige:'
+          : `O calendário tem ${contentIssues.length} pendências que só o campus corrige. A primeira:`
       } “${contentIssues[0]}” Devolva o calendário ao campus.`,
     );
   if (!reviewCurrent)
@@ -66,7 +66,10 @@ export function conclusionBlock({
       `${missing === 1 ? 'Falta 1 critério' : `Faltam ${missing} critérios`}: avalie todos antes de encaminhar para publicação.`,
     );
   if (entries.some((entry) => entry.status === 'NAO_ATENDIDO'))
-    return block('unmet', 'Há critério não atendido: o calendário só pode ser devolvido ao campus.');
+    return block(
+      'unmet',
+      'Há critério não atendido: o calendário só pode ser devolvido ao campus.',
+    );
   return null;
 }
 

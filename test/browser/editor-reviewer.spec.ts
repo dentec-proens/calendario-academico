@@ -60,6 +60,7 @@ test('reviewer consults the complete calendar and live changes without editing o
     transitions: 0,
     failTransition: false,
     lastTransition: null,
+    lastSei: null,
   });
   expect(errors).toEqual([]);
 });
