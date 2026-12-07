@@ -161,6 +161,26 @@ export async function reinstateBlocker(ctx: Context, row: Doc<'calendars'>) {
   return others.find((other) => other.derivedFrom === row._id && other.status === 'vigente');
 }
 
+/**
+ * Calendars of the same campus and year that unpublishing touches:
+ * - any live version derived from this calendar blocks unpublishing;
+ * - trashed derived versions are detached so restoring them later never points to an unpublished origin;
+ * - archived calendars that pointed to this calendar as their successor drop that stale pointer.
+ */
+export async function unpublishImpact(ctx: Context, row: Doc<'calendars'>) {
+  const all = await ctx.db
+    .query('calendars')
+    .withIndex('by_campusId_and_year_and_status', (q) =>
+      q.eq('campusId', row.campusId).eq('year', row.year),
+    )
+    .collect();
+  return {
+    blocker: all.find((other) => !other.deletedAt && other.derivedFrom === row._id),
+    trashedDerived: all.filter((other) => !!other.deletedAt && other.derivedFrom === row._id),
+    superseded: all.filter((other) => !other.deletedAt && other.supersededBy === row._id),
+  };
+}
+
 export async function submissionRow(ctx: Context, id: Id<'calendarSubmissions'> | undefined) {
   if (!id) fail('O calendário não tem envio aberto.', 409);
   const row = await ctx.db.get(id);

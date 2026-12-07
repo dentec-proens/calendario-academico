@@ -136,6 +136,7 @@ export const currentSubmissionDto = v.object({
     v.literal('concluded'),
     v.literal('reopened'),
     v.literal('published'),
+    v.literal('unpublished'),
   ),
 });
 export const lastReturnDto = v.object({

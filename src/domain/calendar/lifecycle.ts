@@ -20,6 +20,7 @@ export const lifecycleActions = [
   'conclude',
   'reopen',
   'publish',
+  'unpublish',
   'archive',
   'reinstate',
 ] as const;
@@ -39,6 +40,7 @@ const transitions: Record<
   conclude: { from: ['em_revisao'], to: 'revisado', actor: 'reviewer' },
   reopen: { from: ['revisado'], to: 'em_revisao', actor: 'reviewer' },
   publish: { from: ['revisado'], to: 'vigente', actor: 'admin' },
+  unpublish: { from: ['vigente'], to: 'revisado', actor: 'admin' },
   archive: { from: ['vigente'], to: 'arquivado', actor: 'admin' },
   reinstate: { from: ['arquivado'], to: 'vigente', actor: 'admin' },
 };
@@ -67,6 +69,7 @@ export const actionLabels: Record<LifecycleAction, string> = {
   conclude: 'Encaminhar para publicação',
   reopen: 'Reabrir revisão',
   publish: 'Publicar',
+  unpublish: 'Despublicar',
   archive: 'Arquivar',
   reinstate: 'Restabelecer',
 };

@@ -15,6 +15,7 @@ export const lifecycleAction = v.union(
   v.literal('conclude'),
   v.literal('reopen'),
   v.literal('publish'),
+  v.literal('unpublish'),
   v.literal('archive'),
   v.literal('reinstate'),
 );
@@ -215,6 +216,7 @@ export const submissionDecision = v.object({
     v.literal('concluded'),
     v.literal('reopened'),
     v.literal('published'),
+    v.literal('unpublished'),
   ),
   at: v.number(),
   by: actorRef,
@@ -225,7 +227,7 @@ export const submissionDecision = v.object({
 });
 /**
  * The base a publication froze: the applicable events, the catalogue revision they came from and
- * the rules the calendar was approved under. Written only by the publication and never removed.
+ * the rules the calendar was approved under. Written on publication and cleared if unpublished.
  */
 export const contentPublication = v.object({
   events: v.array(institutionalEventSnapshot),

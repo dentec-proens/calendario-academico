@@ -29,6 +29,7 @@ const decisionLabels: Record<string, string> = {
   concluded: 'Encaminhado para publicação',
   reopened: 'Revisão reaberta',
   published: 'Publicado',
+  unpublished: 'Despublicado',
 };
 
 function useSubmissions(calendarId: string, enabled = true) {
@@ -185,6 +186,7 @@ const decisionTones: Record<string, CalendarStatus | undefined> = {
   concluded: 'revisado',
   reopened: 'em_revisao',
   published: 'vigente',
+  unpublished: 'revisado',
 };
 
 type TimelineEntry =

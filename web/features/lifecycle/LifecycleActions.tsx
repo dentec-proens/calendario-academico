@@ -80,6 +80,7 @@ const icons: Partial<Record<LifecycleAction, typeof Send>> = {
   conclude: CheckCheck,
   reopen: RotateCcw,
   publish: Stamp,
+  unpublish: Undo2,
   archive: Archive,
   reinstate: ArchiveRestore,
 };
@@ -92,6 +93,7 @@ const offered: LifecycleAction[] = [
   'reopen',
   'return',
   'publish',
+  'unpublish',
   'archive',
   'reinstate',
 ];
@@ -137,9 +139,9 @@ export default function LifecycleActions({
   placement?: 'header' | 'footer';
   /** Occasional actions, kept in a menu instead of beside the main ones. */
   menuActions?: readonly LifecycleAction[];
-  /** The actions shown as primary; by default, all but returning and withdrawing. */
+  /** The actions shown as primary; by default, all but returning, withdrawing and unpublishing. */
   primaryActions?: readonly LifecycleAction[];
-  /** Where returning and publishing are filled in: below the buttons, or in a dialog over a bar. */
+  /** Where returning, publishing and unpublishing are filled in: below the buttons, or in a dialog over a bar. */
   formsIn?: 'page' | 'dialog';
   /** The unmet criteria of the saved parecer, to fill the note; only the parecer's page has them. */
   returnCriteria?: readonly ReturnedCriterion[];
@@ -159,7 +161,7 @@ export default function LifecycleActions({
     reviewRevision: number;
   };
 }) {
-  const [form, setForm] = useState<'return' | 'publish' | null>(null);
+  const [form, setForm] = useState<'return' | 'publish' | 'unpublish' | null>(null);
   // Stated before the return form opens, apart from the note: the decision records it on its own.
   const [reassessed, setReassessed] = useState(false);
   const [pending, setPending] = useState(false);
@@ -219,7 +221,7 @@ export default function LifecycleActions({
       });
       return;
     }
-    if (action === 'return' || action === 'publish') {
+    if (action === 'return' || action === 'publish' || action === 'unpublish') {
       setReassessed(false);
       setForm(form === action ? null : action);
       return;
@@ -290,6 +292,13 @@ export default function LifecycleActions({
           onSubmit={(sei, replaces) => void run(() => perform('publish', { sei, replaces }))}
         />
       ) : null}
+      {form === 'unpublish' ? (
+        <UnpublishForm
+          pending={pending}
+          onCancel={() => setForm(null)}
+          onSubmit={(note) => void run(() => perform('unpublish', { note }))}
+        />
+      ) : null}
     </>
   );
   return (
@@ -308,19 +317,21 @@ export default function LifecycleActions({
                 data-lifecycle-footer-action={placement === 'footer' ? action : undefined}
                 variant={
                   (primaryActions?.includes(action) ??
-                  (action !== 'return' && action !== 'withdraw'))
+                  (action !== 'return' && action !== 'withdraw' && action !== 'unpublish'))
                     ? 'primary'
                     : 'secondary'
                 }
                 disabled={pending || !!reason}
                 aria-describedby={reason ? `${idPrefix}lifecycle-${action}-unavailable` : undefined}
                 aria-haspopup={
-                  formsIn === 'dialog' && (action === 'return' || action === 'publish')
+                  formsIn === 'dialog' &&
+                  (action === 'return' || action === 'publish' || action === 'unpublish')
                     ? 'dialog'
                     : undefined
                 }
                 aria-expanded={
-                  formsIn === 'page' && (action === 'return' || action === 'publish')
+                  formsIn === 'page' &&
+                  (action === 'return' || action === 'publish' || action === 'unpublish')
                     ? form === action
                     : undefined
                 }
@@ -376,7 +387,13 @@ export default function LifecycleActions({
           }}
         >
           <PanelHeader
-            title={form === 'return' ? actionLabels.return : 'Publicar calendário'}
+            title={
+              form === 'return'
+                ? actionLabels.return
+                : form === 'unpublish'
+                  ? 'Despublicar calendário'
+                  : 'Publicar calendário'
+            }
             titleId="lifecycle-dialog-title"
             closeId="lifecycle-dialog-close"
             disabled={pending}
@@ -447,6 +464,45 @@ function ReturnForm({
         onValueChange={setNote}
       />
       <FormButtons pending={pending} label="Devolver ao campus" onCancel={onCancel} />
+    </form>
+  );
+}
+
+function UnpublishForm({
+  pending,
+  onSubmit,
+  onCancel,
+}: {
+  pending: boolean;
+  onSubmit: (note: string) => void;
+  onCancel: () => void;
+}) {
+  const [note, setNote] = useState('');
+  return (
+    <form
+      className="lifecycle-form"
+      aria-label="Despublicar calendário"
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        onSubmit(note);
+      }}
+    >
+      <p className="help">
+        O calendário deixa de ser vigente e volta para Revisado, onde pode ser devolvido ao campus
+        para ajustes ou publicado novamente. Se a publicação arquivou outro calendário, ele continua
+        arquivado e pode ser restabelecido manualmente.
+      </p>
+      <TextAreaField
+        id="lifecycle-unpublish-note"
+        label="Motivo da despublicação"
+        required
+        rows={4}
+        maxLength={maximumNoteLength}
+        value={note}
+        disabled={pending}
+        onValueChange={setNote}
+      />
+      <FormButtons pending={pending} label="Despublicar" onCancel={onCancel} />
     </form>
   );
 }

@@ -14,6 +14,7 @@ const labels: Record<string, string> = {
   CONCLUDE_REVIEW: 'Encaminhado para publicação',
   REOPEN_REVIEW: 'Revisão reaberta',
   PUBLISH_CALENDAR: 'Calendário publicado',
+  UNPUBLISH_CALENDAR: 'Calendário despublicado',
   ARCHIVE_CALENDAR: 'Calendário arquivado',
   REINSTATE_CALENDAR: 'Calendário restabelecido',
   CREATE_CALENDAR_VERSION: 'Nova versão do calendário criada',

@@ -1285,3 +1285,159 @@ test('a published SEI process is corrected only by the administration, never cle
   expect(version.status).toBe('rascunho');
   expect(version.seiProcess).toBe('23411.000002/2027-12');
 });
+
+test('only the administration unpublishes a calendar, requiring a note, clearing frozen publication, and allowing return or direct republish', async () => {
+  const f = await fixture();
+  const id = await f.create(['integrado'], { ready: true, label: 'Técnico' });
+  await publish(f, id);
+
+  await expect(act(f.campus, id, 'unpublish', { note: 'Corrigir oferta' })).rejects.toThrow(
+    /ação não permitida/,
+  );
+  await expect(act(f.reviewer, id, 'unpublish', { note: 'Corrigir oferta' })).rejects.toThrow(
+    /ação não permitida/,
+  );
+  await expect(act(f.admin, id, 'unpublish', { note: '   ' })).rejects.toThrow(
+    /Informe o motivo para despublicar/,
+  );
+
+  await act(f.admin, id, 'unpublish', { note: 'Corrigir descrição da oferta' });
+  const unpublished = await calendarStatus(f.admin, id);
+  expect(unpublished.status).toBe('revisado');
+  expect(unpublished.record.seiProcess).toBe(sei);
+  expect(unpublished.record.submission?.outcome).toBe('unpublished');
+
+  const stored = await f.client.run(async (ctx) => {
+    const row = await ctx.db.get(id);
+    const content = await ctx.db
+      .query('calendarContents')
+      .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
+      .unique();
+    const audit = await ctx.db
+      .query('audit')
+      .withIndex('by_calendarId_and_at', (q) => q.eq('calendarId', id))
+      .collect();
+    return { row, content, audit };
+  });
+  expect(stored.row?.publishedAt).toBeUndefined();
+  expect(stored.row?.publishedBy).toBeUndefined();
+  expect(stored.row?.publishedSubmissionId).toBeUndefined();
+  expect(stored.content?.publication).toBeUndefined();
+  expect(stored.audit.at(-1)).toMatchObject({
+    action: 'UNPUBLISH_CALENDAR',
+    details: 'Corrigir descrição da oferta',
+  });
+  // Campus sees the administrative unpublish decision, including its author and note.
+  const campusSubmissions = await f.campus.query(api.calendars.calendarSubmissions, {
+    id,
+    paginationOpts: { numItems: 10, cursor: null },
+  });
+  expect(campusSubmissions.page[0]?.decisions.at(-1)).toMatchObject({
+    action: 'unpublished',
+    note: 'Corrigir descrição da oferta',
+    by: { name: 'Admin' },
+  });
+
+  // Direct republish from revisado works without re-submitting when only the SEI changed.
+  const correctedSei = '23411.000009/2027-99';
+  await act(f.admin, id, 'publish', { sei: correctedSei });
+  expect((await calendarStatus(f.admin, id)).record).toMatchObject({
+    status: 'vigente',
+    seiProcess: correctedSei,
+  });
+
+  // Unpublish -> return -> edit offer label -> submit -> review -> conclude -> publish.
+  await act(f.admin, id, 'unpublish', { note: 'Ajustar nome da oferta' });
+  await act(f.admin, id, 'return', { note: 'Ajustar nome da oferta' });
+  const editable = await calendarStatus(f.admin, id);
+  const nextState = {
+    ...editable.record.state,
+    offers: editable.record.state.offers.map((offer) => ({
+      ...offer,
+      label: 'Técnico Integrado em Informática',
+    })),
+  };
+  await f.admin.mutation(api.calendars.saveCalendar, {
+    id,
+    body: {
+      version: editable.record.version,
+      catalogueRevision: editable.record.currentCatalogueRevision,
+      state: nextState,
+    },
+  });
+  await act(f.admin, id, 'submit');
+  await saveReview(f.reviewer, id);
+  await act(f.reviewer, id, 'conclude', { reassessed: true });
+  await act(f.admin, id, 'publish', { sei: correctedSei });
+  const republished = await calendarStatus(f.admin, id);
+  expect(republished.status).toBe('vigente');
+  expect(republished.record.state.offers[0]?.label).toBe('Técnico Integrado em Informática');
+
+  // Unpublishing unfreezes the base: a catalogue change made while published takes effect again.
+  await f.admin.mutation(api.catalogue.saveCatalogue, {
+    body: {
+      revision: 1,
+      name: 'Feriado pós-publicação',
+      active: true,
+      start: '2027-04-21',
+      end: '2027-04-21',
+      effect: 'exclude',
+      category: 'feriado',
+      evidence: 'Lei',
+      modalities: ['integrado'],
+    },
+  });
+  await act(f.admin, id, 'unpublish', { note: 'Incorporar mudança na base' });
+  const unfrozen = await calendarStatus(f.admin, id);
+  expect(unfrozen.record.institutionalEvents.some((e) => e.name === 'Feriado pós-publicação')).toBe(
+    true,
+  );
+  expect((await f.reviewer.query(api.reviews.review, { id })).stale).toBe(true);
+  await expect(act(f.admin, id, 'publish', { sei: correctedSei })).rejects.toThrow(
+    /eventos da base institucional mudaram/,
+  );
+});
+
+test('unpublish refuses a live derived version, detaches a trashed one and clears stale supersededBy pointers', async () => {
+  const f = await fixture();
+  const first = await f.create(['integrado'], { ready: true, label: 'Primeira' });
+  await publish(f, first);
+  const second = await f.create(['integrado'], { ready: true, label: 'Segunda' });
+  await act(f.campus, second, 'submit');
+  await saveReview(f.reviewer, second);
+  await act(f.reviewer, second, 'conclude');
+  await act(f.admin, second, 'publish', { sei, replaces: [first] });
+  const archivedFirst = await calendarStatus(f.admin, first);
+  expect(archivedFirst.status).toBe('arquivado');
+  expect(archivedFirst.record.supersededByName).toContain('Segunda');
+
+  // While second is in force, first cannot be reinstated.
+  await expect(act(f.admin, first, 'reinstate')).rejects.toThrow(/está vigente no lugar/);
+
+  // Unpublishing second leaves first archived without a stale supersededBy, and allows reinstating it.
+  await act(f.admin, second, 'unpublish', { note: 'Publicação antecipada' });
+  const detachedFirst = await calendarStatus(f.admin, first);
+  expect(detachedFirst.status).toBe('arquivado');
+  expect(detachedFirst.record.supersededByName).toBeUndefined();
+  await act(f.admin, first, 'reinstate');
+  expect((await calendarStatus(f.admin, first)).status).toBe('vigente');
+
+  // Once a new version is derived from a published calendar, unpublishing it is refused.
+  const derived = await f.campus.mutation(api.calendars.createCalendarVersion, { id: first });
+  await expect(act(f.admin, first, 'unpublish', { note: 'Tentar despublicar' })).rejects.toThrow(
+    /criado como nova versão deste calendário/,
+  );
+
+  // Moving the derived draft to the trash unblocks unpublish and detaches it if restored later.
+  await f.campus.mutation(api.calendars.deleteCalendar, {
+    id: derived.id,
+    version: derived.version,
+  });
+  await act(f.admin, first, 'unpublish', { note: 'Versão descartada pelo campus' });
+  await f.campus.mutation(api.calendars.restoreCalendar, {
+    id: derived.id,
+    version: derived.version,
+  });
+  const restored = await f.client.run((ctx) => ctx.db.get(derived.id));
+  expect(restored?.derivedFrom).toBeUndefined();
+});

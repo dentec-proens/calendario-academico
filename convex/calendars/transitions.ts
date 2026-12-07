@@ -37,6 +37,7 @@ import {
   publicationTargets,
   reinstateBlocker,
   submissionRow,
+  unpublishImpact,
 } from './lifecycle';
 
 export const transitionAudit: Record<LifecycleAction, string> = {
@@ -47,6 +48,7 @@ export const transitionAudit: Record<LifecycleAction, string> = {
   conclude: 'CONCLUDE_REVIEW',
   reopen: 'REOPEN_REVIEW',
   publish: 'PUBLISH_CALENDAR',
+  unpublish: 'UNPUBLISH_CALENDAR',
   archive: 'ARCHIVE_CALENDAR',
   reinstate: 'REINSTATE_CALENDAR',
 };
@@ -137,8 +139,9 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
     review = await confirmReassessment(ctx, user, loaded, review);
   }
 
-  // What the audit keeps of a return: the note, or the criteria that stood in for it.
+  // What the audit keeps of a return (note or returned criteria) or an unpublish (note).
   let returnDetails: string | undefined;
+  let unpublishDetails: string | undefined;
   switch (request.action) {
     case 'submit': {
       if (request.version !== undefined && request.version !== row.version)
@@ -317,6 +320,45 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       });
       break;
     }
+    case 'unpublish': {
+      const note = request.note?.trim() ?? '';
+      if (!note) fail('Informe o motivo para despublicar o calendário.');
+      if (note.length > maximumNoteLength)
+        fail(`O motivo para despublicar pode ter até ${maximumNoteLength} caracteres.`);
+      const { blocker, trashedDerived, superseded } = await unpublishImpact(ctx, row);
+      if (blocker)
+        fail(
+          `Não é possível despublicar porque já existe ${calendarName(blocker.year, await campusName(ctx, row), blocker.label)} criado como nova versão deste calendário.`,
+          409,
+        );
+      const submission = await submissionRow(
+        ctx,
+        row.currentSubmissionId ?? row.publishedSubmissionId,
+      );
+      const decision = {
+        action: 'unpublished' as const,
+        at: now,
+        by: actor(user),
+        note,
+      };
+      if (
+        jsonBytes({ ...submission, decisions: [...submission.decisions, decision] }) >
+        maximumSubmissionDocumentBytes
+      )
+        fail('O histórico deste envio atingiu o limite de tamanho para registrar a despublicação.');
+      await appendDecision(ctx, submission, decision);
+      await ctx.db.patch(content._id, { publication: undefined });
+      for (const other of trashedDerived) await ctx.db.patch(other._id, { derivedFrom: undefined });
+      for (const other of superseded) await ctx.db.patch(other._id, { supersededBy: undefined });
+      Object.assign(patch, {
+        currentSubmissionId: submission._id,
+        publishedAt: undefined,
+        publishedBy: undefined,
+        publishedSubmissionId: undefined,
+      });
+      unpublishDetails = note;
+      break;
+    }
     case 'archive':
       patch.archivedAt = now;
       break;
@@ -343,6 +385,7 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       ...scope,
       ...(request.action === 'return' ? { details: returnDetails } : {}),
       ...(request.action === 'publish' ? { details: patch.seiProcess } : {}),
+      ...(request.action === 'unpublish' ? { details: unpublishDetails } : {}),
     },
   );
   return { status: next, statusRevision: statusRevision + 1 };

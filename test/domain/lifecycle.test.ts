@@ -32,6 +32,7 @@ const table: Record<
   conclude: { from: ['em_revisao'], to: 'revisado', role: 'PARECERISTA' },
   reopen: { from: ['revisado'], to: 'em_revisao', role: 'PARECERISTA' },
   publish: { from: ['revisado'], to: 'vigente', role: 'ADMIN' },
+  unpublish: { from: ['vigente'], to: 'revisado', role: 'ADMIN' },
   archive: { from: ['vigente'], to: 'arquivado', role: 'ADMIN' },
   reinstate: { from: ['arquivado'], to: 'vigente', role: 'ADMIN' },
 };
