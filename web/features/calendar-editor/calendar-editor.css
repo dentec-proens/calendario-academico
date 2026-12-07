@@ -563,7 +563,7 @@
   }
 }
 @media print {
-  .editor-intro,
+  .calendar-editor-content > :not(.editor-sections-layout),
   .editor-sidebar,
   .editor-step-footer,
   .editor-section-heading {
