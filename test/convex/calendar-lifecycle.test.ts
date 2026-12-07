@@ -164,6 +164,7 @@ test('reviews are bound to the submission and the first save starts the review',
   await act(f.campus, id, 'submit');
   const opened = await f.reviewer.query(api.reviews.review, { id });
   expect(opened.status).toBe('enviado');
+  expect(opened.calendar.courses).toBe('Curso sintético');
   await act(f.campus, id, 'withdraw');
   await act(f.campus, id, 'submit');
   // A tab opened in the previous round cannot write to the new one, even without edits.

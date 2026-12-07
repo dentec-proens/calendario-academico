@@ -57,6 +57,7 @@ export function portalReview(id: string): Awaited<ReturnType<typeof reviews.get>
       ...support.calendar,
       id: id as Id<'calendars'>,
       campus: 'Campus de teste',
+      courses: 'Curso de teste',
       offerKinds: ['integrado'],
       offers: [
         { id: 'integrado', kind: 'integrado', delivery: 'a-conferir', organization: 'anual' },

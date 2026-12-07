@@ -1,6 +1,6 @@
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator.tsx';
 import { ExternalLink } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQueries, type RequestForQueries } from 'convex/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useFeatureRoute } from '../../app/navigation.ts';
@@ -172,6 +172,9 @@ function OpenedReview({
       <div className="review-header">
         <div className="review-header__identity">
           <h2 id="review-heading">{reviewTitle(opened.calendar)}</h2>
+          {opened.calendar.courses.trim() ? (
+            <ReviewCourses key={opened.calendar.courses} courses={opened.calendar.courses} />
+          ) : null}
           <p id="review-status">
             <CalendarStatusBadge status={opened.status} />
             {submission ? (
@@ -310,5 +313,47 @@ function OpenedReview({
         />
       )}
     />
+  );
+}
+
+/** Courses covered by the calendar, clamped to two lines when a long list would push the form down. */
+function ReviewCourses({ courses }: { courses: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || expanded) return;
+    const measure = () => setOverflows(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [courses, expanded]);
+
+  return (
+    <div className="review-courses-block">
+      <p
+        ref={ref}
+        id="review-courses"
+        className="review-courses"
+        data-clamped={expanded ? undefined : 'true'}
+      >
+        {courses}
+      </p>
+      {overflows || expanded ? (
+        <button
+          type="button"
+          className="review-courses__toggle"
+          aria-expanded={expanded}
+          aria-controls="review-courses"
+          onClick={() => setExpanded((current) => !current)}
+        >
+          {expanded ? 'Recolher' : 'Ver todos os cursos'}
+        </button>
+      ) : null}
+    </div>
   );
 }

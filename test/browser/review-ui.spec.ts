@@ -1537,3 +1537,38 @@ test('the reviewer informs the calendar SEI process beside the document, without
   expect(await saves(page)).toBe(0);
   await expect(page.locator('#review-remote-notice')).toHaveCount(0);
 });
+
+test('the parecer header shows the calendar courses and clamps long lists with a toggle', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('review')).origin;
+  await page.goto(origin + '/revisoes/synthetic-review');
+  const courses = page.locator('#review-courses');
+  const toggle = page.locator('.review-courses__toggle');
+
+  await expect(courses).toHaveText('Curso de teste');
+  await expect(toggle).toHaveCount(0);
+
+  const many = Array.from(
+    { length: 18 },
+    (_, i) => `Técnico em Área ${i + 1} Integrado ao Ensino Médio`,
+  ).join(', ');
+  await page.evaluate((value) => window.reviewUiTest.publishCourses(value), many);
+  await expect(courses).toHaveText(many);
+  await expect(courses).toHaveAttribute('data-clamped', 'true');
+  await expect(toggle).toHaveText('Ver todos os cursos');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+  await toggle.click();
+  await expect(courses).not.toHaveAttribute('data-clamped', 'true');
+  await expect(toggle).toHaveText('Recolher');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+  await toggle.click();
+  await expect(courses).toHaveAttribute('data-clamped', 'true');
+  await expect(toggle).toHaveText('Ver todos os cursos');
+
+  await page.evaluate(() => window.reviewUiTest.publishCourses(''));
+  await expect(courses).toHaveCount(0);
+});

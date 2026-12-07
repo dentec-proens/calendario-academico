@@ -287,6 +287,7 @@ export const review = query({
         ...support.calendar,
         id: record.id,
         campus: record.state.campus,
+        courses: row.courses,
         ...(row.seiProcess ? { seiProcess: row.seiProcess } : {}),
       },
       initialConclusion: initialConclusion(support),

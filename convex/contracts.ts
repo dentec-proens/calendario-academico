@@ -378,6 +378,7 @@ export const reviewSupportDto = v.object({
     id: v.id('calendars'),
     name: v.string(),
     campus: v.string(),
+    courses: v.string(),
     year: v.number(),
     offerKinds: v.array(modality),
     offers: v.array(calendarOffer),

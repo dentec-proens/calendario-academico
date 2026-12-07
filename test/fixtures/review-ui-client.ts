@@ -44,6 +44,7 @@ const initial = {
     ...support.calendar,
     id: support.calendar.id as Id<'calendars'>,
     campus: support.calendar.campus ?? '',
+    courses: 'Curso de teste',
   },
   catalogueRevision: 1,
   baseIdentity: 'base-v3:synthetic',
@@ -791,6 +792,10 @@ window.reviewUiTest = {
     finishPendingSave();
     finishPendingSave = undefined;
   },
+  publishCourses(courses: string) {
+    snapshot.calendar = { ...snapshot.calendar, courses };
+    publish();
+  },
 };
 declare global {
   interface Window {
@@ -814,6 +819,7 @@ declare global {
       publishStagesMissingOne: () => void;
       publishSavedSuggestion: () => void;
       resolvePendingSave: () => void;
+      publishCourses: (courses: string) => void;
     };
   }
 }
