@@ -46,6 +46,11 @@ window.portalRouterTest.removeCalendar = (id) => {
   for (const listener of listeners) listener.refresh();
   for (const listener of listeners) listener.notify();
 };
+window.portalRouterTest.publishReview = () => {
+  const listeners = [...queryListeners];
+  for (const listener of listeners) listener.refresh();
+  for (const listener of listeners) listener.notify();
+};
 window.auditTest.publish = (page) => {
   window.auditTest.first = page;
   const listeners = [...queryListeners];
@@ -400,6 +405,13 @@ const client = {
       onUpdate: (onUpdate: () => void) => {
         const listener = {
           refresh: () => {
+            if (name === 'reviews:review') {
+              try {
+                result = portalReview(args.id ?? '');
+              } catch (error) {
+                result = error instanceof Error ? error : new Error(String(error));
+              }
+            }
             if (name === 'campuses:campusOverview') result = campusOverview(args.year);
             if ('page' in result && name === 'calendars:calendarPage') result = calendarPage(args);
             if ('page' in result && name === 'reviews:reviewQueue')

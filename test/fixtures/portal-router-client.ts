@@ -19,6 +19,36 @@ function reviewStatus(value: string) {
   throw new Error('Situação de revisão inválida na fixture.');
 }
 
+type SavedReview = NonNullable<Awaited<ReturnType<typeof reviews.get>>['review']>;
+const SAVED_REVIEWS_KEY = 'portal-router-test-reviews';
+const savedReviews = new Map<string, SavedReview>();
+
+function readSavedReview(id: string): SavedReview | null {
+  try {
+    const raw = localStorage.getItem(SAVED_REVIEWS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, SavedReview>;
+      if (id in parsed) return structuredClone(parsed[id]);
+    }
+  } catch {
+    // Storage may be mocked to throw in tests covering unavailable browser storage.
+  }
+  const memory = savedReviews.get(id);
+  return memory ? structuredClone(memory) : null;
+}
+
+function writeSavedReview(id: string, review: SavedReview) {
+  savedReviews.set(id, structuredClone(review));
+  try {
+    const raw = localStorage.getItem(SAVED_REVIEWS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, SavedReview>) : {};
+    parsed[id] = review;
+    localStorage.setItem(SAVED_REVIEWS_KEY, JSON.stringify(parsed));
+  } catch {
+    // Storage may be mocked to throw in tests covering unavailable browser storage.
+  }
+}
+
 export function portalReview(id: string): Awaited<ReturnType<typeof reviews.get>> {
   if (!['calendar-a', 'calendar-b', 'calendar-offpage'].includes(id))
     throw new Error('Calendário não encontrado.');
@@ -71,7 +101,7 @@ export function portalReview(id: string): Awaited<ReturnType<typeof reviews.get>
     statusRevision: 1,
     submission: null,
     initialConclusion: initialConclusion(support),
-    review: null,
+    review: readSavedReview(id),
     reopenedCriteria: null,
     stale: false,
   };
@@ -107,6 +137,7 @@ window.portalRouterTest = {
   publishCampusManualFlow() {
     throw new Error('Fixture de campi ainda não iniciada.');
   },
+  publishReview() {},
   deferNextReview: false,
   deferNextMutation: false,
   pendingMutation: null,
@@ -256,6 +287,31 @@ export const convex = {
         window.portalRouterTest.publishCampusSei(String(args.campusId), seiProcess || undefined);
         return finishMutation('setCampusSei', seiProcess ? { seiProcess } : {});
       }
+      case 'reviews:saveReview': {
+        const id = String(args.id);
+        const body = args.body as Parameters<typeof reviews.save>[1];
+        const nextRevision = body.revision + 1;
+        return finishMutation('saveReview', { revision: nextRevision }).then((result) => {
+          writeSavedReview(id, {
+            calendarId: id as Id<'calendars'>,
+            ...(body.submissionId ? { submissionId: body.submissionId } : {}),
+            calendarVersion: body.calendarVersion,
+            catalogueRevision: body.catalogueRevision,
+            baseIdentity: body.baseIdentity,
+            rulesetVersion: body.rulesetVersion,
+            revision: nextRevision,
+            entries: structuredClone(body.entries),
+            conclusion: body.conclusion,
+            applicableNorm: '',
+            source: 'SEI 4422750',
+            officialApproval: false,
+            reviewer: { id: 'user-a' as Id<'users'>, name: 'Pessoa de teste' },
+            updatedAt: '2026-10-23T15:00:00Z',
+          });
+          window.portalRouterTest.publishReview();
+          return result;
+        });
+      }
       case 'campuses:setManualFlow': {
         const result = args.manual
           ? {
@@ -313,6 +369,7 @@ declare global {
           updatedByName: string;
         } | null,
       ): void;
+      publishReview(): void;
       deferNextReview: boolean;
       deferNextMutation: boolean;
       pendingMutation: string | null;

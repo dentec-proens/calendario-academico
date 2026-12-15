@@ -373,6 +373,48 @@ test('review edits, query preferences and reversion use their real owners', asyn
   expect(await page.evaluate(() => window.portalRouterTest.mutations)).toHaveLength(0);
 });
 
+test('a parecer blocks updates while editing or saving, then reloads into the new version with its saved progress', async ({
+  page,
+  cleanup,
+}) => {
+  const server = await startUpdateServer(cleanup, 'portal-navigation');
+  server.selectManifest('b');
+  await page.goto(server.origin + '/revisoes/calendar-a');
+  await expect(page.locator('#review-items')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
+  await page.evaluate(() => {
+    document.documentElement.dataset.oldDocument = 'yes';
+    window.portalRouterTest.deferNextMutation = true;
+  });
+  const firstItem = page.locator('#review-items > li').first();
+  await firstItem.locator('[data-choice="ATENDIDO"]').click();
+  await firstItem.locator('.review-item__notes summary').click();
+  await firstItem.locator('textarea').fill('Observação salva antes da atualização');
+  await expect(page.locator('.portal-update')).toContainText(/para atualizar\./);
+  await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => window.portalRouterTest.pendingMutation))
+    .toBe('saveReview');
+  await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);
+  await page.evaluate(() => window.portalRouterTest.resolvePendingMutation());
+  await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
+  await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
+  server.select('b');
+  await page.getByRole('button', { name: 'Atualizar agora' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-old-document');
+  await expect(page).toHaveURL(server.origin + '/revisoes/calendar-a');
+  await expect(page.locator('#review-items')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);
+  const reloadedFirst = page.locator('#review-items > li').first();
+  await expect(reloadedFirst.locator('[data-choice="ATENDIDO"]')).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(reloadedFirst.locator('textarea')).toHaveValue(
+    'Observação salva antes da atualização',
+  );
+});
+
 test('private tokens and unavailable storage cannot authorize an update', async ({
   page,
   context,
