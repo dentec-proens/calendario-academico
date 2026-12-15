@@ -97,7 +97,7 @@ test('tightened rules reopen only their criteria, keep the others and save as th
   // Until the reassessment is saved, the return has no criteria from the parecer.
   await page.locator('[data-lifecycle-action="return"]').click();
   await expect(page.locator('#lifecycle-fill-unavailable')).toHaveText(
-    'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com os critérios reabertos avaliados.',
+    'As regras mudaram depois do parecer salvo: os apontamentos do parecer só entram depois de o parecer ser salvo com os critérios reabertos avaliados.',
   );
   await page.getByRole('button', { name: 'Cancelar' }).click();
 

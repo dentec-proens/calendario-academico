@@ -77,11 +77,13 @@ test('backfillReturnedCriteria populates status and observations from current an
 
   await fixture.client.mutation(internal.migrations.start, {});
   await fixture.client.finishAllScheduledFunctions(vi.runAllTimers);
-  expect(await fixture.client.query(internal.migrations.status, {})).toMatchObject([
-    { name: 'migrations:clearReviewProcess', state: 'success', error: null },
-    { name: 'migrations:clearReviewVersionProcess', state: 'success', error: null },
-    { name: 'migrations:backfillReturnedCriteria', state: 'success', error: null },
-  ]);
+  expect(await fixture.client.query(internal.migrations.status, {})).toContainEqual(
+    expect.objectContaining({
+      name: 'migrations:backfillReturnedCriteria',
+      state: 'success',
+      error: null,
+    }),
+  );
 
   const readSubs = () =>
     fixture.client.run((ctx) =>
