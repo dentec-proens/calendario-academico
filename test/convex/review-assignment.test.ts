@@ -208,10 +208,15 @@ test('the queue filters by holder, alone and within a campus', async () => {
   });
   await f.ana.mutation(api.reviews.assumeReview, { id: mine, expectedAssigneeId: null });
   await f.bruno.mutation(api.reviews.assumeReview, { id: theirs, expectedAssigneeId: null });
-  const ids = async (holderFilter?: 'mine' | 'none', campusId?: Id<'campuses'>) =>
+  const ids = async (
+    holderFilter?: 'mine' | 'none' | Id<'users'>,
+    campusId?: Id<'campuses'>,
+    status: 'enviado' | 'devolvido' = 'enviado',
+  ) =>
     (
       await f.ana.query(api.reviews.reviewQueue, {
         paginationOpts,
+        status,
         ...(holderFilter ? { holder: holderFilter } : {}),
         ...(campusId ? { campusId } : {}),
       })
@@ -219,17 +224,28 @@ test('the queue filters by holder, alone and within a campus', async () => {
   expect(await ids()).toEqual([mine, theirs, free]);
   expect(await ids('mine')).toEqual([mine]);
   expect(await ids('none')).toEqual([free]);
+  expect(await ids(f.brunoId)).toEqual([theirs]);
   expect(await ids('mine', f.ids.campuses.a)).toEqual([mine]);
   expect(await ids('none', f.ids.campuses.b)).toEqual([]);
   const { page } = await f.ana.query(api.reviews.reviewQueue, { paginationOpts });
   expect(page.map((item) => item.assignee?.name ?? null)).toEqual(['Ana', 'Bruno', null]);
+  // Returning a calendar keeps its reviewer so filtering works in "Aguardando retorno do campus".
+  await f.client.run(async (ctx) => {
+    await ctx.db.patch(theirs, { status: 'devolvido', statusAt: 1000 });
+  });
+  expect(await ids(f.brunoId, undefined, 'devolvido')).toEqual([theirs]);
+  expect(await ids('mine', undefined, 'devolvido')).toEqual([]);
 });
 
-test('the tab counts follow the same filters as the list', async () => {
+test('the stage counts follow the same filters across all review statuses', async () => {
   const f = await fixture();
-  const [mine, free] = [await f.drafted(), await f.drafted()];
+  const [mine, returned, free] = [await f.drafted(), await f.drafted(), await f.drafted()];
   await f.client.run(async (ctx) => {
     await ctx.db.patch(mine, { status: 'em_revisao' });
+    await ctx.db.patch(returned, {
+      status: 'devolvido',
+      assignee: { id: f.brunoId, name: 'Bruno', at: Date.now() },
+    });
     await ctx.db.patch(free, { status: 'enviado' });
   });
   await f.ana.mutation(api.reviews.assumeReview, { id: mine, expectedAssigneeId: null });
@@ -238,10 +254,26 @@ test('the tab counts follow the same filters as the list', async () => {
   expect(await f.ana.query(api.reviews.reviewQueueCounts, {})).toEqual({
     enviado: one,
     em_revisao: one,
+    devolvido: one,
+    revisado: empty,
+    vigente: empty,
+    arquivado: empty,
   });
   expect(await f.ana.query(api.reviews.reviewQueueCounts, { holder: 'mine' })).toEqual({
     enviado: empty,
     em_revisao: one,
+    devolvido: empty,
+    revisado: empty,
+    vigente: empty,
+    arquivado: empty,
+  });
+  expect(await f.ana.query(api.reviews.reviewQueueCounts, { holder: f.brunoId })).toEqual({
+    enviado: empty,
+    em_revisao: empty,
+    devolvido: one,
+    revisado: empty,
+    vigente: empty,
+    arquivado: empty,
   });
 });
 
@@ -261,40 +293,97 @@ test('the tab counts stop at their cap and refuse the campus profile', async () 
   await expect(f.campus.query(api.reviews.reviewQueueCounts, {})).rejects.toThrow();
 });
 
-test('"Meus pareceres" gathers the holder\'s calendars of every situation, in the tab order', async () => {
+test('reviewers lists active reviewers and admins sorted by name, supports inactive selectedId, and refuses campus accounts', async () => {
   const f = await fixture();
-  const [returned, open, waiting, theirs, other] = [
-    await f.drafted(),
-    await f.drafted(),
-    await f.drafted(),
-    await f.drafted(),
-    await f.drafted(),
-  ];
-  // Set directly: this test is only about listing them.
-  await f.client.run(async (ctx) => {
-    const ana = { id: f.anaId, name: 'Ana', at: Date.now() };
-    await ctx.db.patch(returned, { status: 'devolvido', assignee: ana });
-    await ctx.db.patch(open, { status: 'em_revisao', assignee: ana });
-    await ctx.db.patch(waiting, { status: 'enviado', assignee: ana });
-    await ctx.db.patch(theirs, {
-      status: 'enviado',
-      assignee: { id: f.brunoId, name: 'Bruno', at: Date.now() },
-    });
-    await ctx.db.patch(other, { status: 'enviado' });
+  const inactiveId = await f.client.run((ctx) =>
+    ctx.db.insert('users', {
+      name: 'Zilda Inativa',
+      email: 'zilda@ifpr.edu.br',
+      role: 'PARECERISTA',
+      active: false,
+      loginMethod: 'local',
+    }),
+  );
+  const removedId = await f.client.run((ctx) =>
+    ctx.db.insert('users', {
+      name: 'Carlos Removido',
+      email: 'carlos@ifpr.edu.br',
+      role: 'PARECERISTA',
+      active: true,
+      removedAt: Date.now(),
+      loginMethod: 'local',
+    }),
+  );
+  const list = await f.ana.query(api.reviews.reviewers, {});
+  const names = list.map((person) => person.name);
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'pt-BR')));
+  expect(names).toContain('Ana');
+  expect(names).toContain('Bruno');
+  expect(list.map((person) => person.id)).not.toContain(f.ids.users.campusA);
+  expect(list.map((person) => person.id)).not.toContain(inactiveId);
+  expect(list.map((person) => person.id)).not.toContain(removedId);
+  const withSelected = await f.ana.query(api.reviews.reviewers, { selectedId: inactiveId });
+  expect(withSelected).toContainEqual({ id: inactiveId, name: 'Zilda Inativa (inativo)' });
+  await expect(f.campus.query(api.reviews.reviewers, {})).rejects.toThrow();
+});
+
+test('invalid holder string returns an empty queue and zero counts without throwing', async () => {
+  const f = await fixture();
+  const id = await f.drafted();
+  await f.client.run((ctx) => ctx.db.patch(id, { status: 'enviado' }));
+  const queue = await f.ana.query(api.reviews.reviewQueue, {
+    holder: 'not-a-valid-user-id',
+    paginationOpts,
   });
-  const groups = async (campusId?: Id<'campuses'>) =>
-    (await f.ana.query(api.reviews.myReviews, campusId ? { campusId } : {})).map((group) => [
-      group.status,
-      group.items.map((item) => item.id),
-      group.more,
-    ]);
-  expect(await groups()).toEqual([
-    ['enviado', [waiting], false],
-    ['em_revisao', [open], false],
-    ['devolvido', [returned], false],
-  ]);
-  expect(await groups(f.ids.campuses.b)).toEqual([]);
-  await expect(f.campus.query(api.reviews.myReviews, {})).rejects.toThrow();
+  expect(queue).toEqual({ page: [], isDone: true, continueCursor: '' });
+  const counts = await f.ana.query(api.reviews.reviewQueueCounts, {
+    holder: 'not-a-valid-user-id',
+  });
+  const zero = { count: 0, more: false };
+  expect(counts).toEqual({
+    enviado: zero,
+    em_revisao: zero,
+    devolvido: zero,
+    revisado: zero,
+    vigente: zero,
+    arquivado: zero,
+  });
+});
+
+test('returned calendars are ordered oldest waiting first and paginated search finds matches on later pages', async () => {
+  const f = await fixture();
+  const [older, newer] = [await f.drafted(), await f.drafted()];
+  await f.client.run(async (ctx) => {
+    await ctx.db.patch(older, {
+      status: 'devolvido',
+      statusAt: 1000,
+      seiProcess: '23411.015619/2026-20',
+    });
+    await ctx.db.patch(newer, {
+      status: 'devolvido',
+      statusAt: 2000,
+      seiProcess: '23411.099999/2026-01',
+    });
+  });
+  const ordered = await f.ana.query(api.reviews.reviewQueue, {
+    status: 'devolvido',
+    paginationOpts,
+  });
+  expect(ordered.page.map((item) => item.id)).toEqual([older, newer]);
+  expect(ordered.page[0].statusAt).toBe(new Date(1000).toISOString());
+  const firstPage = await f.ana.query(api.reviews.reviewQueue, {
+    status: 'devolvido',
+    search: '099999',
+    paginationOpts: { numItems: 1, cursor: null },
+  });
+  expect(firstPage.page).toEqual([]);
+  expect(firstPage.isDone).toBe(false);
+  const secondPage = await f.ana.query(api.reviews.reviewQueue, {
+    status: 'devolvido',
+    search: '099999',
+    paginationOpts: { numItems: 1, cursor: firstPage.continueCursor },
+  });
+  expect(secondPage.page.map((item) => item.id)).toEqual([newer]);
 });
 
 test('rules adopted after the parecer reopen only the criteria they changed', async () => {

@@ -19,7 +19,7 @@ import { query, mutation, type MutationCtx, type QueryCtx } from './_generated/s
 import type { Member } from './access/contracts';
 import { requireNativeUser } from './access/identity';
 import { calendarRow, summary } from './calendars/model';
-import { baseRecord, submissionSummary } from './calendars/record';
+import { baseRecord, calendarMatchesSearch, submissionSummary } from './calendars/record';
 import { applyTransition } from './calendars/transitions';
 import { lineage } from './calendars/lifecycle';
 import { calendarStatus } from './validators';
@@ -52,6 +52,25 @@ const idArgs = { id: v.id('calendars') };
 const queueStatus = v.union(
   ...calendarStatus.members.filter((member) => member.value !== 'rascunho'),
 );
+/** `'mine'`, `'none'`, or a serialized `users` ID (validated via `normalizeId`). */
+const queueHolder = v.string();
+
+type ResolvedHolder =
+  | { kind: 'all' }
+  | { kind: 'assignee'; id: Id<'users'> | undefined }
+  | { kind: 'invalid' };
+
+function resolveHolder(
+  ctx: QueryCtx,
+  holder: string | undefined,
+  userId: Id<'users'>,
+): ResolvedHolder {
+  if (!holder) return { kind: 'all' };
+  if (holder === 'mine') return { kind: 'assignee', id: userId };
+  if (holder === 'none') return { kind: 'assignee', id: undefined };
+  const id = ctx.db.normalizeId('users', holder);
+  return id ? { kind: 'assignee', id } : { kind: 'invalid' };
+}
 
 /**
  * One situation of the queue, in the order the calendars entered it. The holder filter reads the
@@ -88,24 +107,25 @@ function queueRows(
 }
 
 /**
- * A submission still waiting is served first come, first served, so the oldest leads the tab.
- * In the other tabs the reviewer looks for what just moved, so the newest leads.
+ * Submissions waiting for analysis and returned calendars waiting for campus response are served
+ * oldest first so the longest wait leads. In the other stages the newest movement leads.
  */
 function queueOrder(status: Infer<typeof queueStatus>) {
-  return status === 'enviado' ? 'asc' : 'desc';
+  return status === 'enviado' || status === 'devolvido' ? 'asc' : 'desc';
 }
 
 /** One row of the review lists: the calendar, who holds its parecer, the submission and progress. */
-async function queueItem(ctx: QueryCtx, row: Doc<'calendars'>) {
-  const [campus, review, submission] = await Promise.all([
-    ctx.db.get(row.campusId),
+async function queueItem(ctx: QueryCtx, row: Doc<'calendars'>, campus?: Doc<'campuses'>) {
+  const [resolvedCampus, review, submission] = await Promise.all([
+    campus ?? ctx.db.get(row.campusId),
     reviewRow(ctx, row._id),
     row.currentSubmissionId ? ctx.db.get(row.currentSubmissionId) : null,
   ]);
-  if (!campus) fail('Campus não encontrado.', 404);
+  if (!resolvedCampus) fail('Campus não encontrado.', 404);
   return {
     // Only the administration and the reviewers reach the queue: every campus is theirs.
-    ...(await summary(ctx, row, campus, true)),
+    ...(await summary(ctx, row, resolvedCampus, true)),
+    statusAt: iso(row.statusAt),
     assignee: reviewAssignee(row),
     submission: submission
       ? {
@@ -125,100 +145,129 @@ export const reviewQueue = query({
     paginationOpts: paginationOptsValidator,
     status: v.optional(queueStatus),
     campusId: v.optional(v.id('campuses')),
-    holder: v.optional(v.union(v.literal('mine'), v.literal('none'))),
+    holder: v.optional(queueHolder),
+    search: v.optional(v.string()),
   },
   returns: paginationResultValidator(contracts.reviewQueueItem),
-  handler: async (ctx, { paginationOpts, status = 'enviado', campusId, holder }) => {
+  handler: async (ctx, { paginationOpts, status = 'enviado', campusId, holder, search }) => {
     const { user } = await requireNativeUser(ctx);
     reviewer(user);
     pageBound(paginationOpts.numItems);
     if (campusId) assertCampus(user, campusId);
+    const resolved = resolveHolder(ctx, holder, user.id);
+    if (resolved.kind === 'invalid') return { page: [], isDone: true, continueCursor: '' };
     const result = await queueRows(
       ctx,
       status,
       campusId,
-      holder && { id: holder === 'mine' ? user.id : undefined },
+      resolved.kind === 'assignee' ? { id: resolved.id } : undefined,
     )
       .order(queueOrder(status))
       .paginate(paginationOpts);
-    const page = await Promise.all(result.page.map((row) => queueItem(ctx, row)));
-    return { ...result, page };
+    const term = search?.trim() ?? '';
+    if (!term) {
+      const page = await Promise.all(result.page.map((row) => queueItem(ctx, row)));
+      return { ...result, page };
+    }
+    const matched = await Promise.all(
+      result.page.map(async (row) => {
+        const campus = await ctx.db.get(row.campusId);
+        if (!campus) fail('Campus não encontrado.', 404);
+        return calendarMatchesSearch(row, campus, term) ? queueItem(ctx, row, campus) : null;
+      }),
+    );
+    return {
+      ...result,
+      page: matched.filter((item): item is NonNullable<typeof item> => item !== null),
+    };
   },
 });
 
-/** Bounded on purpose: past this, the tabs say "99+" and the exact number changes nothing. */
+/** Bounded on purpose: past this, the counters say "99+" and the exact number changes nothing. */
 const queueCountCap = 99;
 
 /**
- * How many calendars await a reviewer in the two tabs that ask for action, under the same filters
- * as the list. These calendars are locked, so an autosave elsewhere does not invalidate the count.
+ * How many calendars sit in each review stage under the same campus and reviewer filters as the
+ * list. Covers the four active funnel stages and the two concluded stages. Note: `devolvido` is
+ * editable by the campus, so campus autosaves invalidate this query; if read volume grows, split
+ * `devolvido` into its own count query.
  */
 export const reviewQueueCounts = query({
   args: {
     campusId: v.optional(v.id('campuses')),
-    holder: v.optional(v.union(v.literal('mine'), v.literal('none'))),
+    holder: v.optional(queueHolder),
   },
-  returns: v.object({ enviado: contracts.queueCount, em_revisao: contracts.queueCount }),
+  returns: v.object({
+    enviado: contracts.queueCount,
+    em_revisao: contracts.queueCount,
+    devolvido: contracts.queueCount,
+    revisado: contracts.queueCount,
+    vigente: contracts.queueCount,
+    arquivado: contracts.queueCount,
+  }),
   handler: async (ctx, { campusId, holder }) => {
     const { user } = await requireNativeUser(ctx);
     reviewer(user);
     if (campusId) assertCampus(user, campusId);
-    const count = async (status: 'enviado' | 'em_revisao') => {
-      const rows = await queueRows(
-        ctx,
-        status,
-        campusId,
-        holder && { id: holder === 'mine' ? user.id : undefined },
-      ).take(queueCountCap + 1);
+    const resolved = resolveHolder(ctx, holder, user.id);
+    if (resolved.kind === 'invalid') {
+      const zero = { count: 0, more: false };
+      return {
+        enviado: zero,
+        em_revisao: zero,
+        devolvido: zero,
+        revisado: zero,
+        vigente: zero,
+        arquivado: zero,
+      };
+    }
+    const holderFilter = resolved.kind === 'assignee' ? { id: resolved.id } : undefined;
+    const count = async (status: Infer<typeof queueStatus>) => {
+      const rows = await queueRows(ctx, status, campusId, holderFilter).take(queueCountCap + 1);
       return { count: Math.min(rows.length, queueCountCap), more: rows.length > queueCountCap };
     };
-    const [enviado, em_revisao] = await Promise.all([count('enviado'), count('em_revisao')]);
-    return { enviado, em_revisao };
+    const [enviado, em_revisao, devolvido, revisado, vigente, arquivado] = await Promise.all([
+      count('enviado'),
+      count('em_revisao'),
+      count('devolvido'),
+      count('revisado'),
+      count('vigente'),
+      count('arquivado'),
+    ]);
+    return { enviado, em_revisao, devolvido, revisado, vigente, arquivado };
   },
 });
 
-/** The situations in the order the review tabs show them, which also orders "Meus pareceres". */
-const queueStatuses = [
-  'enviado',
-  'em_revisao',
-  'revisado',
-  'devolvido',
-  'vigente',
-  'arquivado',
-] as const satisfies readonly Infer<typeof queueStatus>[];
-
-/** Per situation; one person's pareceres rarely reach it, and the tab says when they do. */
-const myReviewsCap = 50;
-
 /**
- * Every parecer the person holds, in any situation. The holder stays recorded after the parecer
- * closes, so a concluded, returned or published calendar still belongs to whoever held it.
+ * Active reviewers and administrators who can hold a parecer, ordered by name. When a URL selects a
+ * specific user who is now inactive or removed, includes that user labeled "(inativo)" so direct
+ * links and redistribution workflows stay intact.
  */
-export const myReviews = query({
-  args: { campusId: v.optional(v.id('campuses')) },
-  returns: v.array(
-    v.object({
-      status: queueStatus,
-      items: v.array(contracts.reviewQueueItem),
-      more: v.boolean(),
-    }),
-  ),
-  handler: async (ctx, { campusId }) => {
+export const reviewers = query({
+  args: { selectedId: v.optional(v.string()) },
+  returns: v.array(contracts.reviewerOption),
+  handler: async (ctx, { selectedId }) => {
     const { user } = await requireNativeUser(ctx);
     reviewer(user);
-    if (campusId) assertCampus(user, campusId);
-    const groups = await Promise.all(
-      queueStatuses.map(async (status) => {
-        const rows = await queueRows(ctx, status, campusId, { id: user.id })
-          .order(queueOrder(status))
-          .take(myReviewsCap + 1);
-        const items = await Promise.all(
-          rows.slice(0, myReviewsCap).map((row) => queueItem(ctx, row)),
-        );
-        return { status, items, more: rows.length > myReviewsCap };
-      }),
-    );
-    return groups.filter((group) => group.items.length);
+    const [pareceristas, admins] = await Promise.all([
+      ctx.db
+        .query('users')
+        .withIndex('by_role_and_active', (q) => q.eq('role', 'PARECERISTA').eq('active', true))
+        .take(200),
+      ctx.db
+        .query('users')
+        .withIndex('by_role_and_active', (q) => q.eq('role', 'ADMIN').eq('active', true))
+        .take(200),
+    ]);
+    const options = [...pareceristas, ...admins]
+      .filter((row) => !row.removedAt)
+      .map((row) => ({ id: row._id, name: row.name }));
+    const normalizedSelected = selectedId ? ctx.db.normalizeId('users', selectedId) : null;
+    if (normalizedSelected && !options.some((item) => item.id === normalizedSelected)) {
+      const extra = await ctx.db.get(normalizedSelected);
+      if (extra) options.push({ id: extra._id, name: `${extra.name} (inativo)` });
+    }
+    return options.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   },
 });
 

@@ -18,6 +18,13 @@ import { assumeReview } from './review-assignment.ts';
 
 type QueueItem = FunctionReturnType<typeof functions.reviews.reviewQueue>['page'][number];
 
+function initialsOf(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '—';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 /** The state decides both the badge and the verb, so a reviewer never opens a parecer blindly. */
 export function reviewState(review: QueueItem['review']) {
   if (!review)
@@ -92,9 +99,9 @@ export function reviewState(review: QueueItem['review']) {
 
 type QueueFilters = {
   campus?: string;
-  aba?: 'meus';
   situacao?: Exclude<CalendarStatus, 'rascunho' | 'enviado'>;
-  responsavel?: 'meus' | 'livres';
+  responsavel?: string;
+  busca?: string;
 };
 
 /** What the person can do depends on who holds the parecer; opening it never changes anything. */
@@ -132,10 +139,10 @@ function ReviewRowActions({
       to="/revisoes/$calendarId"
       params={{ calendarId: item.id }}
       search={filters}
-      className={`ui-button ${free ? 'ui-button--secondary' : 'ui-button--primary'}`}
+      className={`ui-button ${free || !editable ? 'ui-button--secondary' : 'ui-button--primary'}`}
       data-open-review={item.id}
     >
-      {free || other ? (
+      {free || other || !editable ? (
         <>
           <FileText size={18} aria-hidden="true" />
           Ver parecer
@@ -152,7 +159,7 @@ function ReviewRowActions({
     <div className="calendar-list-actions">
       {free ? (
         <Button
-          variant="secondary"
+          variant="primary"
           data-assume-review={item.id}
           pending={pending}
           onClick={() =>
@@ -218,43 +225,94 @@ export default function ReviewQueue({
       render: (calendar) => <CalendarIdentityCell calendar={calendar} withOrigin />,
     },
     {
-      label: 'Envio',
-      width: '8rem',
-      render: ({ submission, status }) =>
-        submission ? (
+      label: 'Parecerista',
+      width: '10.5rem',
+      render: ({ assignee, status }) => (
+        <div className="review-queue-person">
+          <span className="review-queue-avatar" aria-hidden="true">
+            {assignee ? initialsOf(assignee.name) : '—'}
+          </span>
+          <div className="review-queue-person-info" data-review-assignee>
+            <strong className="review-queue-assignee">
+              {!assignee
+                ? 'Sem parecerista'
+                : assignee.id === userId
+                  ? `${assignee.name} (você)`
+                  : assignee.name}
+            </strong>
+            {assignee && reviewEditable(status) ? (
+              <small>Assumido {elapsedLabel(assignee.at, now)}</small>
+            ) : null}
+          </div>
+        </div>
+      ),
+    },
+    {
+      label: 'Tempo na etapa',
+      width: '9.5rem',
+      render: ({ submission, status, statusAt }) => {
+        if (status === 'devolvido') {
+          const elapsed = elapsedLabel(statusAt, now);
+          return (
+            <div className="review-queue-submission" data-submission={submission?.sequence}>
+              <strong className="review-queue-waiting review-queue-waiting--return" data-waiting>
+                {elapsed ? `Sem retorno ${elapsed}` : 'Aguardando retorno'}
+              </strong>
+              <small>Devolvido em {updatedLabel(statusAt)}</small>
+              {submission ? (
+                <small>
+                  Envio {submission.sequence}
+                  {submission.resubmission ? ' · reenvio' : ''}
+                </small>
+              ) : null}
+            </div>
+          );
+        }
+        const stageVerb =
+          status === 'revisado'
+            ? 'Concluído'
+            : status === 'vigente'
+              ? 'Publicado'
+              : status === 'arquivado'
+                ? 'Arquivado'
+                : null;
+        return submission ? (
           <div className="review-queue-submission" data-submission={submission.sequence}>
-            <span>
-              Envio {submission.sequence}
-              {submission.resubmission ? ' · reenvio' : ''}
-            </span>
-            {status === 'enviado' && (
+            {status === 'enviado' ? (
               <strong className="review-queue-waiting" data-waiting>
                 {waitingLabel(submission.submittedAt, now)}
               </strong>
-            )}
-            <small>{updatedLabel(submission.submittedAt)}</small>
+            ) : status === 'em_revisao' ? (
+              <strong className="review-queue-waiting">
+                Em análise {elapsedLabel(statusAt, now) ?? ''}
+              </strong>
+            ) : stageVerb ? (
+              <strong className="review-queue-waiting">
+                {stageVerb} {elapsedLabel(statusAt, now) ?? ''}
+              </strong>
+            ) : null}
+            <small>
+              Envio {submission.sequence}
+              {submission.resubmission ? ' · reenvio' : ''} · {updatedLabel(submission.submittedAt)}
+            </small>
           </div>
         ) : (
           <small>Envio não registrado</small>
-        ),
+        );
+      },
     },
     {
       label: 'Parecer',
-      width: '13rem',
-      render: ({ review, assignee, status }) => {
+      width: '12.5rem',
+      render: ({ review, status }) => {
         const state = reviewState(review);
+        const returnedWaiting =
+          status === 'devolvido' && review && !review.otherSubmission && !review.calendarChanged;
         return (
           <div className="review-queue-progress">
-            {reviewEditable(status) ? (
-              <strong className="review-queue-assignee" data-review-assignee>
-                {!assignee
-                  ? 'Sem responsável'
-                  : `Com ${assignee.id === userId ? 'você' : assignee.name} · ${elapsedLabel(assignee.at, now)}`}
-              </strong>
-            ) : null}
             <span className="visually-hidden">Parecer: </span>
-            <StatusBadge tone={state.tone} data-review-label>
-              {state.label}
+            <StatusBadge tone={returnedWaiting ? 'warning' : state.tone} data-review-label>
+              {returnedWaiting ? 'Devolutiva enviada ao campus' : state.label}
             </StatusBadge>
             {review ? (
               <small>
@@ -267,7 +325,7 @@ export default function ReviewQueue({
     },
     {
       label: 'Ações',
-      width: '12rem',
+      width: '11.5rem',
       render: (item) => {
         const { id } = item;
         return (
@@ -293,7 +351,14 @@ export default function ReviewQueue({
       id={id}
       items={items}
       columns={columns}
-      rowProps={({ review }) => ({ 'data-review-state': reviewState(review).tone })}
+      rowProps={({ review, status }) => {
+        const state = reviewState(review);
+        const returnedWaiting =
+          status === 'devolvido' && review && !review.otherSubmission && !review.calendarChanged;
+        return {
+          'data-review-state': returnedWaiting ? 'warning' : state.tone,
+        };
+      }}
     />
   );
 }

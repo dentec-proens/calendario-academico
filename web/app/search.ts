@@ -47,9 +47,7 @@ export function applicationSearch(input: Record<string, unknown>) {
       ? { ano: String(year) }
       : {}),
     ...(situation ? { situacao: situation } : {}),
-    ...(input.responsavel === 'meus' || input.responsavel === 'livres'
-      ? { responsavel: input.responsavel as 'meus' | 'livres' }
-      : {}),
+    ...(text(input.responsavel) ? { responsavel: text(input.responsavel)?.slice(0, 100) } : {}),
     ...(text(input.busca) ? { busca: text(input.busca)?.slice(0, 200) } : {}),
     ...(input.perfil === 'ADMIN' || input.perfil === 'CAMPUS' || input.perfil === 'PARECERISTA'
       ? { perfil: input.perfil as 'ADMIN' | 'CAMPUS' | 'PARECERISTA' }
@@ -60,15 +58,13 @@ export function applicationSearch(input: Record<string, unknown>) {
     ...(input.devtools === '1' ? { devtools: '1' } : {}),
     ...(input.aviso === 'acesso-negado' ? { aviso: 'acesso-negado' } : {}),
     // Operations log: the tab the administration reads; absent means the operations.
-    // Review panel: `meus` lists the person's pareceres in every situation.
     // Parecer: `envios` compares the submissions and `exportar` shows the document that goes to
     // the SEI; absent means the review of the criteria.
     ...(input.aba === 'feedback' ||
     input.aba === 'falhas' ||
-    input.aba === 'meus' ||
     input.aba === 'envios' ||
     input.aba === 'exportar'
-      ? { aba: input.aba as 'feedback' | 'falhas' | 'meus' | 'envios' | 'exportar' }
+      ? { aba: input.aba as 'feedback' | 'falhas' | 'envios' | 'exportar' }
       : {}),
     ...(typeof input.atividadeBusca === 'string' && input.atividadeBusca.trim()
       ? { atividadeBusca: input.atividadeBusca.slice(0, 200) }

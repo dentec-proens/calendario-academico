@@ -78,10 +78,12 @@ export const reviewAssignee = v.union(
   v.null(),
   v.object({ id: v.id('users'), name: v.string(), at: v.string() }),
 );
+export const reviewerOption = v.object({ id: v.id('users'), name: v.string() });
 export const queueCount = v.object({ count: v.number(), more: v.boolean() });
 
 export const reviewQueueItem = v.object({
   ...summary.fields,
+  statusAt: v.string(),
   assignee: reviewAssignee,
   submission: v.union(
     v.null(),

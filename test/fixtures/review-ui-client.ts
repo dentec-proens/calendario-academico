@@ -233,6 +233,7 @@ function queueRows() {
   return calendars.map((calendar) => ({
     ...calendar,
     status: snapshot.review ? ('em_revisao' as const) : ('enviado' as const),
+    statusAt: '2026-10-23T15:00:00Z',
     assignee: snapshot.assignee,
     submission: {
       id: 'synthetic-submission' as Id<'calendarSubmissions'>,
@@ -262,9 +263,16 @@ function queueRows() {
   }));
 }
 
+function matchesHolder(assigneeId: Id<'users'> | undefined, holder?: string) {
+  if (!holder) return true;
+  if (holder === 'mine') return assigneeId === user.id;
+  if (holder === 'none') return assigneeId === undefined;
+  return assigneeId === holder;
+}
+
 function query(
   reference: FunctionReference<'query'>,
-  args: { status?: string; submissionId?: string } = {},
+  args: { status?: string; submissionId?: string; holder?: string } = {},
 ) {
   switch (getFunctionName(reference)) {
     case 'reviews:review':
@@ -273,26 +281,32 @@ function query(
       return { page: calendars, isDone: true, continueCursor: '' };
     case 'reviews:reviewQueue':
       return {
-        page: queueRows().filter((calendar) => calendar.status === (args.status ?? 'enviado')),
+        page: queueRows().filter(
+          (calendar) =>
+            calendar.status === (args.status ?? 'enviado') &&
+            matchesHolder(calendar.assignee?.id, args.holder),
+        ),
         isDone: true,
         continueCursor: '',
       };
-    case 'reviews:myReviews':
-      return (['enviado', 'em_revisao'] as const)
-        .map((status) => ({
-          status,
-          items: queueRows().filter(
-            (calendar) => calendar.status === status && calendar.assignee?.id === user.id,
-          ),
-          more: false,
-        }))
-        .filter((group) => group.items.length);
+    case 'reviews:reviewers':
+      return [{ id: user.id, name: user.name }];
     case 'reviews:reviewQueueCounts': {
-      const count = { count: calendars.length, more: false };
-      const none = { count: 0, more: false };
-      return snapshot.review
-        ? { enviado: none, em_revisao: count }
-        : { enviado: count, em_revisao: none };
+      const rows = queueRows().filter((calendar) =>
+        matchesHolder(calendar.assignee?.id, args.holder),
+      );
+      const count = (status: string) => ({
+        count: rows.filter((calendar) => calendar.status === status).length,
+        more: false,
+      });
+      return {
+        enviado: count('enviado'),
+        em_revisao: count('em_revisao'),
+        devolvido: count('devolvido'),
+        revisado: count('revisado'),
+        vigente: count('vigente'),
+        arquivado: count('arquivado'),
+      };
     }
     case 'calendars:calendarSubmissions':
       return (

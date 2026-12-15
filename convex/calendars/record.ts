@@ -167,5 +167,6 @@ export function calendarMatchesSearch(
     row.courses,
     row.classes,
     row.shifts,
+    row.seiProcess ?? '',
   );
 }

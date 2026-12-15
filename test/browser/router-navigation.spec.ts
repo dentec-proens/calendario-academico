@@ -186,59 +186,72 @@ test('the review queue keeps its tab in the URL and falls back from a situation 
   fixtureServer,
 }) => {
   const origin = new URL(await fixtureServer('portal')).origin;
-  const first = page.getByRole('tab', { name: 'Aguardando análise' });
+  const first = page.locator('#review-tab-enviado');
   await page.goto(origin + '/revisoes?situacao=rascunho');
   await expect(first).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('[data-open-review]').first()).toBeVisible();
-  await page.getByRole('tab', { name: 'Devolvidos' }).click();
+  await page.locator('#review-tab-devolvido').click();
   await expect(page).toHaveURL(origin + '/revisoes?situacao=devolvido');
-  await expect(page.locator('#review-message')).toContainText('Nenhum calendário devolvido');
+  await expect(page.locator('#review-message')).toContainText(
+    'Nenhum calendário aguardando retorno do campus',
+  );
   await first.click();
   await expect(page).toHaveURL(origin + '/revisoes');
 });
 
-test('the review queue keeps the holder filter in the URL for the tabs that have one', async ({
+test('the review queue keeps the reviewer filter in the URL across all stages including returned and closed', async ({
   page,
   fixtureServer,
 }) => {
   const origin = new URL(await fixtureServer('portal')).origin;
   await page.goto(origin + '/revisoes');
-  await page.locator('#review-holder-filter').selectOption('meus');
-  await expect(page).toHaveURL(origin + '/revisoes?responsavel=meus');
-  await page.getByRole('tab', { name: 'Em análise' }).click();
-  await expect(page).toHaveURL(origin + '/revisoes?situacao=em_revisao&responsavel=meus');
-  await expect(page.locator('#review-holder-filter')).toHaveValue('meus');
-  await page.getByRole('tab', { name: 'Vigentes' }).click();
-  await expect(page).toHaveURL(origin + '/revisoes?situacao=vigente');
+  await page.locator('#review-holder-filter').selectOption('user-reviewer');
+  await expect(page).toHaveURL(origin + '/revisoes?responsavel=user-reviewer');
+  await page.locator('#review-tab-devolvido').click();
+  await expect(page).toHaveURL(origin + '/revisoes?situacao=devolvido&responsavel=user-reviewer');
+  await expect(page.locator('#review-holder-filter')).toHaveValue('user-reviewer');
+  await page.locator('[data-review-mode="closed"]').click();
+  await expect(page).toHaveURL(origin + '/revisoes?situacao=vigente&responsavel=user-reviewer');
   await expect(page.getByRole('combobox', { name: 'Filtrar por campus' })).toBeVisible();
-  await expect(page.locator('#review-holder-filter')).toHaveCount(0);
+  await expect(page.locator('#review-holder-filter')).toHaveValue('user-reviewer');
+  await page.locator('[data-review-mode="active"]').click();
+  await page.locator('#review-search').fill('Calendário');
+  await expect(page).toHaveURL(
+    origin + '/revisoes?responsavel=user-reviewer&busca=Calend%C3%A1rio',
+  );
+  await page.locator('[data-open-review]').first().click();
+  await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
+  await expect(page).toHaveURL(
+    origin + '/revisoes?responsavel=user-reviewer&busca=Calend%C3%A1rio',
+  );
+  await expect(page.locator('#review-search')).toHaveValue('Calendário');
 });
 
-test('the arrows move through the review tabs even when pressed quickly', async ({
+test('the arrows move through the review funnel stages even when pressed quickly', async ({
   page,
   fixtureServer,
 }) => {
   const origin = new URL(await fixtureServer('portal')).origin;
   await page.goto(origin + '/revisoes');
-  await page.getByRole('tab', { name: 'Aguardando análise' }).focus();
+  await page.locator('#review-tab-enviado').focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Aguardando publicação' })).toBeFocused();
-  await expect(page).toHaveURL(origin + '/revisoes?situacao=revisado');
+  await expect(page.locator('#review-tab-devolvido')).toBeFocused();
+  await expect(page).toHaveURL(origin + '/revisoes?situacao=devolvido');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.getByRole('tab', { name: 'Em análise' })).toBeFocused();
+  await expect(page.locator('#review-tab-em_revisao')).toBeFocused();
 });
 
-test('the review tabs bring their own styles on direct entry and from another page', async ({
+test('the review funnel brings its own styles on direct entry and from another page', async ({
   page,
   fixtureServer,
 }) => {
   const origin = new URL(await fixtureServer('portal')).origin;
   await page.goto(origin + '/revisoes');
-  await expect(page.locator('.review-tabs')).toHaveCSS('display', 'flex');
+  await expect(page.locator('.review-funnel')).toHaveCSS('display', 'grid');
   await page.goto(origin + '/calendarios');
   await page.getByRole('link', { name: 'Revisões e pareceres' }).click();
-  await expect(page.locator('.review-tabs')).toHaveCSS('display', 'flex');
+  await expect(page.locator('.review-funnel')).toHaveCSS('display', 'grid');
 });
 
 test('review analysis has a direct URL and browser back returns to its list', async ({
@@ -441,21 +454,18 @@ test('the campus filter of the review queue lives in the URL with the selected t
   await page.locator('#campus-filter').selectOption('campus-a');
   await expect(page).toHaveURL(origin + '/revisoes?campus=campus-a');
   await expect(row).toBeVisible();
-  await page.getByRole('tab', { name: 'Devolvidos' }).click();
+  await page.locator('#review-tab-devolvido').click();
   await expect(page).toHaveURL(origin + '/revisoes?campus=campus-a&situacao=devolvido');
   await expect(page.locator('#review-message')).toContainText(
-    'Nenhum calendário devolvido neste campus no momento.',
+    'Nenhum calendário aguardando retorno do campus neste campus no momento.',
   );
   await page.locator('#campus-filter').selectOption('');
   await expect(page).toHaveURL(origin + '/revisoes?situacao=devolvido');
   await expect(page.locator('#review-message')).toContainText(
-    'Nenhum calendário devolvido no momento.',
+    'Nenhum calendário aguardando retorno do campus no momento.',
   );
   await page.reload();
-  await expect(page.getByRole('tab', { name: 'Devolvidos' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(page.locator('#review-tab-devolvido')).toHaveAttribute('aria-selected', 'true');
   await page.goto(origin + '/revisoes?campus=inexistente');
   await expect(page.locator('#campus-filter')).toHaveValue('');
   await expect(row).toBeVisible();

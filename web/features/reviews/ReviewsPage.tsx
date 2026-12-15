@@ -1,242 +1,416 @@
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { usePaginatedQuery, useQuery } from 'convex/react';
-import {
-  reviewEditable,
-  statusLabels,
-  type CalendarStatus,
-} from '#src/domain/calendar/lifecycle.ts';
+import { statusLabels, type CalendarStatus } from '#src/domain/calendar/lifecycle.ts';
 import { useFeatureRoute } from '../../app/navigation.ts';
+import { useAppSession } from '../../app/session.tsx';
+import { Notice } from '../../components/ui/Notice.tsx';
 import { functions } from '../../shared/convex/client.ts';
 import Pagination from '../../shared/forms/Pagination.tsx';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator.tsx';
-import { Notice } from '../../components/ui/Notice.tsx';
-import { useAppSession } from '../../app/session.tsx';
+import { SearchField } from '../../shared/forms/SearchField.tsx';
+import { useUrlSearchText } from '../../shared/forms/useUrlSearchText.ts';
 import CampusFilter from '../calendar-list/CampusFilter.tsx';
 import { useSelectedCampus } from '../calendar-list/selected-campus.ts';
+import { useSearchPagination } from '../calendars/useSearchPagination.ts';
 import ReviewQueue from './ReviewQueue.tsx';
 import './reviews.css';
 
 type QueueStatus = Exclude<CalendarStatus, 'rascunho'>;
+type ActiveStatus = 'enviado' | 'em_revisao' | 'devolvido' | 'revisado';
+type ClosedStatus = 'vigente' | 'arquivado';
+type StageTone = 'info' | 'primary' | 'warning' | 'success';
 
-/** The reviewer works by status; drafts never reach the queue. */
-const statusTabs = [
-  ['enviado', 'Aguardando análise'],
-  ['em_revisao', 'Em análise'],
-  ['revisado', 'Aguardando publicação'],
-  ['devolvido', 'Devolvidos'],
-  ['vigente', 'Vigentes'],
-  ['arquivado', 'Arquivados'],
-] as const satisfies readonly (readonly [QueueStatus, string])[];
+const activeStages = [
+  {
+    status: 'enviado',
+    label: 'Aguardando análise',
+    subtitle: 'Fila de entrada · mais antigo primeiro',
+    tone: 'info',
+  },
+  {
+    status: 'em_revisao',
+    label: 'Em análise',
+    subtitle: 'Com pareceristas da PROENS',
+    tone: 'primary',
+  },
+  {
+    status: 'devolvido',
+    label: 'Aguardando retorno do campus',
+    subtitle: 'Devolutiva enviada · sem retorno',
+    tone: 'warning',
+  },
+  {
+    status: 'revisado',
+    label: 'Aguardando publicação',
+    subtitle: 'Parecer concluído · pronto p/ publicar',
+    tone: 'success',
+  },
+] as const satisfies readonly {
+  status: ActiveStatus;
+  label: string;
+  subtitle: string;
+  tone: StageTone;
+}[];
 
-/** "Meus pareceres" gathers the person's pareceres of every situation, before the status tabs. */
-const tabs = [['meus', 'Meus pareceres'], ...statusTabs] as const;
-type Tab = (typeof tabs)[number][0];
+const closedStages = [
+  { status: 'vigente', label: 'Vigentes' },
+  { status: 'arquivado', label: 'Arquivados' },
+] as const satisfies readonly { status: ClosedStatus; label: string }[];
 
-const statusTabLabel = Object.fromEntries(statusTabs) as Record<QueueStatus, string>;
+const allQueueStatuses: readonly QueueStatus[] = [
+  ...activeStages.map((stage) => stage.status),
+  ...closedStages.map((stage) => stage.status),
+];
+
+function isClosedStatus(status: QueueStatus): status is ClosedStatus {
+  return status === 'vigente' || status === 'arquivado';
+}
+
+function formatCount(entry: { count: number; more: boolean } | undefined) {
+  if (!entry) return '—';
+  return entry.more ? `${entry.count}+` : String(entry.count);
+}
+
+function sumCounts(entries: readonly ({ count: number; more: boolean } | undefined)[]) {
+  if (entries.some((entry) => !entry)) return null;
+  let total = 0;
+  let more = false;
+  for (const entry of entries) {
+    if (!entry) continue;
+    total += entry.count;
+    if (entry.more) more = true;
+  }
+  return more ? `${total}+` : String(total);
+}
 
 export default function ReviewsPage() {
   const { info } = useAppSession();
   const route = useFeatureRoute();
-  const { aba } = useSearch({ strict: false });
   const campus = useSelectedCampus();
   const navigate = useNavigate();
-  const mine = aba === 'meus';
-  // A situation the queue does not list, such as a draft, falls back to the default tab.
-  const status = statusTabs.find(([value]) => value === route.situacao)?.[0] ?? 'enviado';
-  const selected: Tab = mine ? 'meus' : status;
-  // Only a parecer still open has a holder, so the other tabs have nothing to filter by.
-  const responsavel = !mine && reviewEditable(status) ? route.responsavel : undefined;
-  const filters = mine
-    ? { campus: campus?.id, aba: 'meus' as const }
-    : {
-        campus: campus?.id,
-        situacao: status === 'enviado' ? undefined : status,
-        responsavel,
-      };
+  const searchText = useUrlSearchText();
+  const search = route.busca.trim();
+
+  // A situation the queue does not list, such as a draft, falls back to the default stage.
+  const status: QueueStatus =
+    allQueueStatuses.find((value) => value === route.situacao) ?? 'enviado';
+  const mode: 'active' | 'closed' = isClosedStatus(status) ? 'closed' : 'active';
+
+  // Preserve the raw URL filter immediately so queries, links and navigation never flash or drop
+  // the selected reviewer while the `reviewers` option list is still loading.
+  const responsavel: string | undefined =
+    route.responsavel === info.user.id ? 'meus' : route.responsavel;
+
+  const holderArg: string | undefined =
+    responsavel === 'meus' ? 'mine' : responsavel === 'livres' ? 'none' : responsavel;
+
+  const selectedReviewerId =
+    holderArg && holderArg !== 'mine' && holderArg !== 'none' ? holderArg : undefined;
+
+  const reviewers = useQuery(
+    functions.reviews.reviewers,
+    selectedReviewerId ? { selectedId: selectedReviewerId } : {},
+  );
+  const otherReviewers = (reviewers ?? []).filter((person) => person.id !== info.user.id);
+
+  const filters = {
+    campus: campus?.id,
+    situacao: status === 'enviado' ? undefined : status,
+    responsavel,
+    busca: search || undefined,
+  };
+
   const [error, setError] = useState('');
   const pagination = usePaginatedQuery(
     functions.reviews.reviewQueue,
-    mine
-      ? 'skip'
-      : ({
-          status,
-          ...(campus ? { campusId: campus.id } : {}),
-          ...(responsavel ? { holder: responsavel === 'meus' ? 'mine' : 'none' } : {}),
-        } as const),
+    {
+      status,
+      ...(campus ? { campusId: campus.id } : {}),
+      ...(holderArg ? { holder: holderArg } : {}),
+      ...(search ? { search } : {}),
+    } as const,
     { initialNumItems: 50 },
   );
+  const listPagination = useSearchPagination(pagination, search);
   const counts = useQuery(functions.reviews.reviewQueueCounts, {
     ...(campus ? { campusId: campus.id } : {}),
-    ...(responsavel ? { holder: responsavel === 'meus' ? 'mine' : 'none' } : {}),
+    ...(holderArg ? { holder: holderArg } : {}),
   } as const);
-  const myGroups = useQuery(
-    functions.reviews.myReviews,
-    mine ? (campus ? { campusId: campus.id } : {}) : 'skip',
-  );
-  function select(next: Tab) {
+
+  const activeTotal = sumCounts(activeStages.map((stage) => counts?.[stage.status]));
+  const closedTotal = sumCounts(closedStages.map((stage) => counts?.[stage.status]));
+  const hasFilters = Boolean(campus || responsavel || search);
+
+  function selectStatus(next: QueueStatus) {
     setError('');
     void navigate({
       to: '/revisoes',
-      search:
-        next === 'meus'
-          ? { campus: campus?.id, aba: 'meus' }
-          : {
-              campus: campus?.id,
-              situacao: next === 'enviado' ? undefined : next,
-              responsavel: reviewEditable(next) ? route.responsavel : undefined,
-            },
+      search: {
+        ...filters,
+        situacao: next === 'enviado' ? undefined : next,
+      },
       replace: true,
     });
   }
+
+  function setResponsavel(value: string) {
+    setError('');
+    void navigate({
+      to: '/revisoes',
+      search: {
+        ...filters,
+        responsavel: value || undefined,
+      },
+      replace: true,
+    });
+  }
+
+  function clearFilters() {
+    setError('');
+    searchText.reset();
+    void navigate({
+      to: '/revisoes',
+      search: {
+        situacao: status === 'enviado' ? undefined : status,
+      },
+      replace: true,
+    });
+  }
+
+  const visibleTabs: readonly QueueStatus[] =
+    mode === 'active'
+      ? activeStages.map((stage) => stage.status)
+      : closedStages.map((stage) => stage.status);
+
+  function handleTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const focused = (event.target as HTMLElement).id;
+    const index = visibleTabs.findIndex((value) => `review-tab-${value}` === focused);
+    if (index < 0) return;
+    let next: QueueStatus | undefined;
+    if (event.key === 'ArrowRight') next = visibleTabs[(index + 1) % visibleTabs.length];
+    else if (event.key === 'ArrowLeft')
+      next = visibleTabs[(index - 1 + visibleTabs.length) % visibleTabs.length];
+    else if (event.key === 'Home') next = visibleTabs[0];
+    else if (event.key === 'End') next = visibleTabs[visibleTabs.length - 1];
+    if (!next) return;
+    event.preventDefault();
+    selectStatus(next);
+    document.getElementById(`review-tab-${next}`)?.focus();
+  }
+
+  const emptyStageLabel =
+    status === 'devolvido' ? 'aguardando retorno do campus' : statusLabels[status].toLowerCase();
+
   return (
     <section id="review-panel" className="page">
-      <div className="panel">
-        <div
-          className="ui-tabs review-tabs"
-          role="tablist"
-          aria-label="Situação dos calendários"
-          onKeyDown={(event) => {
-            // Only the selected tab is in the tab order; the arrows move between tabs. The URL
-            // updates asynchronously, so a quick second press starts from the focused tab.
-            const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-            if (!step) return;
-            event.preventDefault();
-            const focused = (event.target as HTMLElement).id;
-            const index = tabs.findIndex(([value]) => `review-tab-${value}` === focused);
-            const next = tabs[(index + step + tabs.length) % tabs.length][0];
-            select(next);
-            document.getElementById(`review-tab-${next}`)?.focus();
-          }}
-        >
-          {tabs.map(([value, label]) => {
-            // The holder filter narrows the counts; "Meus pareceres" has no count of its own.
-            const waiting = value === 'enviado' || value === 'em_revisao' ? counts?.[value] : null;
-            return (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                id={`review-tab-${value}`}
-                tabIndex={selected === value ? 0 : -1}
-                aria-selected={selected === value}
-                aria-controls="review-queue-panel"
-                onClick={() => select(value)}
-              >
-                {/* Reserves the bold width, so selecting a tab does not move its neighbors. */}
-                <span className="ui-tab-label" data-label={label}>
-                  {label}
-                </span>
-                {waiting?.count ? (
-                  <span className="review-tab-count" data-queue-count={value}>
-                    {waiting.more ? `${waiting.count}+` : waiting.count}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-        <div id="review-queue-panel" role="tabpanel" aria-labelledby={`review-tab-${selected}`}>
-          <div className="calendar-list-tools review-queue-tools">
-            <CampusFilter
-              campuses={info.campuses}
-              value={campus?.id ?? ''}
-              onChange={(id) => {
-                void navigate({
-                  to: '/revisoes',
-                  search: { ...filters, campus: id || undefined },
-                  replace: true,
-                });
+      <div className="panel review-queue-shell">
+        <div className="review-mode-bar">
+          <div className="review-mode-switch" role="group" aria-label="Escopo da fila">
+            <button
+              type="button"
+              className="review-mode-button"
+              aria-pressed={mode === 'active'}
+              data-review-mode="active"
+              onClick={() => {
+                if (mode !== 'active') selectStatus('enviado');
               }}
-            />
-            {!mine && reviewEditable(status) ? (
-              <label>
-                Filtrar por responsável
-                <select
-                  id="review-holder-filter"
-                  value={responsavel ?? ''}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    void navigate({
-                      to: '/revisoes',
-                      search: {
-                        ...filters,
-                        responsavel: value === 'meus' || value === 'livres' ? value : undefined,
-                      },
-                      replace: true,
-                    });
-                  }}
-                >
-                  <option value="">Todos</option>
-                  <option value="meus">Meus pareceres</option>
-                  <option value="livres">Sem responsável</option>
-                </select>
-              </label>
-            ) : null}
+            >
+              Em tramitação
+              {activeTotal !== null ? (
+                <span className="review-mode-count">{activeTotal}</span>
+              ) : null}
+            </button>
+            <button
+              type="button"
+              className="review-mode-button"
+              aria-pressed={mode === 'closed'}
+              data-review-mode="closed"
+              onClick={() => {
+                if (mode !== 'closed') selectStatus('vigente');
+              }}
+            >
+              Vigentes e arquivados
+              {closedTotal !== null ? (
+                <span className="review-mode-count">{closedTotal}</span>
+              ) : null}
+            </button>
           </div>
           <p className="review-queue-note">
             A revisão apoia o parecer; assinatura e tramitação ocorrem no SEI.
           </p>
-          {mine ? (
-            <>
-              {myGroups === undefined ? (
-                <LoadingIndicator label="Carregando seus pareceres…" />
-              ) : null}
-              {myGroups?.map((group) => (
-                <section
-                  key={group.status}
-                  className="review-my-group"
-                  aria-labelledby={`review-my-${group.status}`}
-                  data-my-reviews={group.status}
+        </div>
+
+        {mode === 'active' ? (
+          <div
+            className="review-funnel"
+            role="tablist"
+            aria-label="Etapas da tramitação"
+            onKeyDown={handleTabKeyDown}
+          >
+            {activeStages.map((stage) => {
+              const selected = status === stage.status;
+              const entry = counts?.[stage.status];
+              return (
+                <button
+                  key={stage.status}
+                  type="button"
+                  role="tab"
+                  id={`review-tab-${stage.status}`}
+                  className="review-stage-card"
+                  data-tone={stage.tone}
+                  tabIndex={selected ? 0 : -1}
+                  aria-selected={selected}
+                  aria-controls="review-queue-panel"
+                  onClick={() => selectStatus(stage.status)}
                 >
-                  <h2 id={`review-my-${group.status}`} className="review-my-heading">
-                    {statusTabLabel[group.status]}
-                    <span className="review-tab-count">
-                      {group.more ? `${group.items.length}+` : group.items.length}
+                  <span className="review-stage-top">
+                    <span className="review-stage-label">{stage.label}</span>
+                    <span className="review-stage-dot" aria-hidden="true" />
+                  </span>
+                  <strong className="review-stage-count" data-queue-count={stage.status}>
+                    {formatCount(entry)}
+                  </strong>
+                  <span className="review-stage-sub">{stage.subtitle}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div
+            className="ui-tabs review-tabs"
+            role="tablist"
+            aria-label="Situação dos calendários concluídos"
+            onKeyDown={handleTabKeyDown}
+          >
+            {closedStages.map((stage) => {
+              const selected = status === stage.status;
+              const entry = counts?.[stage.status];
+              return (
+                <button
+                  key={stage.status}
+                  type="button"
+                  role="tab"
+                  id={`review-tab-${stage.status}`}
+                  tabIndex={selected ? 0 : -1}
+                  aria-selected={selected}
+                  aria-controls="review-queue-panel"
+                  onClick={() => selectStatus(stage.status)}
+                >
+                  <span className="ui-tab-label" data-label={stage.label}>
+                    {stage.label}
+                  </span>
+                  {entry ? (
+                    <span className="review-tab-count" data-queue-count={stage.status}>
+                      {formatCount(entry)}
                     </span>
-                  </h2>
-                  <ReviewQueue
-                    id={`review-calendars-${group.status}`}
-                    items={group.items}
-                    filters={filters}
-                    userId={info.user.id}
-                    onError={setError}
-                  />
-                  {group.more ? (
-                    <p className="review-queue-note">
-                      Mostrando os {group.items.length} mais recentes desta situação.
-                    </p>
                   ) : null}
-                </section>
-              ))}
-            </>
-          ) : (
-            <>
-              <ReviewQueue
-                items={pagination.results}
-                filters={filters}
-                userId={info.user.id}
-                onError={setError}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div id="review-queue-panel" role="tabpanel" aria-labelledby={`review-tab-${status}`}>
+          <div className="review-filters-box">
+            <div className="calendar-list-tools review-queue-tools">
+              <label>
+                Filtrar por parecerista
+                <select
+                  id="review-holder-filter"
+                  value={responsavel ?? ''}
+                  onChange={(event) => setResponsavel(event.target.value)}
+                >
+                  <option value="">Todos os pareceristas</option>
+                  <option value="meus">Meus pareceres</option>
+                  <option value="livres">Sem parecerista</option>
+                  {otherReviewers.length > 0 ? (
+                    <optgroup label="Pareceristas">
+                      {otherReviewers.map((person) => (
+                        <option key={person.id} value={person.id}>
+                          {person.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                </select>
+              </label>
+              <CampusFilter
+                campuses={info.campuses}
+                value={campus?.id ?? ''}
+                onChange={(id) => {
+                  setError('');
+                  void navigate({
+                    to: '/revisoes',
+                    search: { ...filters, campus: id || undefined },
+                    replace: true,
+                  });
+                }}
               />
-              <Pagination
-                pagination={pagination}
-                label="Carregar mais calendários"
-                loadingLabel="Carregando calendários para revisão…"
+              <SearchField
+                id="review-search"
+                value={searchText.text}
+                hint="Calendário, curso ou nº SEI"
+                onChange={searchText.setText}
               />
-            </>
-          )}
+            </div>
+
+            <div className="review-quick-filters" role="group" aria-label="Atalhos de filtro">
+              <button
+                type="button"
+                className="review-quick-chip"
+                aria-pressed={responsavel === 'meus'}
+                data-quick-filter="meus"
+                onClick={() => setResponsavel(responsavel === 'meus' ? '' : 'meus')}
+              >
+                Somente meus pareceres
+              </button>
+              <button
+                type="button"
+                className="review-quick-chip"
+                aria-pressed={responsavel === 'livres'}
+                data-quick-filter="livres"
+                onClick={() => setResponsavel(responsavel === 'livres' ? '' : 'livres')}
+              >
+                Sem parecerista
+              </button>
+              {hasFilters ? (
+                <button
+                  type="button"
+                  className="review-quick-chip review-quick-chip--clear"
+                  data-quick-filter="clear"
+                  onClick={clearFilters}
+                >
+                  Limpar filtros
+                </button>
+              ) : null}
+              {search ? (
+                <span className="review-search-count-note">
+                  Contadores das etapas consideram campus e parecerista (sem o texto da busca).
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          <ReviewQueue
+            items={pagination.results}
+            filters={filters}
+            userId={info.user.id}
+            onError={setError}
+          />
+          <Pagination
+            pagination={listPagination}
+            label="Carregar mais calendários"
+            loadingLabel="Carregando calendários para revisão…"
+          />
+
           <div id="review-message" role="status" aria-live="polite">
             {error ? <Notice tone="danger">{error}</Notice> : null}
-            {mine && myGroups?.length === 0 ? (
+            {!pagination.results.length && listPagination.status === 'Exhausted' ? (
               <Notice tone="info">
-                Nenhum parecer com você{campus ? ' neste campus' : ''} no momento.
-              </Notice>
-            ) : null}
-            {!mine && !pagination.results.length && pagination.status === 'Exhausted' ? (
-              <Notice tone="info">
-                Nenhum calendário {statusLabels[status].toLowerCase()}
+                Nenhum calendário {emptyStageLabel}
                 {campus ? ' neste campus' : ''}
-                {responsavel ? ' com este responsável' : ''} no momento.
+                {responsavel ? ' para este parecerista' : ''}
+                {search ? ` para “${search}”` : ''} no momento.
               </Notice>
             ) : null}
           </div>

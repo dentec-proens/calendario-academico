@@ -798,7 +798,7 @@ test('the review list states each parecer and names the next step', async ({
   const row = page.locator('#review-calendars > li').first();
   const action = page.locator('[data-open-review="synthetic-review"]');
   await expect(row.locator('[data-review-label]')).toHaveText('Parecer não iniciado');
-  await expect(row.locator('[data-review-assignee]')).toHaveText('Sem responsável');
+  await expect(row.locator('[data-review-assignee]')).toHaveText('Sem parecerista');
   await expect(action).toHaveText('Ver parecer');
   await page.locator('[data-assume-review="synthetic-review"]').click();
   await expect(page.locator('#review-assignee')).toHaveText('você');
@@ -812,38 +812,35 @@ test('the review list states each parecer and names the next step', async ({
     /^Em andamento · 1 de \d+ critérios avaliados$/,
   );
   await expect(row).toContainText('Rev. 1');
-  await expect(row.locator('[data-review-assignee]')).toContainText('Com você');
+  await expect(row.locator('[data-review-assignee]')).toContainText('(você)');
   await expect(action).toHaveText('Continuar parecer');
   await page.locator('[data-release-review="synthetic-review"]').click();
-  await expect(row.locator('[data-review-assignee]')).toHaveText('Sem responsável');
+  await expect(row.locator('[data-review-assignee]')).toHaveText('Sem parecerista');
 });
 
-test('"Meus pareceres" comes first and gathers the person\'s pareceres by situation', async ({
+test('the quick "Somente meus pareceres" filter narrows the funnel and survives opening a parecer', async ({
   page,
   fixtureServer,
 }) => {
   await page.goto(await fixtureServer('review'));
   await page.evaluate(() => window.reviewUiTest.publishRelease());
-  const tabs = page.getByRole('tab');
-  await expect(tabs.first()).toHaveText('Meus pareceres');
   // Without a choice in the address, the list opens on what awaits review.
-  await expect(page.getByRole('tab', { name: 'Aguardando análise' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await tabs.first().click();
-  await expect(page.locator('#review-message')).toContainText('Nenhum parecer com você');
-  await page.getByRole('tab', { name: 'Aguardando análise' }).click();
+  await expect(page.locator('#review-tab-enviado')).toHaveAttribute('aria-selected', 'true');
+  const mineChip = page.locator('[data-quick-filter="meus"]');
+  await mineChip.click();
+  await expect(mineChip).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#review-message')).toContainText('para este parecerista');
+  await mineChip.click();
+  await expect(mineChip).toHaveAttribute('aria-pressed', 'false');
   await page.locator('[data-assume-review="synthetic-review"]').click();
   await expect(page.locator('#review-assignee')).toHaveText('você');
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
-  await tabs.first().click();
-  const group = page.getByRole('region', { name: /Aguardando análise/ });
-  await expect(group.locator('[data-open-review="synthetic-review"]')).toBeVisible();
-  // The trail of a parecer opened here returns to this tab.
-  await group.locator('[data-open-review="synthetic-review"]').click();
+  await mineChip.click();
+  await expect(page.locator('[data-open-review="synthetic-review"]')).toBeVisible();
+  // The trail of a parecer opened here returns with the reviewer filter preserved.
+  await page.locator('[data-open-review="synthetic-review"]').click();
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
-  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(mineChip).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a parecer nobody holds is read only until the reviewer assumes it', async ({
@@ -1182,17 +1179,15 @@ for (const width of [1360, 390]) {
   });
 }
 
-test('the tabs count what awaits review and stay quiet when nothing does', async ({
+test('the funnel cards show live counts for every active review stage', async ({
   page,
   fixtureServer,
 }) => {
   await page.goto(await fixtureServer('review'));
-  const waiting = page.getByRole('tab', { name: 'Aguardando análise' });
-  await expect(waiting.locator('[data-queue-count="enviado"]')).not.toHaveCount(0);
-  await expect(page.locator('[data-queue-count="em_revisao"]')).toHaveCount(0);
-  await expect(
-    page.getByRole('tab', { name: 'Aguardando publicação' }).locator('[data-queue-count]'),
-  ).toHaveCount(0);
+  await expect(page.locator('[data-queue-count="enviado"]')).toHaveText('1');
+  await expect(page.locator('[data-queue-count="em_revisao"]')).toHaveText('0');
+  await expect(page.locator('[data-queue-count="devolvido"]')).toHaveText('0');
+  await expect(page.locator('[data-queue-count="revisado"]')).toHaveText('0');
 });
 
 test('the parecer opens with its state and offers exporting once a review is saved', async ({

@@ -143,6 +143,7 @@ function reviewQueueRows(status = 'enviado', campus?: string) {
     ...item,
     status: queueStatus,
     statusRevision: 1,
+    statusAt: '2026-10-23T12:00:00Z',
     assignee: null,
     submission: null,
     review: null,
@@ -153,8 +154,19 @@ function reviewQueueCounts(campus?: string) {
     count: reviewQueueRows(status, campus).length,
     more: false,
   });
-  return { enviado: count('enviado'), em_revisao: count('em_revisao') };
+  return {
+    enviado: count('enviado'),
+    em_revisao: count('em_revisao'),
+    devolvido: count('devolvido'),
+    revisado: count('revisado'),
+    vigente: count('vigente'),
+    arquivado: count('arquivado'),
+  };
 }
+const reviewerOptions = info.users
+  .filter((member) => member.active && (member.role === 'PARECERISTA' || member.role === 'ADMIN'))
+  .map((member) => ({ id: member.id, name: member.name }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 function calendarRows(deleted: boolean) {
   return [
     calendar,
@@ -240,14 +252,18 @@ const client = {
           })()
         : name === 'reviews:reviewQueueCounts'
           ? reviewQueueCounts(args.campusId)
-          : name === 'calendars:calendarPage'
-            ? calendarPage(args)
-            : {
-                page:
-                  name === 'reviews:reviewQueue' ? reviewQueueRows(args.status, args.campusId) : [],
-                isDone: true,
-                continueCursor: '',
-              };
+          : name === 'reviews:reviewers'
+            ? reviewerOptions
+            : name === 'calendars:calendarPage'
+              ? calendarPage(args)
+              : {
+                  page:
+                    name === 'reviews:reviewQueue'
+                      ? reviewQueueRows(args.status, args.campusId)
+                      : [],
+                  isDone: true,
+                  continueCursor: '',
+                };
     const deferred = name === 'reviews:review' && window.portalRouterTest.deferNextReview;
     if (deferred) {
       window.portalRouterTest.deferNextReview = false;
