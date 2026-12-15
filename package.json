@@ -52,7 +52,7 @@
   "dependencies": {
     "@auth/core": "0.41.3",
     "@base-ui/react": "1.9.0",
-    "@convex-dev/auth": "0.0.96",
+    "@convex-dev/auth": "0.0.100",
     "@convex-dev/migrations": "0.3.9",
     "@convex-dev/presence": "0.4.1",
     "@convex-dev/rate-limiter": "0.4.3",
@@ -60,7 +60,7 @@
     "@noble/hashes": "2.0.1",
     "@tanstack/react-form": "1.33.5",
     "@tanstack/react-router": "1.170.46",
-    "convex": "1.51.0",
+    "convex": "1.51.2",
     "lucide-react": "1.61.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -75,7 +75,7 @@
     "@types/node": "26.6.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "convex-test": "0.0.75",
+    "convex-test": "0.0.76",
     "fflate": "0.8.3",
     "oxfmt": "0.77.0",
     "oxlint": "1.89.0",
