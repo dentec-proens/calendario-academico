@@ -8,6 +8,7 @@ import { kinds, nextOfferId } from '../src/domain/calendar/offers';
 import { calendarSchemaVersion, type CalendarOffer } from '../src/domain/calendar/model';
 import { equalValues } from '../src/shared/equal';
 import { assertWritesOpen } from './lib/maintenance';
+import { hasPublishedCalendar, resolveCampusYearSei, writeCampusYearSei } from './lib/campusYears';
 import {
   assertCalendarYear,
   equivalentRulesets,
@@ -105,7 +106,10 @@ export const calendarPage = query({
       result.page.map(async (row) => {
         const campus = await readCampus(row.campusId);
         if (!campus) fail('Campus não encontrado.', 404);
-        return calendarMatchesSearch(row, campus, query)
+        const seiProcess = query
+          ? await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess)
+          : undefined;
+        return calendarMatchesSearch(row, campus, query, seiProcess)
           ? summary(ctx, row, campus, ownsCampus(user, row.campusId))
           : null;
       }),
@@ -173,6 +177,32 @@ export const createCalendar = mutation({
     ) as validators.DomainState;
     const label = domainRule(() => normalizeLabel(body.label));
     const seiProcess = domainRule(() => nextSei('rascunho', body.seiProcess ?? ''));
+    if (seiProcess) {
+      const existingSei = await resolveCampusYearSei(ctx, campus._id, body.year);
+      if (existingSei !== seiProcess) {
+        const published = await hasPublishedCalendar(ctx, campus._id, body.year);
+        if (published && user.role !== 'ADMIN')
+          fail('Depois da publicação, só a administração corrige o processo SEI.', 403);
+        await writeCampusYearSei(ctx, {
+          campusId: campus._id,
+          year: body.year,
+          seiProcess,
+          user,
+        });
+        await appendAudit(
+          ctx,
+          user,
+          'UPDATE_CAMPUS_SEI',
+          { type: 'campus', id: campus._id },
+          {
+            campusId: campus._id,
+            details: existingSei
+              ? `${campus.name} · ${body.year} · ${existingSei} → ${seiProcess}`
+              : `${campus.name} · ${body.year} · SEI nº ${seiProcess}`,
+          },
+        );
+      }
+    }
     const id = await ctx.db.insert('calendars', {
       campusId: campus._id,
       year: body.year,
@@ -180,7 +210,6 @@ export const createCalendar = mutation({
       status: 'rascunho',
       statusRevision: 0,
       label,
-      ...(seiProcess ? { seiProcess } : {}),
       // Identity is filled in the editor; courses are required only to submit.
       courses: '',
       classes: '',
@@ -374,17 +403,29 @@ export const updateCalendarSei = mutation({
     await assertWritesOpen(ctx);
     const { user } = await requireNativeUser(ctx);
     const row = await calendarRow(ctx, user, id);
-    const refusal = seiRefusal(row.status, lifecycleRole(user));
+    const effectiveStatus =
+      row.status !== 'vigente' && (await hasPublishedCalendar(ctx, row.campusId, row.year))
+        ? 'vigente'
+        : row.status;
+    const refusal = seiRefusal(effectiveStatus, lifecycleRole(user));
     if (refusal) fail(refusal, 403);
-    const next = domainRule(() => nextSei(row.status, seiProcess));
-    const stored = row.seiProcess ?? '';
+    const next = domainRule(() => nextSei(effectiveStatus, seiProcess));
+    const stored = (await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess)) ?? '';
     if ((next ?? '') === stored) return { ok: true };
     if (expected.trim() !== stored)
       fail(
         'O processo SEI foi alterado em outra sessão. Descarte as alterações para ver o número atual e edite novamente.',
         409,
       );
-    await ctx.db.patch(id, { seiProcess: next });
+    await writeCampusYearSei(ctx, {
+      campusId: row.campusId,
+      year: row.year,
+      seiProcess: next,
+      user,
+    });
+    if (row.seiProcess !== undefined) {
+      await ctx.db.patch(id, { seiProcess: undefined });
+    }
     await appendAudit(
       ctx,
       user,
@@ -527,8 +568,6 @@ export const createCalendarVersion = mutation({
       status: 'rascunho',
       statusRevision: 0,
       ...(row.label ? { label: row.label } : {}),
-      // The change usually runs in the same process; the campus changes it when it does not.
-      ...(row.seiProcess ? { seiProcess: row.seiProcess } : {}),
       derivedFrom: row._id,
       courses: row.courses,
       classes: row.classes,
@@ -713,7 +752,7 @@ export const replacementPreview = query({
           offerKinds: other.offerKinds,
           courses: other.courses,
         })),
-      seiProcess: row.seiProcess ?? '',
+      seiProcess: (await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess)) ?? '',
     };
   },
 });

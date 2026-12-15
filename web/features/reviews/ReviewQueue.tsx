@@ -7,6 +7,7 @@ import { reviewEditable, type CalendarStatus } from '#src/domain/calendar/lifecy
 import type { Id } from '../../../convex/_generated/dataModel.js';
 import { Button } from '../../components/ui/Button.tsx';
 import { StatusBadge } from '../../components/ui/Feedback.tsx';
+import { PersonTag } from '../../components/ui/PersonTag.tsx';
 import type { functions } from '../../shared/convex/client.ts';
 import { nativeError } from '../../shared/convex/errors.ts';
 import { reviews } from '../../shared/convex/reviews.ts';
@@ -17,13 +18,6 @@ import CalendarTable, { type CalendarColumn } from '../calendar-list/CalendarTab
 import { assumeReview } from './review-assignment.ts';
 
 type QueueItem = FunctionReturnType<typeof functions.reviews.reviewQueue>['page'][number];
-
-function initialsOf(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '—';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
 
 /** The state decides both the badge and the verb, so a reviewer never opens a parecer blindly. */
 export function reviewState(review: QueueItem['review']) {
@@ -228,23 +222,19 @@ export default function ReviewQueue({
       label: 'Parecerista',
       width: '10.5rem',
       render: ({ assignee, status }) => (
-        <div className="review-queue-person">
-          <span className="review-queue-avatar" aria-hidden="true">
-            {assignee ? initialsOf(assignee.name) : '—'}
-          </span>
-          <div className="review-queue-person-info" data-review-assignee>
-            <strong className="review-queue-assignee">
-              {!assignee
-                ? 'Sem parecerista'
-                : assignee.id === userId
-                  ? `${assignee.name} (você)`
-                  : assignee.name}
-            </strong>
-            {assignee && reviewEditable(status) ? (
+        <PersonTag
+          name={assignee?.name}
+          personId={assignee?.id}
+          isSelf={assignee?.id === userId}
+          emphasis="strong"
+          infoProps={{ className: 'review-queue-person-info', 'data-review-assignee': '' }}
+          nameProps={{ className: 'review-queue-assignee' }}
+          subtitle={
+            assignee && reviewEditable(status) ? (
               <small>Assumido {elapsedLabel(assignee.at, now)}</small>
-            ) : null}
-          </div>
-        </div>
+            ) : null
+          }
+        />
       ),
     },
     {

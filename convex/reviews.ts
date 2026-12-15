@@ -27,6 +27,7 @@ import { officialApproval, reviewEditable } from '../src/domain/calendar/lifecyc
 import type { Doc, Id } from './_generated/dataModel';
 import * as contracts from './contracts';
 import { appendAudit } from './lib/audit';
+import { resolveCampusYearSei } from './lib/campusYears';
 import { assertCampus, reviewer } from './lib/authorization';
 import { pageBound } from './lib/pagination';
 import { fail, iso, clean } from './lib/shared';
@@ -173,7 +174,10 @@ export const reviewQueue = query({
       result.page.map(async (row) => {
         const campus = await ctx.db.get(row.campusId);
         if (!campus) fail('Campus não encontrado.', 404);
-        return calendarMatchesSearch(row, campus, term) ? queueItem(ctx, row, campus) : null;
+        const seiProcess = await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess);
+        return calendarMatchesSearch(row, campus, term, seiProcess)
+          ? queueItem(ctx, row, campus)
+          : null;
       }),
     );
     return {
@@ -325,6 +329,7 @@ export const review = query({
     // The rules that assess the calendar: those in force until its publication, then the frozen ones.
     const currentRules = compatibility.snapshot.rulesetVersion;
     const submitted = row.currentSubmissionId ? await ctx.db.get(row.currentSubmissionId) : null;
+    const seiProcess = await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess);
     return clean({
       ...support,
       assignee: reviewAssignee(row),
@@ -337,7 +342,7 @@ export const review = query({
         id: record.id,
         campus: record.state.campus,
         courses: row.courses,
-        ...(row.seiProcess ? { seiProcess: row.seiProcess } : {}),
+        ...(seiProcess ? { seiProcess } : {}),
       },
       initialConclusion: initialConclusion(support),
       catalogueRevision: compatibility.snapshot.revision,

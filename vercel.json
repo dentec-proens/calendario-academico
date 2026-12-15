@@ -66,10 +66,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/campi/novo",
-      "destination": "/index.html"
-    },
-    {
       "source": "/contas/nova",
       "destination": "/index.html"
     },

@@ -185,16 +185,9 @@ const review = createRoute({
 const campuses = createRoute({
   getParentRoute: () => workspace,
   path: '/campi',
-  beforeLoad: permission('manageCampuses'),
+  beforeLoad: permission('viewCampuses'),
   component: lazy(() => import('../features/campuses/CampusesPage.tsx')),
   staticData: { title: 'Campi', page: 'campuses' },
-});
-const newCampus = createRoute({
-  getParentRoute: () => workspace,
-  path: '/campi/novo',
-  beforeLoad: permission('manageCampuses'),
-  component: lazy(() => import('../features/campuses/CampusesPage.tsx')),
-  staticData: { title: 'Campi', page: 'campuses', creating: true },
 });
 const accounts = createRoute({
   getParentRoute: () => workspace,
@@ -363,7 +356,6 @@ export const routeTree = root.addChildren([
       reviews,
       review,
       campuses,
-      newCampus,
       accounts,
       newAccount,
       online,

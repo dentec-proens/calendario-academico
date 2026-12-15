@@ -160,6 +160,7 @@ export function calendarMatchesSearch(
   row: Doc<'calendars'>,
   campus: Doc<'campuses'>,
   query: string,
+  seiProcess = row.seiProcess,
 ) {
   return matchesSearch(
     query,
@@ -167,6 +168,6 @@ export function calendarMatchesSearch(
     row.courses,
     row.classes,
     row.shifts,
-    row.seiProcess ?? '',
+    seiProcess ?? '',
   );
 }

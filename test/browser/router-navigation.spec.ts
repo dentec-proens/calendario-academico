@@ -8,7 +8,6 @@ test('each collection form supports a direct URL and reload', async ({ page, fix
   const forms = [
     ['/calendarios/novo', '#create-calendar'],
     ['/eventos-institucionais/novo', '#catalogue-form'],
-    ['/campi/novo', '#campus-form'],
     ['/contas/nova', '#user-form'],
   ];
   for (const [path, form] of forms) {
@@ -33,31 +32,29 @@ test('a trailing slash resolves to the same canonical form and review', async ({
   await expect(page.locator('#review-content')).toBeVisible();
 });
 
-test('a delayed campus creation preserves the section selected during the request', async ({
+test('a delayed calendar creation preserves the section selected during the request', async ({
   page,
   fixtureServer,
 }) => {
   const origin = new URL(await fixtureServer('portal')).origin;
-  await page.goto(origin + '/campi/novo');
-  await page.locator('#campus-name').fill('Campus cadastrado de forma assíncrona');
+  await page.goto(origin + '/calendarios/novo');
+  await page.locator('#calendar-create-label').fill('Integrado assíncrono');
+  await page.locator('#calendar-offer-integrado').check();
   await page.evaluate(() => {
     window.portalRouterTest.deferNextMutation = true;
   });
-  await page.locator('#campus-form button[type="submit"]').click();
+  await page.locator('#create-calendar button[type="submit"]').click();
   await expect
     .poll(() => page.evaluate(() => window.portalRouterTest.pendingMutation))
-    .toBe('createCampus');
-  await page.locator('[data-page="calendars"]').click();
-  await expect(page.locator('#calendar-list')).toBeVisible();
+    .toBe('createCalendar');
+  await page.locator('[data-page="campuses"]').click();
+  await expect(page.locator('#campus-list')).toBeVisible();
   await page.evaluate(() => window.portalRouterTest.resolvePendingMutation());
   await expect
     .poll(() => page.evaluate(() => window.portalRouterTest.completedMutation))
-    .toBe('createCampus');
-  await expect(page).toHaveURL(origin + '/calendarios');
-  await expect(page.locator('#calendar-list')).toBeVisible();
-  await page.locator('[data-page="campuses"]').click();
-  await page.getByRole('button', { name: 'Cadastrar campus', exact: true }).click();
-  await expect(page.locator('#campus-name')).toHaveValue('');
+    .toBe('createCalendar');
+  await expect(page).toHaveURL(origin + '/campi');
+  await expect(page.locator('#campus-list')).toBeVisible();
 });
 
 test('URL, browser history and collection drafts stay synchronized', async ({
@@ -372,11 +369,11 @@ test('direct restricted URLs respect the current role and unknown URLs show a re
   fixtureServer,
 }) => {
   const origin = new URL(await fixtureServer('portal')).origin;
-  for (const path of ['/contas/nova', '/campi/novo', '/revisoes/calendar-a']) {
+  for (const path of ['/contas/nova', '/campi', '/revisoes/calendar-a']) {
     await page.goto(origin + path + '?role=CAMPUS');
     await expect(page.locator('#calendar-list')).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/calendarios');
-    await expect(page.locator('#user-form, #campus-form, #review-content')).toHaveCount(0);
+    await expect(page.locator('#user-form, #campus-list, #review-content')).toHaveCount(0);
   }
   await page.goto(origin + '/eventos-institucionais/synthetic-event/editar?role=CAMPUS');
   await expect(page.locator('#catalogue-list')).toBeVisible();

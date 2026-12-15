@@ -10,7 +10,6 @@ for (const width of [1440, 390, 320]) {
     for (const path of [
       '/calendarios',
       '/eventos-institucionais',
-      '/campi',
       '/contas',
       // The operations log shows its action only after older pages are loaded.
     ]) {

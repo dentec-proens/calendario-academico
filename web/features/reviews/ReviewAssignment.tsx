@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Id } from '../../../convex/_generated/dataModel.js';
 import { Button } from '../../components/ui/Button.tsx';
 import { Notice, type NoticeTone } from '../../components/ui/Notice.tsx';
+import { PersonTag } from '../../components/ui/PersonTag.tsx';
 import { nativeError } from '../../shared/convex/errors.ts';
 import { reviews } from '../../shared/convex/reviews.ts';
 import { updatedLabel } from '../../shared/dates.ts';
@@ -75,8 +76,15 @@ export default function ReviewAssignment({
   if (assignee && !mine)
     return (
       <Notice tone="warning" id="review-held-notice" actions={action}>
-        Parecer com <strong id="review-assignee">{assignee.name}</strong> desde{' '}
-        {updatedLabel(assignee.at)}: fica em consulta até que você o assuma.
+        Parecer com{' '}
+        <PersonTag
+          inline
+          name={assignee.name}
+          personId={assignee.id}
+          emphasis="strong"
+          nameProps={{ id: 'review-assignee' }}
+        />{' '}
+        desde {updatedLabel(assignee.at)}: fica em consulta até que você o assuma.
       </Notice>
     );
   // Nobody's yet, the parecer is read only as well: the same kind of notice, without the warning.
@@ -95,7 +103,17 @@ export default function ReviewAssignment({
   return (
     <p className="review-summary__holder">
       <span>
-        Parecer com <strong id="review-assignee">você</strong> desde {updatedLabel(assignee.at)}
+        Parecer com{' '}
+        <PersonTag
+          inline
+          name={assignee.name}
+          personId={assignee.id}
+          isSelf
+          label="você"
+          emphasis="strong"
+          nameProps={{ id: 'review-assignee' }}
+        />{' '}
+        desde {updatedLabel(assignee.at)}
       </span>
       {action}
     </p>

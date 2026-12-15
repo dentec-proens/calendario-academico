@@ -20,6 +20,7 @@ import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
 import type { Member } from '../access/contracts';
 import { appendAudit } from '../lib/audit';
+import { resolveCampusYearSei, writeCampusYearSei } from '../lib/campusYears';
 import { clean, domainRule, fail } from '../lib/shared';
 import { equalValues } from '../../src/shared/equal';
 import { campusName } from './model';
@@ -146,6 +147,7 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
   // What the audit keeps of a return (note or returned criteria) or an unpublish (note).
   let returnDetails: string | undefined;
   let unpublishDetails: string | undefined;
+  let publishDetails: string | undefined;
   switch (request.action) {
     case 'submit': {
       if (request.version !== undefined && request.version !== row.version)
@@ -338,8 +340,16 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
         by: actor(user),
         reviewRevision: review!.revision,
       });
-      Object.assign(patch, {
+      const previousSei = await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess);
+      await writeCampusYearSei(ctx, {
+        campusId: row.campusId,
+        year: row.year,
         seiProcess: sei,
+        user,
+      });
+      publishDetails = previousSei && previousSei !== sei ? `${previousSei} → ${sei}` : sei;
+      Object.assign(patch, {
+        ...(row.seiProcess !== undefined ? { seiProcess: undefined } : {}),
         publishedAt: now,
         publishedBy: user.id,
         publishedSubmissionId: submission._id,
@@ -410,7 +420,7 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
     {
       ...scope,
       ...(request.action === 'return' ? { details: returnDetails } : {}),
-      ...(request.action === 'publish' ? { details: patch.seiProcess } : {}),
+      ...(request.action === 'publish' ? { details: publishDetails ?? '' } : {}),
       ...(request.action === 'unpublish' ? { details: unpublishDetails } : {}),
     },
   );

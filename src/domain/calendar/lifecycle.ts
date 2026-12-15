@@ -211,8 +211,6 @@ export function seiRefusal(status: CalendarStatus, role: LifecycleRole): string 
   if (role === 'ADMIN') return null;
   if (isPublished(status))
     return 'Depois da publicação, só a administração corrige o processo SEI.';
-  if (role === 'PARECERISTA' && !isUnderReview(status))
-    return 'O parecerista altera o processo SEI enquanto o calendário está em análise.';
   return null;
 }
 

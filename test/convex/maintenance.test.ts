@@ -62,8 +62,11 @@ test('maintenance admits work atomically and waits for every accepted action bef
     client.mutation(internal.operations.begin, { operation: 'actions.history.analyzeHistory' }),
     /manutenção/,
   );
+  const campusId = await client.run((ctx) =>
+    ctx.db.insert('campuses', { name: 'Campus', archived: false }),
+  );
   await assert.rejects(
-    client.mutation(api.campuses.createCampus, { name: 'Campus' }),
+    client.mutation(api.campuses.setManualFlow, { campusId, year: 2027, manual: true }),
     /manutenção/,
   );
   await assert.rejects(client.mutation(internal.operations.resume, { commit }), /andamento/);

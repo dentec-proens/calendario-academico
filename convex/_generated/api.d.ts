@@ -41,6 +41,7 @@ import type * as feedback from "../feedback.js";
 import type * as http from "../http.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_authorization from "../lib/authorization.js";
+import type * as lib_campusYears from "../lib/campusYears.js";
 import type * as lib_maintenance from "../lib/maintenance.js";
 import type * as lib_pagination from "../lib/pagination.js";
 import type * as lib_shared from "../lib/shared.js";
@@ -93,6 +94,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "lib/audit": typeof lib_audit;
   "lib/authorization": typeof lib_authorization;
+  "lib/campusYears": typeof lib_campusYears;
   "lib/maintenance": typeof lib_maintenance;
   "lib/pagination": typeof lib_pagination;
   "lib/shared": typeof lib_shared;

@@ -1,0 +1,136 @@
+.ui-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.ui-person--stacked {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space-2);
+}
+
+.ui-person--inline {
+  gap: 5px;
+  vertical-align: -2px;
+}
+
+.ui-person__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--person-border, var(--ui-border-soft));
+  border-radius: 999px;
+  background: var(--person-bg, var(--ui-surface-muted));
+  color: var(--person-fg, var(--ui-text));
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.ui-person--stacked .ui-person__avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 0.6875rem;
+}
+
+.ui-person--inline .ui-person__avatar {
+  width: 20px;
+  height: 20px;
+  font-size: 0.625rem;
+}
+
+.ui-person__avatar--empty {
+  border-style: dashed;
+  border-color: var(--ui-border);
+  background: transparent;
+  color: var(--ui-muted);
+}
+
+.ui-person__avatar[data-tone='self'] {
+  --person-bg: var(--ui-action-soft);
+  --person-fg: var(--ui-action);
+  --person-border: var(--ui-success-border);
+}
+
+.ui-person__avatar[data-tone='0'] {
+  --person-bg: #e8f1fb;
+  --person-fg: #174a7e;
+  --person-border: #b6d0ee;
+}
+
+.ui-person__avatar[data-tone='1'] {
+  --person-bg: #fdf3dc;
+  --person-fg: #7a4d0e;
+  --person-border: #ebd096;
+}
+
+.ui-person__avatar[data-tone='2'] {
+  --person-bg: #f0ebfa;
+  --person-fg: #52308c;
+  --person-border: #d2c2ef;
+}
+
+.ui-person__avatar[data-tone='3'] {
+  --person-bg: #e4f4f4;
+  --person-fg: #11575b;
+  --person-border: #abd7d9;
+}
+
+.ui-person__avatar[data-tone='4'] {
+  --person-bg: #fbece8;
+  --person-fg: #8f3422;
+  --person-border: #ebbfb5;
+}
+
+.ui-person__avatar[data-tone='5'] {
+  --person-bg: #f8eaf2;
+  --person-fg: #7d2958;
+  --person-border: #e5bcd4;
+}
+
+.ui-person__avatar[data-tone='6'] {
+  --person-bg: #edf3e4;
+  --person-fg: #3f5c1a;
+  --person-border: #c8d9b0;
+}
+
+.ui-person__info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ui-person__name {
+  font-size: 0.875rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ui-person--inline .ui-person__name {
+  font-size: inherit;
+}
+
+.ui-person__name--empty {
+  color: var(--ui-muted);
+}
+
+.ui-person__name--warning {
+  color: var(--ui-warning);
+  font-weight: 600;
+}
+
+.ui-person-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}

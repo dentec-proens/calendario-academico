@@ -18,9 +18,22 @@ if (location.pathname === '/__portal')
   history.replaceState(null, '', '/calendarios' + location.search);
 let collectionsReady = !new URLSearchParams(location.search).has('collections-loading');
 const multipleReviews = new URLSearchParams(location.search).has('multiple-reviews');
+const richCampuses = new URLSearchParams(location.search).has('campus-overview');
 // A long list whose only "Informática" calendar sits past several server pages.
 const longList = new URLSearchParams(location.search).has('long-list');
 const removedCalendars = new Set<string>();
+const manualFlows = new Map<string, { note?: string; updatedAt: string; updatedByName: string }>();
+const campusSeiById = new Map<string, string>();
+if (richCampuses) {
+  campusSeiById.set('campus-a', '23411.000101/2026-01');
+  campusSeiById.set('campus-b', '23411.000201/2026-03');
+  campusSeiById.set('campus-d', '23411.009999/2026-11');
+  manualFlows.set('campus-d', {
+    note: 'Tramitado diretamente no SEI',
+    updatedAt: '2026-10-22T14:00:00Z',
+    updatedByName: 'Pessoa de teste',
+  });
+}
 const queryListeners = new Set<{ refresh: () => void; notify: () => void }>();
 window.portalRouterTest.resolvePendingCollections = () => {
   collectionsReady = true;
@@ -211,6 +224,110 @@ function calendarPage(args: {
     continueCursor: String(end),
   };
 }
+function campusOverview(year = 2027) {
+  const baseCampuses = richCampuses
+    ? [
+        {
+          id: 'campus-a' as Id<'campuses'>,
+          name: 'Campus Curitiba',
+          ...(campusSeiById.get('campus-a') ? { seiProcess: campusSeiById.get('campus-a') } : {}),
+          hasPublished: false,
+          manualFlow: manualFlows.get('campus-a') ?? null,
+          calendars: [
+            {
+              id: 'calendar-a' as Id<'calendars'>,
+              name: 'Calendário 2027 - Campus Curitiba — Integrado',
+              status: 'em_revisao' as CalendarStatus,
+              offerKinds: ['integrado'] as const,
+              assignee: { id: 'user-reviewer' as Id<'users'>, name: 'Pessoa parecerista' },
+              updatedAt: '2026-10-23T12:00:00Z',
+              statusAt: '2026-10-23T11:00:00Z',
+            },
+            {
+              id: 'calendar-b' as Id<'calendars'>,
+              name: 'Calendário 2027 - Campus Curitiba — Graduação',
+              status: 'enviado' as CalendarStatus,
+              offerKinds: ['graduacao'] as const,
+              updatedAt: '2026-10-23T10:00:00Z',
+              statusAt: '2026-10-23T10:00:00Z',
+            },
+          ],
+        },
+        {
+          id: 'campus-b' as Id<'campuses'>,
+          name: 'Campus Londrina',
+          ...(campusSeiById.get('campus-b') ? { seiProcess: campusSeiById.get('campus-b') } : {}),
+          hasPublished: true,
+          manualFlow: manualFlows.get('campus-b') ?? null,
+          calendars: [
+            {
+              id: 'calendar-c' as Id<'calendars'>,
+              name: 'Calendário 2027 - Campus Londrina — Geral',
+              status: 'vigente' as CalendarStatus,
+              offerKinds: ['integrado', 'graduacao'] as const,
+              assignee: { id: 'user-a' as Id<'users'>, name: 'Pessoa de teste' },
+              updatedAt: '2026-10-21T09:00:00Z',
+              statusAt: '2026-10-21T09:00:00Z',
+            },
+          ],
+        },
+        {
+          id: 'campus-c' as Id<'campuses'>,
+          name: 'Campus Palmas',
+          ...(campusSeiById.get('campus-c') ? { seiProcess: campusSeiById.get('campus-c') } : {}),
+          hasPublished: false,
+          manualFlow: manualFlows.get('campus-c') ?? null,
+          calendars: [],
+        },
+        {
+          id: 'campus-d' as Id<'campuses'>,
+          name: 'Campus Pinhais',
+          ...(campusSeiById.get('campus-d') ? { seiProcess: campusSeiById.get('campus-d') } : {}),
+          hasPublished: false,
+          manualFlow: manualFlows.get('campus-d') ?? null,
+          calendars: [],
+        },
+      ]
+    : info.campuses.map((campus) => ({
+        id: campus.id,
+        name: campus.name,
+        ...(campusSeiById.get(campus.id) ? { seiProcess: campusSeiById.get(campus.id) } : {}),
+        hasPublished: campus.id === campusId && calendar.status === 'vigente',
+        manualFlow: manualFlows.get(campus.id) ?? null,
+        calendars:
+          campus.id === campusId
+            ? [
+                {
+                  id: calendar.id,
+                  name: calendar.name,
+                  status: calendar.status,
+                  offerKinds: calendar.offerKinds,
+                  updatedAt: calendar.updatedAt,
+                  statusAt: calendar.updatedAt,
+                },
+              ]
+            : [],
+      }));
+  return {
+    year,
+    availableYears: [2027],
+    campuses: baseCampuses,
+  };
+}
+window.portalRouterTest.publishCampusSei = (targetCampusId, seiProcess) => {
+  if (seiProcess) campusSeiById.set(targetCampusId, seiProcess);
+  else campusSeiById.delete(targetCampusId);
+  const listeners = [...queryListeners];
+  for (const listener of listeners) listener.refresh();
+  for (const listener of listeners) listener.notify();
+};
+window.portalRouterTest.publishCampusManualFlow = (targetCampusId, flow) => {
+  if (flow) manualFlows.set(targetCampusId, flow);
+  else manualFlows.delete(targetCampusId);
+  const listeners = [...queryListeners];
+  for (const listener of listeners) listener.refresh();
+  for (const listener of listeners) listener.notify();
+};
 window.portalRouterTest.restoreCalendar = (id) => {
   removedCalendars.delete(id);
   const listeners = [...queryListeners];
@@ -254,16 +371,18 @@ const client = {
           ? reviewQueueCounts(args.campusId)
           : name === 'reviews:reviewers'
             ? reviewerOptions
-            : name === 'calendars:calendarPage'
-              ? calendarPage(args)
-              : {
-                  page:
-                    name === 'reviews:reviewQueue'
-                      ? reviewQueueRows(args.status, args.campusId)
-                      : [],
-                  isDone: true,
-                  continueCursor: '',
-                };
+            : name === 'campuses:campusOverview'
+              ? campusOverview(args.year)
+              : name === 'calendars:calendarPage'
+                ? calendarPage(args)
+                : {
+                    page:
+                      name === 'reviews:reviewQueue'
+                        ? reviewQueueRows(args.status, args.campusId)
+                        : [],
+                    isDone: true,
+                    continueCursor: '',
+                  };
     const deferred = name === 'reviews:review' && window.portalRouterTest.deferNextReview;
     if (deferred) {
       window.portalRouterTest.deferNextReview = false;
@@ -281,6 +400,7 @@ const client = {
       onUpdate: (onUpdate: () => void) => {
         const listener = {
           refresh: () => {
+            if (name === 'campuses:campusOverview') result = campusOverview(args.year);
             if ('page' in result && name === 'calendars:calendarPage') result = calendarPage(args);
             if ('page' in result && name === 'reviews:reviewQueue')
               result = { ...result, page: reviewQueueRows(args.status, args.campusId) };

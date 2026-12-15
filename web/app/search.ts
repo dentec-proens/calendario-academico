@@ -52,6 +52,14 @@ export function applicationSearch(input: Record<string, unknown>) {
     ...(input.perfil === 'ADMIN' || input.perfil === 'CAMPUS' || input.perfil === 'PARECERISTA'
       ? { perfil: input.perfil as 'ADMIN' | 'CAMPUS' | 'PARECERISTA' }
       : {}),
+    ...(input.cobertura === 'sem-envio' ||
+    input.cobertura === 'em-tramitacao' ||
+    input.cobertura === 'vigente' ||
+    input.cobertura === 'manual'
+      ? {
+          cobertura: input.cobertura as 'sem-envio' | 'em-tramitacao' | 'vigente' | 'manual',
+        }
+      : {}),
     ...(text(input.retorno) ? { retorno: text(input.retorno) } : {}),
     // Calendar whose dates the copy screen lists; checked against the ones the person can read.
     ...(text(input.origem) ? { origem: text(input.origem)?.slice(0, 200) } : {}),

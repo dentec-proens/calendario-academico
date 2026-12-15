@@ -38,11 +38,11 @@ for (const width of [1440, 390]) {
     await page.clock.install({ time: clockStart });
     const origin = new URL(await fixtureServer('portal')).origin;
     await page.goto(origin + '/campi');
-    const source = page.getByRole('button', { name: 'Ver calendários' }).first();
+    const source = page.getByRole('link', { name: 'Ver calendários' }).first();
     await expect(source).toBeVisible();
     await page.clock.pauseAt(new Date(clockStart.getTime() + 60_000));
     await source.click();
-    await expect(page).toHaveURL(origin + '/calendarios?campus=campus-a');
+    await expect(page).toHaveURL(origin + '/calendarios?campus=campus-a&ano=2027');
     await expect(page.locator('#panel-title')).toHaveText('Calendários');
     await expect(source).toBeHidden();
     await expect

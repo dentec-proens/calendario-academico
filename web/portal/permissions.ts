@@ -8,7 +8,8 @@ export function portalPermissions(role: Bootstrap['user']['role']) {
     editCalendars: role !== 'PARECERISTA',
     manageInstitution: admin,
     reviewCalendars: admin || role === 'PARECERISTA',
-    manageCampuses: admin,
+    viewCampuses: admin || role === 'PARECERISTA',
+    manageCampusFlow: admin,
     manageAccounts: admin,
     viewOnlineUsers: admin,
   } as const;

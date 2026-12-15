@@ -25,6 +25,7 @@ export function useFeatureRoute() {
     responsavel: search.responsavel,
     busca: search.busca ?? '',
     perfil: search.perfil,
+    cobertura: search.cobertura,
   };
 }
 
@@ -42,9 +43,6 @@ export function useRouteForm(page: PortalPageId) {
           to: open ? '/eventos-institucionais/novo' : '/eventos-institucionais',
           search,
         });
-        break;
-      case 'campuses':
-        void navigate({ to: open ? '/campi/novo' : '/campi', search });
         break;
       case 'accounts':
         void navigate({ to: open ? '/contas/nova' : '/contas', search });

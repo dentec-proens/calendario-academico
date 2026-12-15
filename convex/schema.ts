@@ -51,6 +51,20 @@ export default defineSchema({
     .index('code', ['code'])
     .index('by_expirationTime', ['expirationTime']),
   campuses: defineTable({ name: v.string(), archived: v.boolean() }).index('by_name', ['name']),
+  /** One record per (campus, year): holds the single SEI process and optional manual-flow flag. */
+  campusYears: defineTable({
+    campusId: v.id('campuses'),
+    year: v.number(),
+    seiProcess: v.optional(v.string()),
+    manualFlow: v.boolean(),
+    manualNote: v.optional(v.string()),
+    manualUpdatedAt: v.optional(v.number()),
+    manualUpdatedBy: v.optional(v.object({ id: v.id('users'), name: v.string() })),
+    seiUpdatedAt: v.optional(v.number()),
+    seiUpdatedBy: v.optional(v.object({ id: v.id('users'), name: v.string() })),
+  })
+    .index('by_year', ['year'])
+    .index('by_campusId_and_year', ['campusId', 'year']),
   calendars: defineTable({
     campusId: v.id('campuses'),
     year: v.number(),

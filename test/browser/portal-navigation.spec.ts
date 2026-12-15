@@ -471,7 +471,7 @@ test('portal shares each subject across roles while preserving drafts, scoped co
   await page.goto(origin + '/contas?role=PARECERISTA');
   await expect(page.locator('#review-panel')).toBeVisible();
   await expect(page.locator('[data-page="accounts"]')).toHaveCount(0);
-  await expect(page.locator('[data-page="campuses"]')).toHaveCount(0);
+  await expect(page.locator('[data-page="campuses"]')).toHaveCount(1);
   await expect(page.locator('[data-page="calendars"]')).toHaveCount(0);
   await expect(page.locator('#create-calendar')).toHaveCount(0);
   await expect(page.locator('#user-form')).toHaveCount(0);

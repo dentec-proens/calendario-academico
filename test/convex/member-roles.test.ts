@@ -107,9 +107,15 @@ test('reviewer reads across campuses and issues reviews but cannot modify calend
     /não podem alterar/,
   );
   await assert.rejects(
-    reviewer.mutation(api.campuses.createCampus, { name: 'Outra' }),
+    reviewer.mutation(api.campuses.setManualFlow, {
+      campusId: ids.campuses.a,
+      year: 2027,
+      manual: true,
+    }),
     /Acesso exclusivo/,
   );
+  const overview = await reviewer.query(api.campuses.campusOverview, { year: 2027 });
+  assert.ok(overview.campuses.length >= 2);
   await assert.rejects(
     reviewer.mutation(api.access.members.updateMemberRole, {
       expected: { role: 'CAMPUS', campusId: ids.campuses.a },
@@ -287,7 +293,15 @@ test('campus reads the live calendars of another campus but changes none of them
     /Acesso exclusivo/,
   );
   await assert.rejects(
-    campus.mutation(api.campuses.createCampus, { name: 'Proibido' }),
+    campus.mutation(api.campuses.setManualFlow, {
+      campusId: ids.campuses.a,
+      year: 2027,
+      manual: true,
+    }),
+    /Acesso exclusivo/,
+  );
+  await assert.rejects(
+    campus.query(api.campuses.campusOverview, { year: 2027 }),
     /Acesso exclusivo/,
   );
   await admin.mutation(api.calendars.deleteCalendar, { id: other.id, version: other.version });

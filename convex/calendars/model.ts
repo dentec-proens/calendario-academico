@@ -3,6 +3,7 @@ import { calendarName } from '../../src/domain/calendar/label';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { Member } from '../access/contracts';
 import { assertCampus } from '../lib/authorization';
+import { resolveCampusYearSei } from '../lib/campusYears';
 import type { Context } from '../lib/shared';
 import { fail, iso } from '../lib/shared';
 import type { DomainState, ContentState } from '../validators';
@@ -40,6 +41,7 @@ export async function summary(
   own: boolean,
 ) {
   const successor = row.supersededBy ? await ctx.db.get(row.supersededBy) : null;
+  const seiProcess = await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess);
   return {
     id: row._id,
     name: calendarName(row.year, campus.name, row.label),
@@ -51,7 +53,7 @@ export async function summary(
     statusRevision: row.statusRevision,
     ...(row.label ? { label: row.label } : {}),
     ...(row.derivedFrom ? { derivedFrom: row.derivedFrom } : {}),
-    ...(row.seiProcess ? { seiProcess: row.seiProcess } : {}),
+    ...(seiProcess ? { seiProcess } : {}),
     ...(row.publishedAt ? { publishedAt: iso(row.publishedAt) } : {}),
     ...(row.archivedAt ? { archivedAt: iso(row.archivedAt) } : {}),
     ...(successor

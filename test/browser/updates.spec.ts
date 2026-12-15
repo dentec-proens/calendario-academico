@@ -443,19 +443,20 @@ test('a private submission remains protected after its form unmounts', async ({
 }) => {
   const server = await startUpdateServer(cleanup, 'portal-navigation');
   server.selectManifest('b');
-  await page.goto(server.origin + '/campi/novo');
-  await page.locator('#campus-name').fill('Campus em envio');
+  await page.goto(server.origin + '/calendarios/novo');
+  await page.locator('#calendar-create-label').fill('Integrado em envio');
+  await page.locator('#calendar-offer-integrado').check();
   await page.evaluate(() => {
     window.portalRouterTest.deferNextMutation = true;
   });
-  await page.locator('#campus-form button[type="submit"]').click();
+  await page.locator('#create-calendar button[type="submit"]').click();
   await expect
     .poll(() => page.evaluate(() => window.portalRouterTest.pendingMutation))
-    .toBe('createCampus');
+    .toBe('createCalendar');
   await page.evaluate(() => {
     document.documentElement.dataset.oldDocument = 'yes';
   });
-  await page.locator('[data-page="calendars"]').click();
+  await page.locator('[data-page="campuses"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-old-document', 'yes');
   await expect(page.locator('.portal-update')).toContainText(/para atualizar\./);
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);

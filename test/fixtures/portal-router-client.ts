@@ -101,6 +101,12 @@ window.portalRouterTest = {
   publishMember() {
     throw new Error('Fixture de contas ainda não iniciada.');
   },
+  publishCampusSei() {
+    throw new Error('Fixture de campi ainda não iniciada.');
+  },
+  publishCampusManualFlow() {
+    throw new Error('Fixture de campi ainda não iniciada.');
+  },
   deferNextReview: false,
   deferNextMutation: false,
   pendingMutation: null,
@@ -245,12 +251,24 @@ export const convex = {
         });
         return finishMutation('updateMemberRole', { ok: true });
       }
-      case 'campuses:createCampus':
-        return finishMutation('createCampus', {
-          id: 'created-campus',
-          name: args.name,
-          archived: false,
-        });
+      case 'campuses:setCampusSei': {
+        const seiProcess = typeof args.seiProcess === 'string' ? args.seiProcess.trim() : '';
+        window.portalRouterTest.publishCampusSei(String(args.campusId), seiProcess || undefined);
+        return finishMutation('setCampusSei', seiProcess ? { seiProcess } : {});
+      }
+      case 'campuses:setManualFlow': {
+        const result = args.manual
+          ? {
+              ...(typeof args.note === 'string' && args.note.trim()
+                ? { note: args.note.trim() }
+                : {}),
+              updatedAt: '2026-10-23T15:00:00Z',
+              updatedByName: 'Pessoa de teste',
+            }
+          : null;
+        window.portalRouterTest.publishCampusManualFlow(String(args.campusId), result);
+        return finishMutation('setManualFlow', result);
+      }
       default:
         return Promise.reject(
           new Error(`Mutação sintética não implementada: ${getFunctionName(reference)}`),
@@ -286,6 +304,15 @@ declare global {
       reauthPassword: string;
       publishCatalogue(catalogue: Bootstrap['catalogue']): void;
       publishMember(member: Bootstrap['users'][number]): void;
+      publishCampusSei(campusId: string, seiProcess: string | undefined): void;
+      publishCampusManualFlow(
+        campusId: string,
+        flow: {
+          note?: string;
+          updatedAt: string;
+          updatedByName: string;
+        } | null,
+      ): void;
       deferNextReview: boolean;
       deferNextMutation: boolean;
       pendingMutation: string | null;

@@ -25,6 +25,9 @@ const labels: Record<string, string> = {
   ACCEPT_INVITATION: 'Convite aceito',
   UPDATE_CATALOGUE: 'Base institucional alterada',
   CREATE_CAMPUS: 'Unidade cadastrada',
+  UPDATE_CAMPUS_SEI: 'Processo SEI do campus alterado',
+  SET_CAMPUS_MANUAL_FLOW: 'Fluxo manual (SEI) ativado',
+  CLEAR_CAMPUS_MANUAL_FLOW: 'Fluxo manual (SEI) desativado',
   CREATE_ADMIN: 'Administração criada',
 };
 

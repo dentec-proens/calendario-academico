@@ -143,11 +143,48 @@ export const backfillCalendarAssignee = migrations.define({
   },
 });
 
+/**
+ * Copies legacy `calendars.seiProcess` into the single-source-of-truth `campusYears` table so
+ * every campus/year carries one SEI process regardless of how many calendars exist, and clears
+ * the legacy field on each processed calendar. When calendars of the same `(campus, year)` carry
+ * different legacy numbers, a published (`vigente`) calendar takes precedence over drafts/other
+ * statuses.
+ */
+export const backfillCampusYearSei = migrations.define({
+  table: 'calendars',
+  migrateOne: async (ctx, calendar) => {
+    const sei = calendar.seiProcess?.trim();
+    if (!sei) return undefined;
+    if (calendar.deletedAt !== undefined) return { seiProcess: undefined };
+    const existing = await ctx.db
+      .query('campusYears')
+      .withIndex('by_campusId_and_year', (q) =>
+        q.eq('campusId', calendar.campusId).eq('year', calendar.year),
+      )
+      .unique();
+    if (!existing) {
+      await ctx.db.insert('campusYears', {
+        campusId: calendar.campusId,
+        year: calendar.year,
+        seiProcess: sei,
+        manualFlow: false,
+      });
+    } else if (
+      !existing.seiProcess ||
+      (calendar.status === 'vigente' && existing.seiProcess !== sei)
+    ) {
+      await ctx.db.patch(existing._id, { seiProcess: sei });
+    }
+    return { seiProcess: undefined };
+  },
+});
+
 const pending: MigrationFunctionReference[] = [
   internal.migrations.clearReviewProcess,
   internal.migrations.clearReviewVersionProcess,
   internal.migrations.backfillReturnedCriteria,
   internal.migrations.backfillCalendarAssignee,
+  internal.migrations.backfillCampusYearSei,
 ];
 
 export const start = internalMutation({

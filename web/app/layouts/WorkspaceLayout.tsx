@@ -66,7 +66,7 @@ export default function WorkspaceLayout() {
           },
         ]
       : []),
-    ...(permissions.manageCampuses
+    ...(permissions.viewCampuses
       ? [{ id: 'campuses', to: portalPaths.campuses, label: 'Campi', Icon: Building2 }]
       : []),
     ...(permissions.manageAccounts

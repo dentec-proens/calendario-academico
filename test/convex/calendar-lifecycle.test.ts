@@ -1253,10 +1253,17 @@ async function changeSei(
   id: Id<'calendars'>,
   seiProcess: string,
 ) {
-  const row = await f.client.run((ctx) => ctx.db.get(id));
+  const expected = await f.client.run(async (ctx) => {
+    const row = (await ctx.db.get(id))!;
+    const campusYear = await ctx.db
+      .query('campusYears')
+      .withIndex('by_campusId_and_year', (q) => q.eq('campusId', row.campusId).eq('year', row.year))
+      .unique();
+    return campusYear ? (campusYear.seiProcess ?? '') : (row.seiProcess ?? '');
+  });
   return client.mutation(api.calendars.updateCalendarSei, {
     id,
-    expected: row!.seiProcess ?? '',
+    expected,
     seiProcess,
   });
 }
@@ -1290,7 +1297,7 @@ test('the campus informs the SEI process at creation or later, outside the submi
 
   const id = await f.create(['integrado'], { ready: true });
   const before = (await calendarStatus(f.campus, id)).record;
-  expect(before.seiProcess).toBeUndefined();
+  expect(before.seiProcess).toBe('23411.000002/2027-12');
   await changeSei(f, f.campus, id, sei);
   const after = (await calendarStatus(f.campus, id)).record;
   expect(after.seiProcess).toBe(sei);
@@ -1303,9 +1310,9 @@ test('the campus informs the SEI process at creation or later, outside the submi
   await expect(changeSei(f, f.otherCampus, id, '23411.000003/2027-13')).rejects.toThrow(
     'Registro não encontrado',
   );
-  await expect(changeSei(f, f.reviewer, id, '23411.000003/2027-13')).rejects.toThrow(
-    /enquanto o calendário está em análise/,
-  );
+  // Reviewers share the campus/year SEI rule and may update it before publication.
+  await changeSei(f, f.reviewer, id, '23411.000003/2027-13');
+  expect((await calendarStatus(f.campus, id)).record.seiProcess).toBe('23411.000003/2027-13');
 
   // Submitted, the campus and the reviewers still change it, and the parecer reads it.
   await act(f.campus, id, 'submit');

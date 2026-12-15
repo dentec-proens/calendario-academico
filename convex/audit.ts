@@ -50,6 +50,9 @@ const labels: Record<string, string> = {
   RESTORE_DOCUMENT_ORIGINAL: 'PDF institucional original restaurado',
   UPDATE_CATALOGUE: 'Base institucional alterada',
   CREATE_CAMPUS: 'Unidade cadastrada',
+  UPDATE_CAMPUS_SEI: 'Processo SEI do campus alterado',
+  SET_CAMPUS_MANUAL_FLOW: 'Fluxo manual (SEI) ativado',
+  CLEAR_CAMPUS_MANUAL_FLOW: 'Fluxo manual (SEI) desativado',
   CREATE_ADMIN: 'Administração criada',
   UPDATE_MEMBER_ROLE: 'Perfil de acesso alterado',
   UPLOAD_INSTITUTIONAL_DOCUMENT: 'Documento institucional enviado',
@@ -139,7 +142,12 @@ async function auditEntries(
               ? row.details
                 ? `Processo SEI nº ${row.details} informado`
                 : 'Processo SEI retirado'
-              : (labels[row.action] ?? 'Alteração administrativa registrada'),
+              : (row.action === 'SET_CAMPUS_MANUAL_FLOW' ||
+                    row.action === 'CLEAR_CAMPUS_MANUAL_FLOW' ||
+                    row.action === 'UPDATE_CAMPUS_SEI') &&
+                  row.details
+                ? `${labels[row.action]}: ${row.details}`
+                : (labels[row.action] ?? 'Alteração administrativa registrada'),
       actor: row.actorLabel ?? author?.name ?? 'Sistema',
       calendar: record && unit ? calendarName(record.year, unit.name, record.label) : null,
       version: row.version ?? null,

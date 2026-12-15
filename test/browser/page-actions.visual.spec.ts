@@ -17,7 +17,10 @@ for (const [path, name] of [
       await expect(page.locator('.page-action')).toHaveCount(0);
     } else if (path === '/calendarios/lixeira')
       await expect(page.locator('#calendar-trash-list')).toBeVisible();
-    else await expect(page.locator('.page-action')).toBeVisible();
+    else if (path === '/campi') {
+      await expect(page.locator('#campus-list')).toBeVisible();
+      await expect(page.locator('.page-action')).toHaveCount(0);
+    } else await expect(page.locator('.page-action')).toBeVisible();
     await expect(page).toHaveScreenshot(`${name}.png`);
   });
 }

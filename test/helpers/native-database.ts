@@ -202,7 +202,12 @@ export async function createNativeFixture(overrides: Seed = {}) {
         }
         if (path === '/api/catalogue') return mutation(api.catalogue.saveCatalogue, { body });
         if (path === '/api/campuses')
-          return mutation(api.campuses.createCampus, { name: body.name });
+          return mutation(api.campuses.setManualFlow, {
+            campusId: body.campusId ?? ids.campuses.a,
+            year: body.year ?? 2027,
+            manual: body.manual ?? true,
+            note: body.note,
+          });
         const review = path.match(/^\/api\/reviews\/([^/]+)(\/export)?$/);
         if (review) {
           if (review[2])

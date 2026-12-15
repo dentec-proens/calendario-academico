@@ -16,7 +16,7 @@ export const portalCreationPaths = {
   calendars: '/calendarios/novo',
   'institution-events': '/eventos-institucionais/novo',
   rules: undefined,
-  campuses: '/campi/novo',
+  campuses: undefined,
   accounts: '/contas/nova',
   'review-panel': undefined,
   'online-users': undefined,
