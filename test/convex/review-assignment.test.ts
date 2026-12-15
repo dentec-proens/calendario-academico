@@ -147,17 +147,49 @@ test('the campus neither assumes nor releases a parecer', async () => {
   );
 });
 
-test('the holder lasts through a return and resubmission, and shows only while the parecer is open', async () => {
+test('the holder stays visible during a return and lasts through resubmission', async () => {
   const f = await fixture();
   const id = await f.submitted();
   await saveReview(f.ana, id);
   await act(f.ana, id, 'return', { note: 'Ajustar datas.' });
-  expect(await holder(f.ana, id)).toBeNull();
+  expect(await holder(f.ana, id)).toBe('Ana');
   await expect(
     f.bruno.mutation(api.reviews.assumeReview, { id, expectedAssigneeId: f.anaId }),
   ).rejects.toThrow(/enviado ou em revisão/);
   await act(f.campus, id, 'submit');
   expect(await holder(f.bruno, id)).toBe('Ana');
+});
+
+test('returning without a holder assigns the returning actor, respecting prior releases', async () => {
+  const f = await fixture();
+  const released = await f.submitted();
+  await saveReview(f.ana, released);
+  await f.ana.mutation(api.reviews.releaseReview, { id: released });
+  await act(f.bruno, released, 'return', { note: 'Ajustar datas.' });
+  expect(await holder(f.bruno, released)).toBe('Bruno');
+
+  const withoutReview = await f.submitted();
+  await act(f.bruno, withoutReview, 'return', { note: 'Faltam informações.' });
+  expect(await holder(f.ana, withoutReview)).toBe('Bruno');
+});
+
+test('resubmitting a returned calendar assigns back to an active reviewer and clears an inactive holder', async () => {
+  const f = await fixture();
+  const activeCase = await f.submitted();
+  await saveReview(f.ana, activeCase);
+  await act(f.ana, activeCase, 'return', { note: 'Ajustar.' });
+  // Simulate an older calendar returned before assignee tracking existed.
+  await f.client.run((ctx) => ctx.db.patch(activeCase, { assignee: undefined }));
+  await act(f.campus, activeCase, 'submit');
+  expect(await holder(f.bruno, activeCase)).toBe('Ana');
+
+  // If the holder (or previous reviewer) is no longer active, resubmission clears it to redistribute.
+  const inactiveHolder = await f.submitted();
+  await saveReview(f.ana, inactiveHolder);
+  await act(f.ana, inactiveHolder, 'return', { note: 'Ajustar.' });
+  await f.client.run((ctx) => ctx.db.patch(f.anaId, { active: false }));
+  await act(f.campus, inactiveHolder, 'submit');
+  expect(await holder(f.bruno, inactiveHolder)).toBeNull();
 });
 
 test('a late release after a return keeps the holder for the resubmission', async () => {

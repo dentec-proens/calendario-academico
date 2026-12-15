@@ -29,11 +29,22 @@ export async function reviewRow(ctx: Context, id: Id<'calendars'>) {
     .unique();
 }
 
-/** The holder counts only while the parecer can change; afterwards the saved author tells it. */
+/** Who holds or held the parecer, exposed across every stage so returned and closed rows keep their reviewer. */
 export function reviewAssignee(row: Doc<'calendars'>) {
-  return row.assignee && reviewEditable(row.status)
+  return row.assignee
     ? { id: row.assignee.id, name: row.assignee.name, at: iso(row.assignee.at) }
     : null;
+}
+
+/** Returns the user as an assignee when they are still an active reviewer or administrator. */
+export async function activeReviewer(
+  ctx: Context,
+  candidate: { id: Id<'users'>; name: string },
+): Promise<{ id: Id<'users'>; name: string } | null> {
+  const person = await ctx.db.get(candidate.id);
+  if (!person || !person.active || person.removedAt) return null;
+  if (person.role !== 'PARECERISTA' && person.role !== 'ADMIN') return null;
+  return { id: person._id, name: person.name };
 }
 
 /**

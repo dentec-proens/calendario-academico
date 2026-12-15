@@ -249,9 +249,11 @@ test('the review funnel brings its own styles on direct entry and from another p
   const origin = new URL(await fixtureServer('portal')).origin;
   await page.goto(origin + '/revisoes');
   await expect(page.locator('.review-funnel')).toHaveCSS('display', 'grid');
+  await expect(page.locator('#review-tab-enviado')).toHaveCSS('display', 'grid');
   await page.goto(origin + '/calendarios');
   await page.getByRole('link', { name: 'Revisões e pareceres' }).click();
   await expect(page.locator('.review-funnel')).toHaveCSS('display', 'grid');
+  await expect(page.locator('#review-tab-enviado')).toHaveCSS('display', 'grid');
 });
 
 test('review analysis has a direct URL and browser back returns to its list', async ({

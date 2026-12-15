@@ -25,6 +25,7 @@ import { equalValues } from '../../src/shared/equal';
 import { campusName } from './model';
 import { contentIssues, submitRefusal } from '../../src/domain/calendar/readiness';
 import { baseRecord } from './record';
+import { activeReviewer } from '../reviews/model';
 import { confirmReassessment, stampsCurrent } from '../reviews/stamp';
 import {
   appendDecision,
@@ -188,6 +189,16 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
           'O calendário ficou grande demais para ser enviado. Reduza a quantidade de eventos e tente novamente.',
         );
       patch.currentSubmissionId = await ctx.db.insert('calendarSubmissions', copy);
+      // On resubmission of a returned calendar, keep the holder only if still active; otherwise
+      // fall back to the previous parecer's reviewer if active, or leave unassigned to redistribute.
+      if (status === 'devolvido') {
+        const currentHolder = row.assignee ? await activeReviewer(ctx, row.assignee) : null;
+        if (!currentHolder) {
+          const fromReview = review?.reviewer ? await activeReviewer(ctx, review.reviewer) : null;
+          if (fromReview) patch.assignee = { ...fromReview, at: now };
+          else if (row.assignee) patch.assignee = undefined;
+        }
+      }
       break;
     }
     case 'withdraw': {
@@ -243,6 +254,9 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
           'As observações dos critérios ficaram longas demais para acompanhar a devolução. Encurte-as no parecer, salve e devolva de novo.',
         );
       await appendDecision(ctx, submission, decision);
+      // Keep attribution on returned calendars coherent with who issued the return decision,
+      // respecting any prior explicit release.
+      if (!row.assignee) patch.assignee = { ...actor(user), at: now };
       break;
     }
     case 'conclude':

@@ -2,11 +2,13 @@ import { Migrations } from '@convex-dev/migrations';
 import type { MigrationFunctionReference } from '@convex-dev/migrations';
 import { getFunctionName } from 'convex/server';
 import { v } from 'convex/values';
+import { reviewEditable } from '../src/domain/calendar/lifecycle';
 import { reviewCriteriaFor } from '../src/domain/reviews/criteria';
 import { criteriaToReturn } from '../src/domain/reviews/returned-criteria';
 import { equalValues } from '../src/shared/equal';
 import { components, internal } from './_generated/api';
 import { internalMutation, internalQuery } from './_generated/server';
+import { activeReviewer } from './reviews/model';
 import {
   jsonBytes,
   maximumReturnedCriteriaBytes,
@@ -105,10 +107,47 @@ export const backfillReturnedCriteria = migrations.define({
   },
 });
 
+/**
+ * Populates `calendars.assignee` from the latest saved parecer for returned or concluded calendars
+ * (`devolvido`, `revisado`, `vigente`, `arquivado`) without a holder recorded. Skips editable
+ * queue stages (`enviado`, `em_revisao`) so explicit releases are never undone, and skips inactive
+ * reviewers on `devolvido` so resubmissions stay unassigned for redistribution.
+ */
+export const backfillCalendarAssignee = migrations.define({
+  table: 'calendars',
+  migrateOne: async (ctx, calendar) => {
+    if (
+      calendar.assignee ||
+      calendar.deletedAt !== undefined ||
+      calendar.status === 'rascunho' ||
+      reviewEditable(calendar.status)
+    )
+      return undefined;
+    const review = await ctx.db
+      .query('reviews')
+      .withIndex('by_calendarId', (q) => q.eq('calendarId', calendar._id))
+      .unique();
+    if (!review) return undefined;
+    if (calendar.status === 'devolvido') {
+      const active = await activeReviewer(ctx, review.reviewer);
+      if (!active) return undefined;
+      return { assignee: { ...active, at: review.updatedAt } };
+    }
+    return {
+      assignee: {
+        id: review.reviewer.id,
+        name: review.reviewer.name,
+        at: review.updatedAt,
+      },
+    };
+  },
+});
+
 const pending: MigrationFunctionReference[] = [
   internal.migrations.clearReviewProcess,
   internal.migrations.clearReviewVersionProcess,
   internal.migrations.backfillReturnedCriteria,
+  internal.migrations.backfillCalendarAssignee,
 ];
 
 export const start = internalMutation({
