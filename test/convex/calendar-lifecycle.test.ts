@@ -1009,10 +1009,11 @@ test('a return copies the unmet criteria of the saved parecer, and the campus re
   await act(f.reviewer, id, 'return', { note: 'Ajuste.' });
   const [stored] = await f.submissions(id);
   const expected = [
-    { criterionId: 'minutes', title: 'Atas do CGPC e do Codic' },
+    { criterionId: 'minutes', title: 'Atas do CGPC e do Codic', status: 'NAO_ATENDIDO' },
     {
       criterionId: 'VI',
       title: 'Aproveitamento e certificação',
+      status: 'NAO_ATENDIDO',
       note: 'Falta o prazo de aproveitamento.',
     },
   ];
@@ -1097,7 +1098,12 @@ test('the list of a return stays with the draft restored from it', async () => {
   const restored = await calendarStatus(f.campus, id);
   expect(restored.status).toBe('rascunho');
   expect(restored.record.lastReturn?.returnedCriteria).toEqual([
-    { criterionId: 'VI', title: 'Aproveitamento e certificação', note: 'Falta o prazo.' },
+    {
+      criterionId: 'VI',
+      title: 'Aproveitamento e certificação',
+      status: 'NAO_ATENDIDO',
+      note: 'Falta o prazo.',
+    },
   ]);
 });
 
@@ -1112,13 +1118,12 @@ test('a return carries no list without an assessment of this round', async () =>
   expect(withoutReview.record.lastReturn).not.toHaveProperty('returnedCriteria');
   expect((await f.submissions(id))[0].decisions[0]).not.toHaveProperty('returnedCriteria');
 
-  // A suggestion saved without an assessment is not a finding.
+  // A suggestion saved without an assessment and without notes is not a finding; observations on
+  // pending or met criteria ARE carried to the campus.
   await act(f.campus, id, 'submit');
   await saveReview(f.reviewer, id, {
     entry: (criterion) =>
-      criterion === 'VI'
-        ? { status: 'NAO_ATENDIDO', notes: 'Sugestão', reviewed: false }
-        : undefined,
+      criterion === 'VI' ? { status: 'NAO_ATENDIDO', notes: '', reviewed: false } : undefined,
   });
   await act(f.reviewer, id, 'return', { note: 'Só a sugestão.' });
   expect((await f.submissions(id))[1].decisions[0]).not.toHaveProperty('returnedCriteria');
@@ -1135,6 +1140,67 @@ test('a return carries no list without an assessment of this round', async () =>
   const rounds = await f.submissions(id);
   expect(rounds[2].decisions[0].returnedCriteria).toHaveLength(1);
   expect(rounds[3].decisions[0]).not.toHaveProperty('returnedCriteria');
+});
+
+test('a return carries observations written on pending and met criteria alongside unmet ones', async () => {
+  const f = await fixture();
+  const id = await f.create();
+  await act(f.campus, id, 'submit');
+  await saveReview(f.reviewer, id, {
+    entry: (criterion) =>
+      criterion === 'VI'
+        ? { status: 'NAO_ATENDIDO', notes: 'Falta o prazo.', reviewed: true }
+        : criterion === 'annual'
+          ? { status: 'PENDENTE', notes: 'Confirmar atividades nos sábados.', reviewed: false }
+          : criterion === 'minutes'
+            ? { status: 'ATENDIDO', notes: 'Ata aprovada com ressalvas.', reviewed: true }
+            : undefined,
+  });
+  await act(f.reviewer, id, 'return', {});
+  const { record } = await calendarStatus(f.campus, id);
+  expect(record.lastReturn?.returnedCriteria).toEqual([
+    {
+      criterionId: 'annual',
+      title: 'Dias letivos anuais',
+      status: 'PENDENTE',
+      note: 'Confirmar atividades nos sábados.',
+    },
+    {
+      criterionId: 'minutes',
+      title: 'Atas do CGPC e do Codic',
+      status: 'ATENDIDO',
+      note: 'Ata aprovada com ressalvas.',
+    },
+    {
+      criterionId: 'VI',
+      title: 'Aproveitamento e certificação',
+      status: 'NAO_ATENDIDO',
+      note: 'Falta o prazo.',
+    },
+  ]);
+});
+
+test('a return with only a clarification observation and no general note is accepted', async () => {
+  const f = await fixture();
+  const id = await f.create();
+  await act(f.campus, id, 'submit');
+  await saveReview(f.reviewer, id, {
+    entry: (criterion) =>
+      criterion === 'annual'
+        ? { status: 'PENDENTE', notes: 'Esclarecer sábado letivo.', reviewed: false }
+        : undefined,
+  });
+  await act(f.reviewer, id, 'return', {});
+  const { record } = await calendarStatus(f.campus, id);
+  expect(record.lastReturn?.note).toBe('');
+  expect(record.lastReturn?.returnedCriteria).toEqual([
+    {
+      criterionId: 'annual',
+      title: 'Dias letivos anuais',
+      status: 'PENDENTE',
+      note: 'Esclarecer sábado letivo.',
+    },
+  ]);
 });
 
 test('a return recorded before the list keeps showing only its note', async () => {

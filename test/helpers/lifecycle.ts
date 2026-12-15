@@ -162,9 +162,13 @@ export async function saveReviewAsIs(
     status?: 'ATENDIDO' | 'NAO_ATENDIDO' | 'PENDENTE';
     acknowledgeStale?: boolean;
     /** Overrides the entry of a criterion, for a parecer with mixed assessments. */
-    entry?: (
-      id: string,
-    ) => { status: 'NAO_ATENDIDO' | 'ATENDIDO'; notes?: string; reviewed?: boolean } | undefined;
+    entry?: (id: string) =>
+      | {
+          status: 'PENDENTE' | 'ATENDIDO' | 'NAO_ATENDIDO' | 'NAO_APLICAVEL';
+          notes?: string;
+          reviewed?: boolean;
+        }
+      | undefined;
   } = {},
 ) {
   const support = await reviewer.query(api.reviews.review, { id });

@@ -166,8 +166,13 @@ function EditorFrame() {
   );
   const stepCounts = useMemo(() => stepIssueCounts(pendencies), [pendencies]);
   // The criteria of a return are resolved here, where the form in progress stays with the session.
-  const criterionLink = (criterionId: string, title: string) => {
+  const criterionLink = (
+    criterionId: string,
+    title: string,
+    kind: 'adjustment' | 'clarification' = 'adjustment',
+  ) => {
     const destination = criterionDestination(activityPlan(state), criterionId);
+    const label = kind === 'adjustment' ? 'Corrigir' : 'Conferir';
     return destination ? (
       <Link
         className="ui-button ui-button--secondary"
@@ -176,7 +181,8 @@ function EditorFrame() {
         search={(previous: Record<string, unknown>) => ({ ...previous, ...destination.search })}
         hashScrollIntoView={false}
       >
-        Corrigir<span className="visually-hidden"> {title}</span>
+        {label}
+        <span className="visually-hidden"> {title}</span>
       </Link>
     ) : null;
   };

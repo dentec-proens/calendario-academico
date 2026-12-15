@@ -68,8 +68,18 @@ test('the index of a review and the criteria of a return', async ({ page, fixtur
         at: '2026-10-22T15:00:00Z',
         note: 'Ajustar as datas apontadas.',
         returnedCriteria: [
-          { criterionId: 'VI', title: 'Aproveitamento e certificação', note: 'Falta o prazo.' },
-          { criterionId: 'annual', title: 'Dias letivos anuais' },
+          {
+            criterionId: 'VI',
+            title: 'Aproveitamento e certificação',
+            status: 'NAO_ATENDIDO',
+            note: 'Falta o prazo.',
+          },
+          {
+            criterionId: 'annual',
+            title: 'Dias letivos anuais',
+            status: 'PENDENTE',
+            note: 'Confirmar atividades nos sábados.',
+          },
         ],
       },
     });

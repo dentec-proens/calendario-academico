@@ -203,11 +203,18 @@ export const reviewFields = {
   reassessment: v.optional(reviewReassessment),
 };
 export const actorRef = v.object({ id: v.id('users'), name: v.string() });
-/** A return's copy of one unmet criterion: the name and the observation, nothing about the review. */
+/** A return's copy of one criterion: the name, status and observation, nothing about the review. */
+export const returnedCriterionStatus = v.union(
+  v.literal('NAO_ATENDIDO'),
+  v.literal('PENDENTE'),
+  v.literal('ATENDIDO'),
+  v.literal('NAO_APLICAVEL'),
+);
 export const returnedCriterion = v.object({
   criterionId: v.string(),
   title: v.string(),
   note: v.optional(v.string()),
+  status: v.optional(returnedCriterionStatus),
 });
 export const submissionDecision = v.object({
   action: v.union(

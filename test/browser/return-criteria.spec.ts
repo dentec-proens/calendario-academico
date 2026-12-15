@@ -31,8 +31,24 @@ const returnedLastReturn = {
   at: '2026-10-22T15:00:00Z',
   note: 'Ajustar as datas apontadas.',
   returnedCriteria: [
-    { criterionId: 'VI', title: 'Aproveitamento e certificação', note: 'Falta o prazo.' },
-    { criterionId: 'annual', title: 'Dias letivos anuais', note: 'Faltam 12 dias.' },
+    {
+      criterionId: 'VI',
+      title: 'Aproveitamento e certificação',
+      status: 'NAO_ATENDIDO',
+      note: 'Falta o prazo.',
+    },
+    {
+      criterionId: 'annual',
+      title: 'Dias letivos anuais',
+      status: 'PENDENTE',
+      note: 'Confirmar atividades nos sábados.',
+    },
+    {
+      criterionId: 'minutes',
+      title: 'Atas do CGPC e do Codic',
+      status: 'ATENDIDO',
+      note: 'Ata aprovada com ressalvas.',
+    },
   ],
 };
 
@@ -158,7 +174,7 @@ async function openEditorReturned(
 
 for (const [name, width, height] of viewports)
   for (const status of ['devolvido', 'rascunho'] as const)
-    test(`the campus sees the criteria of the return in a calendar ${status} at ${name}`, async ({
+    test(`the campus sees both groups of the return parecer, collapses sections and tracks checked items in a calendar ${status} at ${name}`, async ({
       page,
       fixtureServer,
     }) => {
@@ -166,17 +182,37 @@ for (const [name, width, height] of viewports)
       await openEditorReturned(page, await fixtureServer('editor'), status);
       const note = page.locator('#return-note');
       await expect(note).toContainText('Ajustar as datas apontadas.');
-      await expect(note).toContainText('2 critérios não atendidos');
-      // Each criterion is said once, in the list; the note carries only what the reviewer wrote.
-      const list = note.getByRole('list', { name: 'Critérios não atendidos' });
-      await expect(list.getByRole('listitem')).toHaveCount(2);
+      await expect(note).toContainText('1 adequação necessária');
+      await expect(note).toContainText('2 solicitações de esclarecimento');
+
+      const adjustments = note.getByRole('list', { name: 'Adequações necessárias' });
+      await expect(adjustments.getByRole('listitem')).toHaveCount(1);
       await expect(note.locator('[data-returned-criterion="VI"]')).toContainText('Falta o prazo.');
-      // The day count has no one step that decides it, so it has no link; the proof of the
-      // selector is the link of the criterion that does have one.
+
+      const clarifications = note.getByRole('list', { name: 'Solicitações de esclarecimento' });
+      await expect(clarifications.getByRole('listitem')).toHaveCount(2);
+      // Even a criterion marked "Atendido" is shown when it carries an observation.
+      await expect(note.locator('[data-returned-criterion="minutes"]')).toContainText('Atendido');
+      await expect(note.locator('[data-returned-criterion="minutes"]')).toContainText(
+        'Ata aprovada com ressalvas.',
+      );
+      // The day count has no one step that decides it, so it has no link.
       await expect(note.locator('[data-returned-criterion="annual"]')).toContainText(
-        'Faltam 12 dias.',
+        'Confirmar atividades nos sábados.',
       );
       await expect(note.locator('[data-returned-criterion="annual"] a')).toHaveCount(0);
+
+      // Personal checklist marks an item as checked and updates the header pill.
+      await note.locator('[data-returned-criterion="minutes"] input[type="checkbox"]').check();
+      await expect(note).toContainText('1 de 3 conferido');
+
+      // Collapsing the whole panel tucks it into the compact summary bar; expanding restores it.
+      await note.locator('.return-panel__toggle').click();
+      await expect(note).toHaveAttribute('data-expanded', 'false');
+      await expect(note.locator('#return-panel-body')).toHaveCount(0);
+      await note.locator('.return-panel__toggle').click();
+      await expect(note).toHaveAttribute('data-expanded', 'true');
+
       await assertNoOverflow(page);
       await note.getByRole('link', { name: 'Corrigir Aproveitamento e certificação' }).click();
       await expect(page).toHaveURL(/\/atividades\?.*atividade=recognition/);

@@ -438,8 +438,8 @@ function ReturnForm({
         <div id="lifecycle-return-criteria">
           <p className="lifecycle-return-heading">
             {unmet.length === 1
-              ? 'O campus recebe este critério não atendido:'
-              : `O campus recebe estes ${unmet.length} critérios não atendidos:`}
+              ? 'O campus recebe este apontamento do parecer:'
+              : `O campus recebe estes ${unmet.length} apontamentos do parecer:`}
           </p>
           <ReturnedCriteria criteria={unmet} />
         </div>
@@ -454,7 +454,7 @@ function ReturnForm({
         description={
           unmet.length || !criteria || criteriaWait
             ? undefined
-            : 'Nenhum critério está marcado como Não atendido no parecer salvo: a nota é o que o campus recebe.'
+            : 'Nenhum critério está marcado como Não atendido nem possui observação no parecer salvo: a nota é o que o campus recebe.'
         }
         required={!unmet.length}
         rows={unmet.length ? 2 : 4}

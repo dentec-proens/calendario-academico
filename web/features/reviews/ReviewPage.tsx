@@ -264,7 +264,7 @@ function OpenedReview({
           returnNote={pendencyNote(opened.contentIssues)}
           returnCriteriaWait={
             opened.review && opened.reopenedCriteria !== null && !toConfirm
-              ? 'As regras mudaram depois do parecer salvo: os critérios não atendidos só entram depois de o parecer ser salvo com os critérios reabertos avaliados.'
+              ? 'As regras mudaram depois do parecer salvo: os apontamentos do parecer só entram depois de o parecer ser salvo com os critérios reabertos avaliados.'
               : undefined
           }
           reassessment={

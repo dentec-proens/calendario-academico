@@ -12,7 +12,10 @@ import {
 import { equivalentRulesets, rulesetVersion } from '../../src/domain/policies/registry';
 import { conclusionBlock } from '../../src/domain/reviews/conclusion-block';
 import { reviewCriteriaFor } from '../../src/domain/reviews/criteria';
-import { criteriaToReturn } from '../../src/domain/reviews/returned-criteria';
+import {
+  criteriaToReturn,
+  groupReturnedCriteria,
+} from '../../src/domain/reviews/returned-criteria';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
 import type { Member } from '../access/contracts';
@@ -207,9 +210,18 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
         submissionId: submission._id,
         rulesetVersion: rulesetVersion(record.state),
       });
-      // The unmet criteria already say what to adjust; with none, only the note can.
+      // The criteria with adjustments or observations already say what to address; with none, only the note can.
       if (!note && !returnedCriteria.length) fail('Descreva o que o campus precisa ajustar.');
-      const titles = `Critérios não atendidos: ${returnedCriteria.map((criterion) => criterion.title).join('; ')}`;
+      const { adjustments, clarifications } = groupReturnedCriteria(returnedCriteria);
+      const summaryParts = [
+        adjustments.length
+          ? `Adequações necessárias: ${adjustments.map((criterion) => criterion.title).join('; ')}`
+          : '',
+        clarifications.length
+          ? `Solicitações de esclarecimento: ${clarifications.map((criterion) => criterion.title).join('; ')}`
+          : '',
+      ].filter(Boolean);
+      const titles = summaryParts.join(' · ');
       returnDetails =
         note ||
         (titles.length > maximumNoteLength ? `${titles.slice(0, maximumNoteLength - 1)}…` : titles);
@@ -228,7 +240,7 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
           maximumSubmissionDocumentBytes
       )
         fail(
-          'As observações dos critérios não atendidos ficaram longas demais para acompanhar a devolução. Encurte-as no parecer, salve e devolva de novo.',
+          'As observações dos critérios ficaram longas demais para acompanhar a devolução. Encurte-as no parecer, salve e devolva de novo.',
         );
       await appendDecision(ctx, submission, decision);
       break;
