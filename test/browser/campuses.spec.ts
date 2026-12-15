@@ -14,10 +14,20 @@ test('admin manages campus SEI and manual flow independently and expands multipl
   await expect(page.locator('[data-coverage-filter="vigente"] strong')).toHaveText('1');
   await expect(page.locator('[data-coverage-filter="manual"] strong')).toHaveText('1');
 
-  // Campus Curitiba has 2 calendars and expands via toolbar "Expandir todos".
+  // Campuses with 1 or more calendars expand uniformly via toolbar "Expandir todos" and highlight the block.
   await expect(page.locator('[data-campus-subrow="campus-a"]')).toHaveCount(0);
+  await expect(page.locator('[data-campus-subrow="campus-b"]')).toHaveCount(0);
   await page.locator('[data-expand-all]').click();
+  await expect(page.locator('[data-campus-row="campus-a"]')).toHaveAttribute(
+    'data-expanded',
+    'true',
+  );
+  await expect(page.locator('[data-campus-row="campus-b"]')).toHaveAttribute(
+    'data-expanded',
+    'true',
+  );
   await expect(page.locator('[data-campus-subrow="campus-a"]')).toBeVisible();
+  await expect(page.locator('[data-campus-subrow="campus-b"]')).toBeVisible();
   await expect(page.locator('[data-campus-row="campus-a"]')).toContainText('23411.000101/2026-01');
   await expect(page.locator('[data-campus-calendar="calendar-a"]')).toContainText(
     'Pessoa parecerista',
@@ -27,6 +37,7 @@ test('admin manages campus SEI and manual flow independently and expands multipl
   );
   await page.locator('[data-expand-all]').click();
   await expect(page.locator('[data-campus-subrow="campus-a"]')).toHaveCount(0);
+  await expect(page.locator('[data-campus-subrow="campus-b"]')).toHaveCount(0);
 
   // Filter by coverage card and search by SEI process.
   await page.locator('[data-coverage-filter="manual"]').click();

@@ -1259,7 +1259,7 @@ async function changeSei(
       .query('campusYears')
       .withIndex('by_campusId_and_year', (q) => q.eq('campusId', row.campusId).eq('year', row.year))
       .unique();
-    return campusYear ? (campusYear.seiProcess ?? '') : (row.seiProcess ?? '');
+    return campusYear?.seiProcess ?? '';
   });
   return client.mutation(api.calendars.updateCalendarSei, {
     id,

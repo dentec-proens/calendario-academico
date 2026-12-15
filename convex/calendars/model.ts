@@ -41,7 +41,7 @@ export async function summary(
   own: boolean,
 ) {
   const successor = row.supersededBy ? await ctx.db.get(row.supersededBy) : null;
-  const seiProcess = await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess);
+  const seiProcess = await resolveCampusYearSei(ctx, row.campusId, row.year);
   return {
     id: row._id,
     name: calendarName(row.year, campus.name, row.label),

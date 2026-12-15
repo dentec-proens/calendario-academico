@@ -107,7 +107,7 @@ export const calendarPage = query({
         const campus = await readCampus(row.campusId);
         if (!campus) fail('Campus não encontrado.', 404);
         const seiProcess = query
-          ? await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess)
+          ? await resolveCampusYearSei(ctx, row.campusId, row.year)
           : undefined;
         return calendarMatchesSearch(row, campus, query, seiProcess)
           ? summary(ctx, row, campus, ownsCampus(user, row.campusId))
@@ -410,7 +410,7 @@ export const updateCalendarSei = mutation({
     const refusal = seiRefusal(effectiveStatus, lifecycleRole(user));
     if (refusal) fail(refusal, 403);
     const next = domainRule(() => nextSei(effectiveStatus, seiProcess));
-    const stored = (await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess)) ?? '';
+    const stored = (await resolveCampusYearSei(ctx, row.campusId, row.year)) ?? '';
     if ((next ?? '') === stored) return { ok: true };
     if (expected.trim() !== stored)
       fail(
@@ -423,9 +423,6 @@ export const updateCalendarSei = mutation({
       seiProcess: next,
       user,
     });
-    if (row.seiProcess !== undefined) {
-      await ctx.db.patch(id, { seiProcess: undefined });
-    }
     await appendAudit(
       ctx,
       user,
@@ -752,7 +749,7 @@ export const replacementPreview = query({
           offerKinds: other.offerKinds,
           courses: other.courses,
         })),
-      seiProcess: (await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess)) ?? '',
+      seiProcess: (await resolveCampusYearSei(ctx, row.campusId, row.year)) ?? '',
     };
   },
 });

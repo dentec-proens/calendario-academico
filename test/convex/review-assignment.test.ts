@@ -389,12 +389,23 @@ test('returned calendars are ordered oldest waiting first and paginated search f
     await ctx.db.patch(older, {
       status: 'devolvido',
       statusAt: 1000,
-      seiProcess: '23411.015619/2026-20',
     });
     await ctx.db.patch(newer, {
+      campusId: f.ids.campuses.b,
       status: 'devolvido',
       statusAt: 2000,
+    });
+    await ctx.db.insert('campusYears', {
+      campusId: f.ids.campuses.a,
+      year: 2027,
+      seiProcess: '23411.015619/2026-20',
+      manualFlow: false,
+    });
+    await ctx.db.insert('campusYears', {
+      campusId: f.ids.campuses.b,
+      year: 2027,
       seiProcess: '23411.099999/2026-01',
+      manualFlow: false,
     });
   });
   const ordered = await f.ana.query(api.reviews.reviewQueue, {

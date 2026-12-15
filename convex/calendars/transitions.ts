@@ -340,7 +340,7 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
         by: actor(user),
         reviewRevision: review!.revision,
       });
-      const previousSei = await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess);
+      const previousSei = await resolveCampusYearSei(ctx, row.campusId, row.year);
       await writeCampusYearSei(ctx, {
         campusId: row.campusId,
         year: row.year,
@@ -349,7 +349,6 @@ export async function applyTransition(ctx: MutationCtx, user: Member, request: T
       });
       publishDetails = previousSei && previousSei !== sei ? `${previousSei} → ${sei}` : sei;
       Object.assign(patch, {
-        ...(row.seiProcess !== undefined ? { seiProcess: undefined } : {}),
         publishedAt: now,
         publishedBy: user.id,
         publishedSubmissionId: submission._id,

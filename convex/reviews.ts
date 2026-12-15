@@ -174,7 +174,7 @@ export const reviewQueue = query({
       result.page.map(async (row) => {
         const campus = await ctx.db.get(row.campusId);
         if (!campus) fail('Campus não encontrado.', 404);
-        const seiProcess = await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess);
+        const seiProcess = await resolveCampusYearSei(ctx, row.campusId, row.year);
         return calendarMatchesSearch(row, campus, term, seiProcess)
           ? queueItem(ctx, row, campus)
           : null;
@@ -295,20 +295,11 @@ export const reviewHistory = query({
       .order('desc')
       .paginate(paginationOpts);
     return {
-      page: result.page.map(
-        // `processNumber` stays only until the contraction of its migration.
-        ({
-          _id,
-          _creationTime,
-          reviewId: _reviewId,
-          processNumber: _processNumber,
-          ...fields
-        }) => ({
-          ...fields,
-          updatedAt: iso(fields.updatedAt),
-          officialApproval: false as const,
-        }),
-      ),
+      page: result.page.map(({ _id, _creationTime, reviewId: _reviewId, ...fields }) => ({
+        ...fields,
+        updatedAt: iso(fields.updatedAt),
+        officialApproval: false as const,
+      })),
       isDone: result.isDone,
       continueCursor: result.continueCursor,
     };
@@ -329,7 +320,7 @@ export const review = query({
     // The rules that assess the calendar: those in force until its publication, then the frozen ones.
     const currentRules = compatibility.snapshot.rulesetVersion;
     const submitted = row.currentSubmissionId ? await ctx.db.get(row.currentSubmissionId) : null;
-    const seiProcess = await resolveCampusYearSei(ctx, row.campusId, row.year, row.seiProcess);
+    const seiProcess = await resolveCampusYearSei(ctx, row.campusId, row.year);
     return clean({
       ...support,
       assignee: reviewAssignee(row),
@@ -676,14 +667,7 @@ export const submissionReview = query({
       )
       .unique();
     if (!archived) fail('Parecer não encontrado.', 404);
-    // `processNumber` stays only until the contraction of its migration.
-    const {
-      _id,
-      _creationTime,
-      reviewId: _reviewId,
-      processNumber: _processNumber,
-      ...fields
-    } = archived;
+    const { _id, _creationTime, reviewId: _reviewId, ...fields } = archived;
     return {
       ...fields,
       updatedAt: iso(fields.updatedAt),

@@ -82,7 +82,6 @@ export default defineSchema({
     assignee: v.optional(v.object({ id: v.id('users'), name: v.string(), at: v.number() })),
     publishedSubmissionId: v.optional(v.id('calendarSubmissions')),
     derivedFrom: v.optional(v.id('calendars')),
-    seiProcess: v.optional(v.string()),
     publishedAt: v.optional(v.number()),
     publishedBy: v.optional(v.id('users')),
     archivedAt: v.optional(v.number()),
@@ -142,15 +141,10 @@ export default defineSchema({
   }),
   reviews: defineTable({
     ...reviewFields,
-    // Contraction pending: the SEI process moved to `calendars.seiProcess`; `clearReviewProcess`
-    // removes it.
-    processNumber: v.optional(v.string()),
   }).index('by_calendarId', ['calendarId']),
   reviewVersions: defineTable({
     reviewId: v.id('reviews'),
     ...reviewFields,
-    // Contraction pending, as in `reviews`.
-    processNumber: v.optional(v.string()),
   }).index('by_reviewId_and_revision', ['reviewId', 'revision']),
   institutionalEvents: defineTable({
     code: v.string(),

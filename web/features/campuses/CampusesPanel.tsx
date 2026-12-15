@@ -417,7 +417,7 @@ export default function CampusesPanel({
   const counts = countByCoverage(overview.campuses);
   const visible = filterCampusOverview(overview.campuses, { coverage, search });
   const expandableIds = visible
-    .filter((campus) => campus.calendars.length > 1)
+    .filter((campus) => campus.calendars.length > 0)
     .map((campus) => campus.id);
   const allExpanded = expandableIds.length > 0 && expandableIds.every((id) => expandedIds.has(id));
   const editingFlowCampus = editingFlowCampusId
@@ -507,7 +507,7 @@ export default function CampusesPanel({
                     : `${visible.length} campi`
                   : `${visible.length} de ${overview.campuses.length} campi`}
                 {expandableIds.length > 0
-                  ? ` · ${expandableIds.length} com vários calendários`
+                  ? ` · ${expandableIds.length} com ${expandableIds.length === 1 ? 'calendário' : 'calendários'}`
                   : ''}
               </span>
               {expandableIds.length > 0 ? (
@@ -546,16 +546,12 @@ export default function CampusesPanel({
                 {visible.map((campus) => {
                   const badge = coverageBadge(campus);
                   const coverageKey = campusCoverageOf(campus);
-                  const expandable = campus.calendars.length > 1;
+                  const expandable = campus.calendars.length > 0;
                   const expanded = expandable && expandedIds.has(campus.id);
                   const breakdown = calendarBreakdownLabel(campus.calendars, {
                     manual: Boolean(campus.manualFlow),
                   });
                   const canEditSei = canManageFlow || !campus.hasPublished;
-                  const singleReviewable =
-                    campus.calendars.length === 1 && campus.calendars[0].status !== 'rascunho'
-                      ? campus.calendars[0]
-                      : null;
 
                   return (
                     <Fragment key={campus.id}>
@@ -563,6 +559,7 @@ export default function CampusesPanel({
                         className="campus-row"
                         data-campus-row={campus.id}
                         data-coverage={coverageKey}
+                        data-expanded={expanded ? 'true' : undefined}
                       >
                         <td data-label="Campus">
                           <div className="campus-name-info">
@@ -622,17 +619,7 @@ export default function CampusesPanel({
                         </td>
                         <td data-label="Ações">
                           <div className="campus-row-actions">
-                            {singleReviewable ? (
-                              <Link
-                                to="/revisoes/$calendarId"
-                                params={{ calendarId: singleReviewable.id }}
-                                className="ui-button ui-button--secondary"
-                                data-open-campus-review={campus.id}
-                              >
-                                <ClipboardCheck size={16} aria-hidden="true" />
-                                Ver parecer
-                              </Link>
-                            ) : canEditCalendars ? (
+                            {canEditCalendars ? (
                               <Link
                                 to="/calendarios"
                                 search={{ campus: campus.id, ano: String(year) }}

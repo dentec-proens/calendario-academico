@@ -171,6 +171,18 @@
   background: #fffcf5;
 }
 
+.campus-row[data-expanded='true'] {
+  background: #f1f7f4;
+}
+
+.campus-row[data-expanded='true'] td {
+  border-bottom: 0;
+}
+
+.campus-row[data-expanded='true'] td:first-child {
+  box-shadow: inset 3px 0 0 var(--ui-action);
+}
+
 .campus-expand-toggle {
   display: inline-flex;
   align-items: center;
@@ -261,7 +273,8 @@
 
 .campus-subrow td {
   padding: 0;
-  background: var(--ui-surface-subtle);
+  background: #f1f7f4;
+  box-shadow: inset 3px 0 0 var(--ui-action);
 }
 
 .campus-subtable {

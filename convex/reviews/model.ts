@@ -13,8 +13,7 @@ import type { Context } from '../lib/shared';
 import { fail, iso } from '../lib/shared';
 
 export function reviewDto(row: Doc<'reviews'>) {
-  // `processNumber` stays only until the contraction of `clearReviewProcess`.
-  const { _id, _creationTime, processNumber: _processNumber, ...fields } = row;
+  const { _id, _creationTime, ...fields } = row;
   return {
     ...fields,
     updatedAt: iso(row.updatedAt),

@@ -104,11 +104,7 @@ export const campusOverview = query({
       const rows = (calendarsByCampus.get(campus._id) ?? []).sort(
         (a, b) => statusOrder[a.status] - statusOrder[b.status] || b.updatedAt - a.updatedAt,
       );
-      const legacySei =
-        rows.find((row) => row.status === 'vigente' && row.seiProcess)?.seiProcess ??
-        [...rows].sort((a, b) => b.updatedAt - a.updatedAt).find((row) => row.seiProcess)
-          ?.seiProcess;
-      const seiProcess = campusYear ? campusYear.seiProcess : legacySei;
+      const seiProcess = campusYear?.seiProcess;
       return {
         id: campus._id,
         name: campus.name,
