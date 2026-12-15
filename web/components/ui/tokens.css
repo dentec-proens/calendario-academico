@@ -11,6 +11,9 @@
   --ui-action-soft: #e8f2ed;
   --ui-success-border: #b9d4c5;
   --ui-action-text: #fff;
+  --ui-disabled-surface: #e9ecef;
+  --ui-disabled-border: #d5dae0;
+  --ui-disabled-text: #6b7580;
   --ui-focus: #0e7150;
   --ui-focus-ring: #0e715026;
   --ui-danger: #9f3026;

@@ -574,7 +574,6 @@ button.return-group__toggle:focus-visible {
 }
 .return-card__action .ui-button {
   font-size: 0.875rem;
-  text-decoration: none;
 }
 .return-check {
   display: inline-flex;
@@ -696,7 +695,6 @@ button.return-group__toggle:focus-visible {
 }
 .return-criteria .ui-button {
   flex-shrink: 0;
-  text-decoration: none;
 }
 
 @media (max-width: 600px) {

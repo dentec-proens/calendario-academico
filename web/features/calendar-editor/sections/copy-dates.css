@@ -125,9 +125,6 @@
   flex-wrap: wrap;
   gap: var(--ui-space-2);
 }
-.copy-dates-actions .ui-button {
-  text-decoration: none;
-}
 @media (max-width: 700px) {
   .copy-date-choice.copy-date-choice {
     grid-template-columns: 20px minmax(0, 1fr);

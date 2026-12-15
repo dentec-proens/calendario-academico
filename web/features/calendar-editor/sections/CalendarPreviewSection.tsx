@@ -7,6 +7,7 @@ import {
   type PrintVersion,
 } from '#src/printing/calendar-layout.ts';
 import logoUrl from '../../../../assets/printing/ifpr-logo.png?url';
+import { Button } from '../../../components/ui/Button.tsx';
 import { useCalendarEditor } from '../session/CalendarEditorProvider.tsx';
 import { useCalendarExport } from '../export/CalendarExportProvider.tsx';
 import '../../../../assets/printing/calendar.css';
@@ -47,8 +48,7 @@ export default function CalendarPreviewSection() {
             {state.year} · {state.campus}
           </h3>
           <div className="actions">
-            <button
-              type="button"
+            <Button
               id="print"
               disabled={exporting.pending}
               onClick={() => {
@@ -56,7 +56,7 @@ export default function CalendarPreviewSection() {
               }}
             >
               <Printer aria-hidden="true" /> Imprimir ou salvar PDF
-            </button>
+            </Button>
           </div>
         </div>
         {internal && (

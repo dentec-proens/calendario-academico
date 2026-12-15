@@ -13,6 +13,7 @@ import { useEventEditor } from './EventEditorProvider.tsx';
 import ActivityDetails from './ActivityDetails.tsx';
 import EventEditor from './EventEditor.tsx';
 import CampusEventDetails from './CampusEventDetails.tsx';
+import { Button } from '../../../components/ui/Button.tsx';
 import { Notice } from '../../../components/ui/Notice.tsx';
 
 /** Whether the panel is up. Pausing keeps the access notice reachable, with the panel's draft. */
@@ -125,25 +126,23 @@ export default function EventPanel() {
           titleAs="h3"
           actions={
             <>
-              <button
+              <Button
                 id="panel-resume-event"
-                type="button"
                 disabled={readOnly || editor.pending}
                 onClick={() => {
                   void editor.resume();
                 }}
               >
                 Continuar preenchimento
-              </button>
-              <button
+              </Button>
+              <Button
                 id="panel-discard-event"
-                type="button"
-                className="secondary"
+                variant="secondary"
                 disabled={readOnly || editor.pending}
                 onClick={editor.discard}
               >
                 Descartar alterações
-              </button>
+              </Button>
             </>
           }
         >

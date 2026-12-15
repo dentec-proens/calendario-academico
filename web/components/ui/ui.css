@@ -14,6 +14,7 @@
   color: var(--ui-action-text);
   background: var(--ui-action);
   line-height: 1.4;
+  text-decoration: none;
   filter: none;
   box-shadow: var(--ui-highlight), var(--ui-shadow-button);
 }
@@ -33,6 +34,14 @@
 .ui-button.ui-button:disabled,
 .ui-button.ui-button[aria-disabled='true'] {
   box-shadow: none;
+}
+/* An unavailable action turns neutral gray in every variant: a faded green still reads as an
+   action. A busy button keeps its color beside the progress bar, because it is working. */
+.ui-button.ui-button:is(:disabled, [aria-disabled='true']):not([aria-busy='true']) {
+  background: var(--ui-disabled-surface);
+  border-color: var(--ui-disabled-border);
+  color: var(--ui-disabled-text);
+  opacity: 1;
 }
 .ui-button svg {
   flex-shrink: 0;

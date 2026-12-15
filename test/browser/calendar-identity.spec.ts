@@ -103,6 +103,9 @@ test('missing courses block the submission and are filled from the review issues
   await expect(page.locator('#calendar-identity')).toContainText('Cursos não informados');
   const submit = page.locator('[data-lifecycle-action="submit"]');
   await expect(submit).toBeDisabled();
+  // Unavailable reads as neutral gray: a lighter green still looked like an action.
+  await expect(submit).toHaveCSS('background-color', 'rgb(233, 236, 239)');
+  await expect(submit).toHaveCSS('opacity', '1');
   await expect(page.locator('#lifecycle-submit-unavailable')).toHaveText(
     'Informe os cursos do calendário na identificação.',
   );
@@ -124,6 +127,7 @@ test('missing courses block the submission and are filled from the review issues
   await expect(panel).toBeHidden();
   await expect(issue).toHaveCount(0);
   await expect(submit).toBeEnabled();
+  await expect(submit).toHaveCSS('background-color', 'rgb(12, 80, 58)');
 });
 
 test('a missing label blocks the submission and is filled from the review issues', async ({
@@ -158,6 +162,7 @@ test('a missing label blocks the submission and is filled from the review issues
   await expect(panel).toBeHidden();
   await expect(issue).toHaveCount(0);
   await expect(submit).toBeEnabled();
+  await expect(submit).toHaveCSS('background-color', 'rgb(12, 80, 58)');
 });
 
 test('missing courses join the other pendencies in one total, the same in the header and the steps', async ({

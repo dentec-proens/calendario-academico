@@ -2,6 +2,7 @@ import { useCalendarEditor } from '../session/CalendarEditorProvider.tsx';
 import { useEventEditor } from '../events/EventEditorProvider.tsx';
 import ActivityChecklist from '../events/ActivityChecklist.tsx';
 import ActivityFilters from '../events/ActivityFilters.tsx';
+import { Button } from '../../../components/ui/Button.tsx';
 import { Notice } from '../../../components/ui/Notice.tsx';
 
 /** One step for what the resolution asks to contemplate and for every date of the calendar. */
@@ -23,25 +24,23 @@ export default function EventsSection() {
             titleProps={{ id: 'pending-event-title', tabIndex: -1 }}
             actions={
               <>
-                <button
+                <Button
                   id="resume-pending-event"
-                  type="button"
                   disabled={readOnly || editor.pending}
                   onClick={() => {
                     void editor.resume();
                   }}
                 >
                   Continuar preenchimento
-                </button>
-                <button
+                </Button>
+                <Button
                   id="discard-pending-event"
-                  type="button"
-                  className="secondary"
+                  variant="secondary"
                   disabled={readOnly || editor.pending}
                   onClick={editor.discard}
                 >
                   Descartar alterações
-                </button>
+                </Button>
               </>
             }
           >

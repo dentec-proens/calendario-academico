@@ -501,7 +501,7 @@ function EditorFrame() {
               {currentSection === 'events' && !readOnly && (
                 <Link
                   id="copy-dates"
-                  className="editor-action secondary"
+                  className="ui-button ui-button--secondary"
                   to={editorPages.copy.path}
                   params={{ calendarId: record.id }}
                   search={({ origem: _origem, ...search }) => search}

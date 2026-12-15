@@ -29,6 +29,6 @@
   background: var(--ui-surface-muted);
 }
 .ui-action-menu__item[data-disabled] {
-  color: var(--ui-muted);
+  color: var(--ui-disabled-text);
   cursor: not-allowed;
 }

@@ -125,10 +125,6 @@
 #root a svg {
   flex-shrink: 0;
 }
-#root button:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
 #root summary {
   cursor: pointer;
   font-weight: 600;

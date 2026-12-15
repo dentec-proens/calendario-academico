@@ -508,23 +508,6 @@
   display: block;
 }
 
-:is(#activity-checklist, #assessment-checklist) > li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px;
-}
-:is(#activity-checklist, #assessment-checklist) button:disabled {
-  background: var(--ui-surface-muted);
-  color: var(--ui-muted);
-  border-color: var(--ui-border);
-  opacity: 1;
-}
-@media (max-width: 600px) {
-  :is(#activity-checklist, #assessment-checklist) > li {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .calendar-editor .autosave-panel {
   margin: 16px 0;
 }
