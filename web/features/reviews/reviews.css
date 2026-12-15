@@ -12,9 +12,9 @@
 .review-mode-switch {
   display: inline-flex;
   padding: 3px;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-soft);
   border-radius: var(--ui-radius);
-  background: var(--ui-bg);
+  background: var(--ui-surface-muted);
   gap: 2px;
 }
 .review-mode-button {
@@ -47,7 +47,7 @@
 .review-mode-count {
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--ui-bg);
+  background: var(--ui-surface);
   color: var(--ui-muted);
   font-size: 0.75rem;
   font-weight: 700;
@@ -86,13 +86,16 @@
   }
 }
 #root .review-stage-card {
+  --stage-accent: #2563eb;
+  --stage-border: var(--ui-info);
+  --stage-soft: var(--ui-info-soft);
   display: grid;
   align-content: start;
   justify-content: stretch;
   align-items: start;
   gap: 4px;
   padding: var(--ui-space-3) var(--ui-space-4);
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-soft);
   border-radius: var(--ui-radius);
   background: var(--ui-surface);
   color: var(--ui-text);
@@ -104,18 +107,28 @@
     background var(--ui-motion),
     box-shadow var(--ui-motion);
 }
+#root .review-stage-card[data-tone='primary'] {
+  --stage-accent: #0891b2;
+  --stage-border: #0e7490;
+  --stage-soft: #ecfeff;
+}
+#root .review-stage-card[data-tone='warning'] {
+  --stage-accent: #d97706;
+  --stage-border: #b45309;
+  --stage-soft: var(--ui-warning-soft);
+}
+#root .review-stage-card[data-tone='success'] {
+  --stage-accent: #16a34a;
+  --stage-border: var(--ui-action);
+  --stage-soft: var(--ui-action-soft);
+}
 #root .review-stage-card:hover {
-  border-color: var(--ui-action);
+  border-color: var(--stage-border);
 }
 #root .review-stage-card[aria-selected='true'] {
-  border-color: var(--ui-action);
-  background: var(--ui-action-soft);
-  box-shadow: inset 0 0 0 1px var(--ui-action);
-}
-#root .review-stage-card[data-tone='warning'][aria-selected='true'] {
-  border-color: var(--ui-warning);
-  background: var(--ui-warning-soft);
-  box-shadow: inset 0 0 0 1px var(--ui-warning);
+  border-color: var(--stage-border);
+  background: var(--stage-soft);
+  box-shadow: inset 0 0 0 1px var(--stage-border);
 }
 .review-stage-top {
   display: flex;
@@ -129,20 +142,11 @@
   color: var(--ui-text);
 }
 .review-stage-dot {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 999px;
   flex-shrink: 0;
-  background: var(--ui-info);
-}
-.review-stage-card[data-tone='primary'] .review-stage-dot {
-  background: var(--ui-action);
-}
-.review-stage-card[data-tone='warning'] .review-stage-dot {
-  background: var(--ui-warning);
-}
-.review-stage-card[data-tone='success'] .review-stage-dot {
-  background: var(--ui-success);
+  background: var(--stage-accent);
 }
 .review-stage-count {
   font-size: 1.5rem;
@@ -173,12 +177,10 @@
 
 .review-filters-box {
   display: grid;
-  gap: var(--ui-space-3);
+  gap: var(--ui-space-2);
   margin-bottom: var(--ui-space-4);
-  padding: var(--ui-space-3) var(--ui-space-4);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-bg);
+  padding-bottom: var(--ui-space-3);
+  border-bottom: 1px solid var(--ui-border-soft);
 }
 .review-queue-tools {
   margin-bottom: 0;
@@ -211,7 +213,7 @@
 .review-quick-chip[aria-pressed='true'] {
   border-color: var(--ui-action);
   background: var(--ui-action);
-  color: #fff;
+  color: var(--ui-action-text);
 }
 .review-quick-chip--clear {
   background: transparent;
@@ -241,9 +243,9 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-soft);
   border-radius: 999px;
-  background: var(--ui-bg);
+  background: var(--ui-surface-muted);
   color: var(--ui-text);
   font-size: 0.6875rem;
   font-weight: 700;
