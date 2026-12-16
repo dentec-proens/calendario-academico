@@ -269,6 +269,7 @@ describe('review evidence', () => {
         end: '2027-10-05',
         evidence: '',
         origin: 'campus',
+        category: 'evento',
         // A single offer: nothing to tell apart.
         offers: [],
       },

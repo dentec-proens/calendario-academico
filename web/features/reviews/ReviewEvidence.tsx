@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { categoryLabel, validCategory } from '#src/domain/calendar/activities/categories.ts';
 import { compactDate, compactRange } from '#src/domain/date-labels.ts';
 import type { reviews } from '../../shared/convex/reviews.ts';
 import { StatusBadge } from '../../components/ui/Feedback.tsx';
@@ -417,6 +418,16 @@ function Computed({ evidence, calendarYear }: { evidence: Evidence; calendarYear
 
 const originLabels = { campus: 'do campus', base: 'institucional' } as const;
 
+/** Category label for a candidate line, omitted when it merely repeats the event's own name. */
+function recordCategory(record: ReviewRecord) {
+  if (!record.category || !validCategory(record.category)) return null;
+  const label = categoryLabel({ category: record.category }).replace(
+    /\s*\(sem cor específica\)$/,
+    '',
+  );
+  return comparable(record.name) === comparable(label) ? null : label;
+}
+
 /**
  * Dates by the offers they reach, then one line per name: a deadline repeated in each cycle reads
  * as one line with its dates. A date the campus moved keeps its own line, beside the base date.
@@ -427,7 +438,7 @@ function recordGroups(records: readonly ReviewRecord[]) {
   for (const record of records) {
     const key = record.baseStart
       ? record.id
-      : JSON.stringify([record.offers, record.name, record.origin]);
+      : JSON.stringify([record.offers, record.name, record.origin, record.category ?? '']);
     lines.set(key, [...(lines.get(key) ?? []), record]);
   }
   return byOffers([...lines.values()].map((line) => ({ offers: line[0]!.offers, records: line })));
@@ -454,21 +465,31 @@ function RecordList({
       named
       render={(group) => (
         <ul className="review-lines">
-          {group.map(({ records: [first, ...rest] }) => (
-            <Line
-              key={first!.id}
-              label={first!.name}
-              dates={<DateCell dates={[first!, ...rest]} calendarYear={calendarYear} />}
-            >
-              {internal ? (
-                <StatusBadge data-internal-badge>Interna</StatusBadge>
-              ) : (
-                <span className="review-line__origin" data-origin-tag={first!.origin}>
-                  {adjusted(first!, calendarYear) ?? originLabels[first!.origin]}
-                </span>
-              )}
-            </Line>
-          ))}
+          {group.map(({ records: [first, ...rest] }) => {
+            const category = internal ? null : recordCategory(first!);
+            return (
+              <Line
+                key={first!.id}
+                label={first!.name}
+                dates={<DateCell dates={[first!, ...rest]} calendarYear={calendarYear} />}
+              >
+                {internal ? (
+                  <StatusBadge data-internal-badge>Interna</StatusBadge>
+                ) : (
+                  <span className="review-line__meta">
+                    {category ? (
+                      <span className="review-line__category" data-category-tag={first!.category}>
+                        {category}
+                      </span>
+                    ) : null}
+                    <span className="review-line__origin" data-origin-tag={first!.origin}>
+                      {adjusted(first!, calendarYear) ?? originLabels[first!.origin]}
+                    </span>
+                  </span>
+                )}
+              </Line>
+            );
+          })}
         </ul>
       )}
     />

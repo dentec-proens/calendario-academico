@@ -42,6 +42,41 @@ export const campusNames = [
   'União da Vitória',
 ];
 
+export const legacyInstitutionalHolidayNames: Readonly<
+  Record<string, { from: string; to: string }>
+> = {
+  'ifpr2027-1': {
+    from: 'Carnaval — recesso acadêmico e administrativo',
+    to: 'Carnaval',
+  },
+  'ifpr2027-2': {
+    from: 'Quarta-feira de Cinzas — recesso acadêmico e administrativo',
+    to: 'Quarta-feira de Cinzas',
+  },
+  'ifpr2027-3': {
+    from: 'Paixão de Cristo — impedimento previsto no calendário IFPR',
+    to: 'Paixão de Cristo',
+  },
+  'ifpr2027-5': {
+    from: 'Corpus Christi — recesso acadêmico e administrativo',
+    to: 'Corpus Christi',
+  },
+  'ifpr2027-16': {
+    from: 'Dia do Professor — feriado escolar',
+    to: 'Dia do Professor',
+  },
+  'ifpr2027-17': {
+    from: 'Dia do Servidor Público — recesso acadêmico e administrativo',
+    to: 'Dia do Servidor Público',
+  },
+};
+
+/** Returns the clean name when a seeded 2027 event still carries its legacy suffix verbatim. */
+export function cleanInstitutionalHolidayName(code: string, name: string): string | null {
+  const rename = legacyInstitutionalHolidayNames[code];
+  return rename && name === rename.from ? rename.to : null;
+}
+
 export function initialCatalogue() {
   const source = 'Lei 662/1949: https://www.planalto.gov.br/ccivil_03/leis/l0662.htm';
   const rows = [
@@ -76,21 +111,11 @@ export function initialCatalogue() {
   }));
   const fixed = [
     ['ifpr2027-0', '02-08', 'Recesso acadêmico e administrativo', 'recesso'],
-    ['ifpr2027-1', '02-09', 'Carnaval — recesso acadêmico e administrativo', 'recesso'],
-    [
-      'ifpr2027-2',
-      '02-10',
-      'Quarta-feira de Cinzas — recesso acadêmico e administrativo',
-      'recesso',
-    ],
-    [
-      'ifpr2027-3',
-      '03-26',
-      'Paixão de Cristo — impedimento previsto no calendário IFPR',
-      'feriado',
-    ],
+    ['ifpr2027-1', '02-09', 'Carnaval', 'recesso'],
+    ['ifpr2027-2', '02-10', 'Quarta-feira de Cinzas', 'recesso'],
+    ['ifpr2027-3', '03-26', 'Paixão de Cristo', 'feriado'],
     ['ifpr2027-4', '04-14', 'Dia Nacional da Luta pela Educação Inclusiva', 'comemorativo'],
-    ['ifpr2027-5', '05-27', 'Corpus Christi — recesso acadêmico e administrativo', 'recesso'],
+    ['ifpr2027-5', '05-27', 'Corpus Christi', 'recesso'],
     ['ifpr2027-6', '05-28', 'Recesso acadêmico e administrativo', 'recesso'],
     ['ifpr2027-7', '05-31', 'Prazo para informar cursos e vagas à PROENS', 'prazo'],
     ['ifpr2027-8', '06-05', 'Dia Mundial do Meio Ambiente', 'comemorativo'],
@@ -106,13 +131,8 @@ export function initialCatalogue() {
     ['ifpr2027-13', '08-11', 'Dia do Estudante', 'comemorativo'],
     ['ifpr2027-14', '09-06', 'Recesso acadêmico e administrativo', 'recesso'],
     ['ifpr2027-15', '10-11', 'Recesso acadêmico e administrativo', 'recesso'],
-    ['ifpr2027-16', '10-15', 'Dia do Professor — feriado escolar', 'feriado'],
-    [
-      'ifpr2027-17',
-      '10-28',
-      'Dia do Servidor Público — recesso acadêmico e administrativo',
-      'recesso',
-    ],
+    ['ifpr2027-16', '10-15', 'Dia do Professor', 'feriado'],
+    ['ifpr2027-17', '10-28', 'Dia do Servidor Público', 'recesso'],
     ['ifpr2027-18', '10-29', 'Recesso acadêmico e administrativo', 'recesso'],
     ['ifpr2027-19', '11-01', 'Recesso acadêmico e administrativo', 'recesso'],
     ['ifpr2027-20', '12-24', 'Recesso acadêmico e administrativo', 'recesso'],

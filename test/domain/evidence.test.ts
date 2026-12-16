@@ -292,7 +292,7 @@ test('holidays read by date, apart by who set them, with the base date of a move
   const result = reviewSupport({ id: 's', name: 'S', version: 1, state }, [
     date('christmas', 'Natal', '2027-12-25', base),
     date('patron', 'Feriado - Padroeira do município', '2027-09-08'),
-    date('teacher', 'Dia do Professor — feriado escolar', '2027-10-13', {
+    date('teacher', 'Dia do Professor', '2027-10-13', {
       ...base,
       originalStart: civilDate('2027-10-15'),
     }),
@@ -305,9 +305,13 @@ test('holidays read by date, apart by who set them, with the base date of a move
     'teacher',
     'christmas',
   ]);
-  expect(holidays.find((record) => record.id === 'patron')).toMatchObject({ origin: 'campus' });
+  expect(holidays.find((record) => record.id === 'patron')).toMatchObject({
+    origin: 'campus',
+    category: 'feriado',
+  });
   expect(holidays.find((record) => record.id === 'teacher')).toMatchObject({
     origin: 'base',
+    category: 'feriado',
     baseStart: '2027-10-15',
   });
   expect(holidays.find((record) => record.id === 'christmas')).not.toHaveProperty('baseStart');

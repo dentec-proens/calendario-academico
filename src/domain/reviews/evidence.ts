@@ -98,6 +98,7 @@ const reviewCandidate = (e: SearchableEvent) => ({
   end: e.end,
   evidence: automaticEventSource(e) ?? '',
   origin: e.institutional === true ? ('base' as const) : ('campus' as const),
+  ...(e.category ? { category: e.category } : {}),
   ...(e.institutional === true && e.originalStart && e.originalStart !== e.start
     ? { baseStart: e.originalStart }
     : {}),

@@ -2,8 +2,10 @@ import { Migrations } from '@convex-dev/migrations';
 import type { MigrationFunctionReference } from '@convex-dev/migrations';
 import { getFunctionName } from 'convex/server';
 import { v } from 'convex/values';
-import { components } from './_generated/api';
+import { cleanInstitutionalHolidayName } from '../src/domain/institution/catalogue.ts';
+import { components, internal } from './_generated/api';
 import { internalMutation, internalQuery } from './_generated/server';
+import { bumpRevision } from './catalogue/model';
 import schema from './schema';
 
 export const migrations = new Migrations(components.migrations, { schema, internalMutation });
@@ -11,7 +13,21 @@ export const migrations = new Migrations(components.migrations, { schema, intern
 /** CLI entry for one migration, including `dryRun` (docs/implantacao-convex-vercel.md, Comandos). */
 export const run = migrations.runner();
 
-const pending: MigrationFunctionReference[] = [];
+/**
+ * Removes legacy classification suffixes from the seeded 2027 institutional holiday/recess names
+ * when they still match the original seeded text verbatim, leaving manual admin renames intact.
+ */
+export const cleanInstitutionalHolidayNames = migrations.define({
+  table: 'institutionalEvents',
+  migrateOne: async (ctx, event) => {
+    const next = cleanInstitutionalHolidayName(event.code, event.name);
+    if (!next) return undefined;
+    await bumpRevision(ctx, event.year);
+    return { name: next };
+  },
+});
+
+const pending: MigrationFunctionReference[] = [internal.migrations.cleanInstitutionalHolidayNames];
 
 export const start = internalMutation({
   args: {},

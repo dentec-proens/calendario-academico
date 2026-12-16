@@ -679,9 +679,14 @@ window.reviewUiTest = {
     const base = { institutional: true, evidence: 'Resolução 292, art. 2º' };
     snapshot.criteria = reviewSupport(reviewRecord(), [
       holiday('christmas', 'Natal', '2027-12-25', base),
-      holiday('teacher', 'Dia do Professor — feriado escolar', '2027-10-13', {
+      holiday('teacher', 'Dia do Professor', '2027-10-13', {
         ...base,
         originalStart: civilDate('2027-10-15'),
+      }),
+      holiday('carnival', 'Carnaval', '2027-02-09', { ...base, category: 'recesso' }),
+      holiday('recess', 'Recesso acadêmico e administrativo', '2027-02-08', {
+        ...base,
+        category: 'recesso',
       }),
       holiday('patron', 'Feriado - Padroeira do município', '2027-09-08'),
       holiday('new-year', 'Confraternização Universal', '2027-01-01', base),

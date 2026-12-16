@@ -274,6 +274,7 @@ const candidate = v.object({
   end: v.string(),
   evidence: v.string(),
   origin: v.union(v.literal('base'), v.literal('campus')),
+  category: v.optional(v.string()),
   baseStart: v.optional(v.string()),
   /** The offers the date reaches, by name; empty in a calendar with a single offer. */
   offers: v.array(v.string()),
