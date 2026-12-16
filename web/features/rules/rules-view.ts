@@ -7,7 +7,11 @@ import {
 import { selectableModalities } from '#src/domain/calendar/modalities.ts';
 import { generatedActivities } from '#src/domain/calendar/activities/links.ts';
 import { activityKey } from '#src/domain/calendar/activities/activity-ref.ts';
-import { expandRules, type ActivityRule } from '#src/domain/calendar/activities/rules.ts';
+import {
+  activityTitle,
+  expandRules,
+  type ActivityRule,
+} from '#src/domain/calendar/activities/rules.ts';
 import { addressesOffer } from '#src/domain/calendar/normalization/offer-kinds.ts';
 import type { RulesetChange } from '#src/domain/policies/contract.ts';
 import { policyFor } from '#src/domain/policies/registry.ts';
@@ -150,6 +154,8 @@ export function rulesView(year: number) {
               sample.deadline && `Prazo: ${longDate(sample.deadline)}.`,
               // The month or the minimum of hours has no line of its own: the rule's text says it.
               (sample.month || sample.minHours) && activityRuleText(year, sample),
+              sample.endsNotBefore &&
+                `Não termina antes de “${activityTitle(policy.catalogue, sample.endsNotBefore.activityId)}”.`,
               policy.schoolDay &&
                 schoolDayNature(year, { activity: sample.activity, effect: 'note' }) !==
                   'school-day' &&

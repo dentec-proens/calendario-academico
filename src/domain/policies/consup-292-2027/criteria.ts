@@ -144,7 +144,7 @@ export const criteria = frozenCriteria([
     id: 'XI',
     title: 'Diários de classe',
     requirement:
-      'Registrar, em cada ciclo, as datas de fechamento e entrega dos diários no sistema acadêmico.',
+      'Registrar, em cada ciclo, as datas de fechamento e entrega dos diários no sistema acadêmico, sem anteceder o término do prazo de lançamento dos resultados finais do mesmo ciclo.',
     source: 'Art. 11, XI',
     item: 'Art. 11, XI',
     pattern: 'diario',

@@ -454,13 +454,14 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
   expect(current).toMatchObject({ criteria: null, reopened: null });
   expect(current.reviewed).toBe(current.total);
 
-  // v20 adds Saturdays as a criterion of its own (absent from v19 entries), and nothing else.
+  // v20 adds Saturdays as a criterion of its own (absent from v19 entries) and v21 orders
+  // diary closure after final results (XI).
   await stamp('consup-292-2027-v19', 'saturdays');
   expect(await opened()).toEqual({
-    criteria: ['saturdays'],
-    reviewed: current.total - 1,
+    criteria: ['saturdays', 'XI'],
+    reviewed: current.total - 2,
     total: current.total,
-    reopened: 1,
+    reopened: 2,
   });
 
   // Once the parecer can no longer change, the list counts what was saved, as its page shows it.
@@ -493,7 +494,7 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
     reopened: null,
   });
   expect((await f.ana.query(api.reviews.review, { id })).review?.reassessment).toMatchObject({
-    reopened: ['saturdays'],
+    reopened: ['saturdays', 'XI'],
     rulesetVersion: 'consup-292-2027-v19',
   });
 

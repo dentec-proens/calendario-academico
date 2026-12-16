@@ -178,6 +178,15 @@ export const rulesetChanges: readonly RulesetChange[] = [
     summary:
       'A revisão passa a listar os sábados letivos cadastrados em critério próprio, para o parecerista conferir se as atividades descritas caracterizam dia letivo com efetiva participação de professores e estudantes.',
   },
+  {
+    version: 'consup-292-2027-v21',
+    date: civilDate('2026-12-16'),
+    effect: 'tightens',
+    criteria: ['XI'],
+    source: 'Art. 11, X e XI, da Resolução 292',
+    summary:
+      'As datas de fechamento e entrega dos diários de classe não podem terminar antes do prazo de lançamento dos resultados finais do mesmo ciclo. Uma data anterior bloqueia o envio e a publicação e reabre o critério XI nos pareceres.',
+  },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;
 /** v16 was the first version whose per-criterion fingerprints were recorded; see `CalendarPolicy`. */

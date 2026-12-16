@@ -12,7 +12,8 @@ import { addressesOffer } from '../normalization/offer-kinds.ts';
 import { policyFor } from '../../policies/registry.ts';
 import { temporalPosition, validateActivityRecord } from './validation.ts';
 import { exactDaysIssue } from './vacations.ts';
-import type { ActivityRef } from './activity-ref.ts';
+import { sameActivity, type ActivityRef } from './activity-ref.ts';
+import { activityTitle } from './rules.ts';
 import type { CheckId, RowFinding } from '../checks.ts';
 import { DomainError } from '../../errors.ts';
 import {
@@ -110,6 +111,25 @@ type EvaluationState = AssessmentSettings & {
   weekConfirmed?: boolean;
 };
 
+function recordValidationIssue(
+  state: EvaluationState,
+  event: CalendarEvent,
+): RowFinding | undefined {
+  try {
+    validateActivityRecord(state, event);
+    return undefined;
+  } catch (error) {
+    // A rule the campus can correct; anything else is a fault of the system, not theirs.
+    if (error instanceof DomainError)
+      return { check: 'activity-record', detail: error.message, eventId: event.id };
+    return {
+      check: 'system-error',
+      detail: `Erro do sistema ao conferir a data (${error instanceof Error ? error.message : String(error)}). Avise a administração.`,
+      eventId: event.id,
+    };
+  }
+}
+
 /**
  * Evaluation of the plan: one row per generated activity × offer, and the classification of every
  * dated link by offer. `events` is the editor projection; only local dates carry links, and
@@ -140,6 +160,24 @@ export function evaluatePlan(
           reviewNotes: RowFinding[] = [];
         const found = (list: RowFinding[], check: CheckId, detail: string, eventId?: string) =>
           list.push({ check, detail, ...(eventId ? { eventId } : {}) });
+        const predecessorRef = applicability === 'required' ? requirement.endsNotBefore : undefined;
+        const predecessorTitle = predecessorRef
+          ? activityTitle(policy.catalogue, predecessorRef.activityId)
+          : undefined;
+        const predecessorEnds = predecessorRef
+          ? local
+              .filter(
+                (event) =>
+                  sameActivity(event.activity, predecessorRef) &&
+                  appliesTo(event, offer) &&
+                  links.forOffer(event.id, offer.id) === 'compatible' &&
+                  !recordValidationIssue(state, event),
+              )
+              .map((event) => event.end)
+              .sort()
+          : [];
+        const minPredecessorEnd = predecessorEnds[0];
+        const maxPredecessorEnd = predecessorEnds.at(-1);
         const valid = linked.filter((event) => {
           const reason = links.issues.get(event.id);
           // The date blocks the conclusion once, by its own readiness issue (`readiness.ts`); the
@@ -164,19 +202,9 @@ export function evaluatePlan(
             );
             return false;
           }
-          try {
-            validateActivityRecord(state, event);
-          } catch (error) {
-            // A rule the campus can correct; anything else is a fault of the system, not theirs.
-            if (error instanceof DomainError)
-              found(issues, 'activity-record', error.message, event.id);
-            else
-              found(
-                issues,
-                'system-error',
-                `Erro do sistema ao conferir a data (${error instanceof Error ? error.message : String(error)}). Avise a administração.`,
-                event.id,
-              );
+          const recordIssue = recordValidationIssue(state, event);
+          if (recordIssue) {
+            issues.push(recordIssue);
             return false;
           }
           if (requirement.deadline && event.end > requirement.deadline) {
@@ -184,6 +212,18 @@ export function evaluatePlan(
               issues,
               'deadline-late',
               `Data posterior ao prazo de ${longDate(requirement.deadline)}. Antecipe a data para até o prazo.`,
+              event.id,
+            );
+            return false;
+          }
+          // Unlike `stage-council` (which checks `start < end` and only informs), an activity with
+          // `endsNotBefore` cannot end before its predecessor ends, and this blocks submission and
+          // publication.
+          if (minPredecessorEnd && event.end < minPredecessorEnd) {
+            found(
+              issues,
+              'activity-order',
+              `Data termina antes de ${longDate(minPredecessorEnd)}, término de “${predecessorTitle}”. Mova esta data para a partir de ${longDate(minPredecessorEnd)} ou antecipe o prazo da atividade anterior.`,
               event.id,
             );
             return false;
@@ -203,6 +243,19 @@ export function evaluatePlan(
           }
           return true;
         });
+        if (maxPredecessorEnd && valid.length > 0) {
+          const maxValidEnd = valid
+            .map((event) => event.end)
+            .sort()
+            .at(-1)!;
+          if (maxValidEnd < maxPredecessorEnd) {
+            found(
+              issues,
+              'activity-order',
+              `Nenhuma data válida termina a partir de ${longDate(maxPredecessorEnd)}, último término de “${predecessorTitle}”. Registre ou mova uma data para a partir de ${longDate(maxPredecessorEnd)} ou antecipe o prazo da atividade anterior.`,
+            );
+          }
+        }
         // Like the exact days, a minimum the norm does not ask of this offer is not counted here.
         if (requirement.minHours && applicability === 'required') {
           const hours = valid

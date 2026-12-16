@@ -160,6 +160,13 @@ test('the rules page states the month, the minimum of hours and the deadline of 
         expect(details, rule.id).toContain(`${rule.minHours} horas`);
       if (typeof rule.deadline === 'string')
         expect(details, rule.id).toContain(`prazo: ${longDate(rule.deadline)}`);
+      if (rule.endsNotBefore) {
+        const predecessor = policyFor(year).catalogue!.find(
+          (item) => item.id === rule.endsNotBefore,
+        )!;
+        const title = (predecessor.title ?? String(predecessor.name)).toLocaleLowerCase('pt-BR');
+        expect(details, rule.id).toContain(title);
+      }
     }
   }
 });

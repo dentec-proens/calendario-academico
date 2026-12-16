@@ -228,8 +228,9 @@ test('new rules join the criteria they reopen to those the parecer still carries
       },
     });
   });
-  // v20 reopens Saturdays ("saturdays", absent from v19 entries); "I" is still to reassess.
-  expect((await support(f, id)).reopenedCriteria).toEqual(['saturdays']);
+  // v20 reopens Saturdays ("saturdays", absent from v19 entries) and v21 reopens diary closure
+  // ("XI"); "I" is still to reassess.
+  expect((await support(f, id)).reopenedCriteria).toEqual(['saturdays', 'XI']);
   await saveReview(f.ana, id, {
     entry: (criterion) =>
       criterion === 'I' || criterion === 'saturdays'
@@ -238,9 +239,18 @@ test('new rules join the criteria they reopen to those the parecer still carries
   });
   const reopened = await support(f, id);
   expect(reopened.review?.reassessment).toEqual({
-    reopened: ['I', 'saturdays'],
+    reopened: ['I', 'saturdays', 'XI'],
     rulesetVersion: 'consup-292-2027-v17',
-    previous: [{ ...previous, rulesetVersion: 'consup-292-2027-v17' }],
+    previous: [
+      { ...previous, rulesetVersion: 'consup-292-2027-v17' },
+      {
+        id: 'XI',
+        status: 'ATENDIDO',
+        notes: '',
+        reviewed: true,
+        rulesetVersion: 'consup-292-2027-v19',
+      },
+    ],
   });
   const { page } = await f.ana.query(api.reviews.reviewQueue, {
     status: 'em_revisao',

@@ -35,7 +35,13 @@ export interface Slot {
 type PerSlot<T> = T | ((slot: Slot) => T);
 type Fields = Omit<
   ActivityPlanItem,
-  'id' | 'activity' | 'group' | 'defaultCategory' | 'variant' | 'reviewCriterionId'
+  | 'id'
+  | 'activity'
+  | 'group'
+  | 'defaultCategory'
+  | 'variant'
+  | 'reviewCriterionId'
+  | 'endsNotBefore'
 >;
 
 /** Offer-level declarations are plain values: policies read them from rows of any slot. */
@@ -65,6 +71,8 @@ export type ActivityRuleFields = {
      * (no date of the activity reaches them), and a cycle left without offers has no row.
      */
     offerKinds?: readonly OfferKind[];
+    /** Predecessor activity ID in the same slot whose end date this activity must not precede. */
+    endsNotBefore?: string;
   };
 
 export interface CycleSlot {
@@ -150,17 +158,17 @@ const basisOf = (rule: ActivityRule) => (rule.repeat === 'cycle' ? rule.cycles :
  * Link of the row's slot, by the rule's base: the declared ID never carries
  * the slot. The IDs come from declared rules, the set `activityRef()` validates against.
  */
-function rowActivity(rule: ActivityRule, slot: Slot): ActivityRef {
+function rowActivity(rule: ActivityRule, slot: Slot, activityId = rule.id): ActivityRef {
   switch (rule.repeat) {
     case 'once':
-      return { activityId: rule.id } as ActivityRef;
+      return { activityId } as ActivityRef;
     case 'cycle':
-      return { activityId: rule.id, term: slot.term! } as ActivityRef;
+      return { activityId, term: slot.term! } as ActivityRef;
     case 'semester':
-      return { activityId: rule.id, semester: slot.term as 'first' | 'second' } as ActivityRef;
+      return { activityId, semester: slot.term as 'first' | 'second' } as ActivityRef;
     case 'stage':
       return {
-        activityId: rule.id,
+        activityId,
         offerId: slot.offer!.id,
         // The slots of a stage rule are the stages the offer has, each with its position.
         position: stagePosition(slot.offer!, slot.n)!,
@@ -181,9 +189,11 @@ function expandRule(rule: ActivityRule, slot: Slot, suffix: string): ActivityPla
     variant,
     repeat: _repeat,
     offerKinds: _offerKinds,
+    endsNotBefore,
     ...fields
   } = rule;
   const row: Record<string, unknown> = { id: id + suffix, activity: rowActivity(rule, slot) };
+  if (endsNotBefore) row.endsNotBefore = rowActivity(rule, slot, endsNotBefore);
   for (const [key, value] of Object.entries(fields)) {
     if (key === 'cycles') continue;
     const resolved = resolve(value, slot);
@@ -224,6 +234,12 @@ export function expandRules(
       }),
     ),
   );
+}
+
+/** Display title of a declared activity rule, without its cycle or stage suffix. */
+export function activityTitle(catalogue: readonly ActivityRule[], id: string): string {
+  const rule = catalogue.find((item) => item.id === id);
+  return rule?.title ?? (typeof rule?.name === 'string' ? rule.name : id);
 }
 
 /** The slot narrowed to the offers of the kinds a rule addresses; `undefined` when none is left. */

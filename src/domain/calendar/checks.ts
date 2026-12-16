@@ -47,6 +47,7 @@ export const checks = {
   'link-not-generated': { label: 'Data cuja atividade não alcança a oferta', resolver: 'none' },
   'activity-record': { label: 'Data de atividade com registro inválido', resolver: 'campus' },
   'deadline-late': { label: 'Data posterior ao prazo', resolver: 'campus' },
+  'activity-order': { label: 'Data anterior à atividade que a precede', resolver: 'campus' },
   month: { label: 'Mês exigido', resolver: 'campus' },
   'min-hours': { label: 'Carga horária mínima', resolver: 'campus' },
   'exact-days': { label: 'Total exato de dias', resolver: 'campus' },

@@ -97,6 +97,8 @@ export interface ActivityPlanItem {
   name: string;
   required?: boolean;
   deadline?: CivilDate;
+  /** Activity in the same slot whose end date this activity's dates must not precede. */
+  endsNotBefore?: ActivityRef;
   minHours?: number;
   /** Days the linked dates must add up to, exactly, within the calendar year. */
   exactDays?: number;
