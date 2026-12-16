@@ -107,7 +107,6 @@ export const consup2922027Policy: CalendarPolicy = {
       'Art. 3º, § 2º: prorrogação de prazos por feriado municipal ou recesso dele decorrente.',
       'Art. 9º: relação de cursos e vagas enviada à Proens até 31/05/2027.',
       'Art. 12: datas de Jogos do IFPR, SE²P²IN e outros eventos institucionais, quando definidas.',
-      'Art. 13: finalidades dos sábados letivos.',
       'Art. 15: encaminhamento à Proens com 60 dias de antecedência do início do ano letivo.',
     ],
   },

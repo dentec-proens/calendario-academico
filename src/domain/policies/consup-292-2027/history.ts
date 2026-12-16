@@ -169,6 +169,15 @@ export const rulesetChanges: readonly RulesetChange[] = [
     summary:
       'Os prazos de trancamento de curso e de cancelamento de matrícula em componente valem só para os cursos técnicos subsequentes e de graduação, a que o inciso VII se destina, e deixam de se aplicar ao técnico integrado: não há mais cadastro dessas datas para ofertas integradas. Ao salvar, uma data já registrada deixa de alcançar as ofertas integradas e sai do calendário quando só alcançava elas.',
   },
+  {
+    version: 'consup-292-2027-v20',
+    date: civilDate('2026-12-16'),
+    effect: 'tightens',
+    criteria: ['saturdays'],
+    source: 'Arts. 5º e 13 da Resolução 292',
+    summary:
+      'A revisão passa a listar os sábados letivos cadastrados em critério próprio, para o parecerista conferir se as atividades descritas caracterizam dia letivo com efetiva participação de professores e estudantes.',
+  },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;
 /** v16 was the first version whose per-criterion fingerprints were recorded; see `CalendarPolicy`. */

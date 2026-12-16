@@ -810,6 +810,34 @@ window.reviewUiTest = {
     snapshot.calendar = { ...snapshot.calendar, courses };
     publish();
   },
+  publishSaturdays() {
+    const state = calendarOffersFixture();
+    state.events.push(
+      {
+        id: 'sat-1',
+        name: 'Reposição de aulas (sexta-feira)',
+        start: civilDate('2027-03-13'),
+        end: civilDate('2027-03-13'),
+        effect: 'include',
+        category: 'sabado',
+        offers: ['integrado', 'graduacao'],
+      },
+      {
+        id: 'sat-2',
+        name: 'Conselho de classe',
+        start: civilDate('2027-05-15'),
+        end: civilDate('2027-05-15'),
+        effect: 'include',
+        category: 'sabado',
+        offers: ['integrado'],
+      },
+    );
+    const updated = reviewSupport({ ...reviewRecord(), state }, state.events);
+    snapshot.criteria = updated.criteria as Support['criteria'];
+    snapshot.scopeConfirmed = updated.scopeConfirmed;
+    listeners.forEach((listener) => listener.refresh());
+    listeners.forEach((listener) => listener.notify());
+  },
 };
 declare global {
   interface Window {
@@ -834,6 +862,7 @@ declare global {
       publishSavedSuggestion: () => void;
       resolvePendingSave: () => void;
       publishCourses: (courses: string) => void;
+      publishSaturdays: () => void;
     };
   }
 }

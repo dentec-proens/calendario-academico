@@ -488,3 +488,144 @@ test('a calendar with a single offer names no offer in its records', () => {
   expect(records.length).toBeGreaterThan(0);
   expect(records.every((record) => record.offers.length === 0)).toBe(true);
 });
+
+test('saturdays without any inclusion suggest not applicable', () => {
+  const state = calendarOffersFixture();
+  const criterion = criterionOf(support(state), 'saturdays');
+  expect(criterion.evidence).toEqual({ kind: 'saturdays', rows: [] });
+  expect(criterion.suggestion).toBe('NAO_APLICAVEL');
+  expect(criterion.initial.finding).toBe('APLICABILIDADE');
+});
+
+test('saturdays list local inclusions covering Saturdays, merged across offers, without suggesting a result', () => {
+  const state = calendarOffersFixture();
+  state.events.push(
+    {
+      id: 'sat-2',
+      name: 'Mostra de Cursos',
+      start: civilDate('2027-05-15'),
+      end: civilDate('2027-05-15'),
+      effect: 'include',
+      category: 'sabado',
+      offers: ['integrado'],
+    },
+    {
+      id: 'sat-1-int',
+      name: 'Reposição de aulas (segunda-feira)',
+      start: civilDate('2027-03-13'),
+      end: civilDate('2027-03-13'),
+      effect: 'include',
+      category: 'sabado',
+      offers: ['integrado'],
+    },
+    {
+      id: 'sat-1-grad',
+      name: 'Reposição de aulas (segunda-feira)',
+      start: civilDate('2027-03-13'),
+      end: civilDate('2027-03-13'),
+      effect: 'include',
+      category: 'sabado',
+      offers: ['graduacao'],
+    },
+    {
+      id: 'sat-range',
+      name: 'Semana Acadêmica',
+      start: civilDate('2027-06-11'),
+      end: civilDate('2027-06-12'),
+      effect: 'include',
+      category: 'evento',
+      offers: ['graduacao'],
+    },
+    {
+      id: 'sat-note',
+      name: 'Sábado apenas informativo',
+      start: civilDate('2027-04-17'),
+      end: civilDate('2027-04-17'),
+      effect: 'note',
+      category: 'evento',
+      offers: ['integrado'],
+    },
+    {
+      id: 'sat-exclude',
+      name: 'Feriado em sábado',
+      start: civilDate('2027-05-01'),
+      end: civilDate('2027-05-01'),
+      effect: 'exclude',
+      category: 'feriado',
+      offers: ['integrado'],
+    },
+    {
+      id: 'sat-inverted',
+      name: 'Intervalo inválido',
+      start: civilDate('2027-07-10'),
+      end: civilDate('2027-07-03'),
+      effect: 'include',
+      category: 'sabado',
+      offers: ['integrado'],
+    },
+    {
+      id: 'weekday-include',
+      name: 'Inclusão em dia útil',
+      start: civilDate('2027-04-19'),
+      end: civilDate('2027-04-19'),
+      effect: 'include',
+      category: 'evento',
+      offers: ['integrado'],
+    },
+  );
+  const criterion = criterionOf(support(state), 'saturdays');
+  expect(criterion.evidence).toEqual({
+    kind: 'saturdays',
+    rows: [
+      {
+        name: 'Reposição de aulas (segunda-feira)',
+        start: '2027-03-13',
+        end: '2027-03-13',
+        offers: ['Técnico integrado', 'Licenciatura em Química'],
+      },
+      {
+        name: 'Mostra de Cursos',
+        start: '2027-05-15',
+        end: '2027-05-15',
+        offers: ['Técnico integrado'],
+      },
+      {
+        name: 'Semana Acadêmica',
+        start: '2027-06-11',
+        end: '2027-06-12',
+        offers: ['Licenciatura em Química'],
+      },
+    ],
+  });
+  expect(criterion.suggestion).toBeNull();
+  expect(criterion.initial.finding).toBe('REGISTROS_LOCALIZADOS');
+  expect(criterion.toCheck).toEqual([
+    expect.stringContaining('participação de professores e estudantes'),
+  ]);
+});
+
+test('saturdays name no offer in a single-offer calendar', () => {
+  const state = calendarOffersFixture();
+  state.offers = state.offers.filter((offer) => offer.id === 'integrado');
+  state.events.push({
+    id: 'sat-only',
+    name: 'Reposição de aulas',
+    start: civilDate('2027-03-13'),
+    end: civilDate('2027-03-13'),
+    effect: 'include',
+    category: 'sabado',
+    offers: ['integrado'],
+  });
+  const criterion = criterionOf(support(state), 'saturdays');
+  expect(criterion.evidence).toEqual({
+    kind: 'saturdays',
+    rows: [
+      {
+        name: 'Reposição de aulas',
+        start: '2027-03-13',
+        end: '2027-03-13',
+        offers: [],
+      },
+    ],
+  });
+});

@@ -33,6 +33,15 @@ export const criteria = frozenCriteria([
     pattern: null,
   },
   {
+    id: 'saturdays',
+    title: 'Sábados letivos',
+    requirement:
+      'Sábados letivos são opcionais, para regularizar o calendário ou atender às atividades letivas dos PPCs. Cada sábado contado como dia letivo deve prever atividade de ensino, pesquisa, extensão ou inovação com efetiva participação de professores e estudantes.',
+    source: 'Arts. 5º e 13',
+    item: 'Art. 13',
+    pattern: null,
+  },
+  {
     id: 'minutes',
     title: 'Atas do CGPC e do Codic',
     requirement:

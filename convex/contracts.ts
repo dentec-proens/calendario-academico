@@ -326,6 +326,17 @@ const reviewEvidence = v.union(
       }),
     ),
   }),
+  v.object({
+    kind: v.literal('saturdays'),
+    rows: v.array(
+      v.object({
+        name: v.string(),
+        start: v.string(),
+        end: v.string(),
+        offers: v.array(v.string()),
+      }),
+    ),
+  }),
   v.object({ kind: v.literal('search') }),
   v.object({ kind: v.literal('documental') }),
   v.object({ kind: v.literal('unavailable'), reason: v.string() }),

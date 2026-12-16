@@ -109,7 +109,7 @@ test('initial analysis identifies a measurable deficit without assuming document
       applicableNorm: 'Norma confirmada pelo revisor',
     },
   );
-  assert.equal((doc.html.match(/<tr>/g) || []).length, 31);
+  assert.equal((doc.html.match(/<tr>/g) || []).length, 32);
   assert(doc.html.includes('Fonte: Arts. 4º e 5º.'));
   assert(!doc.html.includes('Referência do modelo'));
   assert(!doc.html.includes('proposta automática, não confirmada'));

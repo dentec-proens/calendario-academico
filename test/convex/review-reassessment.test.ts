@@ -215,10 +215,12 @@ test('new rules join the criteria they reopen to those the parecer still carries
       .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
       .unique();
     await ctx.db.patch(row!._id, {
-      rulesetVersion: 'consup-292-2027-v18',
-      entries: row!.entries.map((entry) =>
-        entry.id === 'I' ? { ...entry, status: 'PENDENTE' as const, reviewed: false } : entry,
-      ),
+      rulesetVersion: 'consup-292-2027-v19',
+      entries: row!.entries
+        .filter((entry) => entry.id !== 'saturdays')
+        .map((entry) =>
+          entry.id === 'I' ? { ...entry, status: 'PENDENTE' as const, reviewed: false } : entry,
+        ),
       reassessment: {
         reopened: ['I'],
         rulesetVersion: 'consup-292-2027-v17',
@@ -226,28 +228,19 @@ test('new rules join the criteria they reopen to those the parecer still carries
       },
     });
   });
-  // v19 reopens course withdrawal and cancellation (VII); "I" is still to reassess.
-  expect((await support(f, id)).reopenedCriteria).toEqual(['VII']);
+  // v20 reopens Saturdays ("saturdays", absent from v19 entries); "I" is still to reassess.
+  expect((await support(f, id)).reopenedCriteria).toEqual(['saturdays']);
   await saveReview(f.ana, id, {
     entry: (criterion) =>
-      criterion === 'I' || criterion === 'VII'
+      criterion === 'I' || criterion === 'saturdays'
         ? { status: 'ATENDIDO', reviewed: false }
         : undefined,
   });
   const reopened = await support(f, id);
   expect(reopened.review?.reassessment).toEqual({
-    reopened: ['I', 'VII'],
+    reopened: ['I', 'saturdays'],
     rulesetVersion: 'consup-292-2027-v17',
-    previous: [
-      { ...previous, rulesetVersion: 'consup-292-2027-v17' },
-      {
-        id: 'VII',
-        status: 'ATENDIDO',
-        notes: '',
-        reviewed: true,
-        rulesetVersion: 'consup-292-2027-v18',
-      },
-    ],
+    previous: [{ ...previous, rulesetVersion: 'consup-292-2027-v17' }],
   });
   const { page } = await f.ana.query(api.reviews.reviewQueue, {
     status: 'em_revisao',
@@ -257,23 +250,15 @@ test('new rules join the criteria they reopen to those the parecer still carries
   // On a new submission, the confirmation keeps only what is still to reassess.
   await saveReview(f.ana, id, {
     entry: (criterion) =>
-      criterion === 'VII' ? { status: 'ATENDIDO', reviewed: false } : undefined,
+      criterion === 'saturdays' ? { status: 'ATENDIDO', reviewed: false } : undefined,
   });
   await act(f.ana, id, 'return', { note: 'Ajuste.' });
   await act(f.campus, id, 'submit');
   await confirm(f, id);
   expect((await support(f, id)).review?.reassessment).toEqual({
-    reopened: ['VII'],
+    reopened: ['saturdays'],
     rulesetVersion: 'consup-292-2027-v17',
-    previous: [
-      {
-        id: 'VII',
-        status: 'ATENDIDO',
-        notes: '',
-        reviewed: true,
-        rulesetVersion: 'consup-292-2027-v18',
-      },
-    ],
+    previous: [],
   });
   // Once nothing is left, the next submission's confirmation leaves it behind.
   await saveReview(f.ana, id);

@@ -378,6 +378,26 @@ function Computed({ evidence, calendarYear }: { evidence: Evidence; calendarYear
       );
     case 'coverage':
       return <CoverageList rows={evidence.rows} calendarYear={calendarYear} />;
+    case 'saturdays':
+      if (!evidence.rows.length)
+        return <p className="review-evidence__muted">Nenhum sábado letivo cadastrado.</p>;
+      return (
+        <OfferGroups
+          groups={byOffers(evidence.rows)}
+          named
+          render={(group) => (
+            <ul className="review-lines">
+              {group.map((row, index) => (
+                <Line
+                  key={`${row.start}:${row.end}:${row.name}:${index}`}
+                  label={row.name}
+                  dates={<DateCell dates={[row]} calendarYear={calendarYear} />}
+                />
+              ))}
+            </ul>
+          )}
+        />
+      );
     case 'unavailable':
       return (
         <p className="review-evidence__issue">

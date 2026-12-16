@@ -433,13 +433,16 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
   const f = await fixture();
   const id = await f.submitted();
   await saveReview(f.ana, id);
-  const stamp = (rulesetVersion: string | undefined) =>
+  const stamp = (rulesetVersion: string | undefined, drop?: string) =>
     f.client.run(async (ctx) => {
       const row = await ctx.db
         .query('reviews')
         .withIndex('by_calendarId', (q) => q.eq('calendarId', id))
         .unique();
-      await ctx.db.patch(row!._id, { rulesetVersion });
+      await ctx.db.patch(row!._id, {
+        rulesetVersion,
+        ...(drop ? { entries: row!.entries.filter((entry) => entry.id !== drop) } : {}),
+      });
     });
   const opened = async (status: 'em_revisao' | 'revisado' = 'em_revisao') => {
     const support = await f.ana.query(api.reviews.review, { id });
@@ -451,10 +454,10 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
   expect(current).toMatchObject({ criteria: null, reopened: null });
   expect(current.reviewed).toBe(current.total);
 
-  // v19 takes course withdrawal and cancellation (VII) off integrated offers, and nothing else.
-  await stamp('consup-292-2027-v18');
+  // v20 adds Saturdays as a criterion of its own (absent from v19 entries), and nothing else.
+  await stamp('consup-292-2027-v19', 'saturdays');
   expect(await opened()).toEqual({
-    criteria: ['VII'],
+    criteria: ['saturdays'],
     reviewed: current.total - 1,
     total: current.total,
     reopened: 1,
@@ -463,17 +466,17 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
   // Once the parecer can no longer change, the list counts what was saved, as its page shows it.
   await f.client.run((ctx) => ctx.db.patch(id, { status: 'revisado' }));
   expect(await opened('revisado')).toMatchObject({
-    reviewed: current.total,
+    reviewed: current.total - 1,
     total: current.total,
     reopened: null,
   });
   await f.client.run((ctx) => ctx.db.patch(id, { status: 'em_revisao' }));
 
-  // Saved with withdrawal still to assess, the parecer is current under the new rules and keeps
+  // Saved with Saturdays still to assess, the parecer is current under the new rules and keeps
   // what they reopened, so the list still counts it to reassess.
-  const withdrawalPending = (criterion: string) =>
-    criterion === 'VII' ? { status: 'ATENDIDO' as const, reviewed: false } : undefined;
-  await saveReview(f.ana, id, { acknowledgeStale: false, entry: withdrawalPending });
+  const saturdaysPending = (criterion: string) =>
+    criterion === 'saturdays' ? { status: 'ATENDIDO' as const, reviewed: false } : undefined;
+  await saveReview(f.ana, id, { acknowledgeStale: false, entry: saturdaysPending });
   expect(await opened()).toEqual({
     criteria: null,
     reviewed: current.total - 1,
@@ -490,8 +493,8 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
     reopened: null,
   });
   expect((await f.ana.query(api.reviews.review, { id })).review?.reassessment).toMatchObject({
-    reopened: ['VII'],
-    rulesetVersion: 'consup-292-2027-v18',
+    reopened: ['saturdays'],
+    rulesetVersion: 'consup-292-2027-v19',
   });
 
   // A parecer saved without a ruleset version cannot tell what still holds.

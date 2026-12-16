@@ -8,6 +8,7 @@ import {
   type TeachingState,
 } from '../calendar/model.ts';
 import { calendarOffers, labelFor, offerFor, stageCycle } from '../calendar/offers.ts';
+import { parseDate } from '../civil-date.ts';
 import { automaticEventSource } from '../calendar/counting/core.ts';
 import { isInternalDate } from '../calendar/internal-dates.ts';
 import { evaluatePlan, type ActivityEvaluation } from '../calendar/activities/plan-evaluation.ts';
@@ -57,6 +58,16 @@ export type ReviewEvidence =
         coverage: ActivityEvaluation['coverage'];
         issues: string[];
         warnings: string[];
+      }[];
+    }
+  | {
+      kind: 'saturdays';
+      rows: {
+        name: string;
+        start: string;
+        end: string;
+        /** The offers the date reaches, by name; empty in a calendar with a single offer. */
+        offers: string[];
       }[];
     }
   /** The records found by name and category, listed in `candidates`. */
@@ -361,6 +372,66 @@ function teacherVacations({ state, localEvents }: EvidenceContext): Measured {
   };
 }
 
+const DAY = 86_400_000;
+const includesSaturday = (event: Pick<CalendarEvent, 'start' | 'end'>) => {
+  const start = parseDate(event.start);
+  const end = parseDate(event.end);
+  if (end < start) return false;
+  const daysToSaturday = 6 - new Date(start).getUTCDay();
+  return (end - start) / DAY >= daysToSaturday;
+};
+
+/**
+ * Every local inclusion covering a Saturday: the reviewer checks whether the described activity
+ * constitutes a teaching day with effective participation of teachers and students (Arts. 5º and 13).
+ */
+function saturdays({ state, localEvents }: EvidenceContext): Measured {
+  const included = localEvents.filter(
+    (event) => !isInternalDate(event) && event.effect === 'include' && includesSaturday(event),
+  );
+  if (!included.length)
+    return {
+      evidence: { kind: 'saturdays', rows: [] },
+      finding: 'APLICABILIDADE',
+      suggestion: 'NAO_APLICAVEL',
+    };
+  const order = calendarOffers(state).map((offer) => offer.id);
+  const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+  const merged = new Map<
+    string,
+    { name: string; start: string; end: string; offerIds: Set<string> }
+  >();
+  for (const event of included) {
+    const key = JSON.stringify([event.name, event.start, event.end]);
+    const line = merged.get(key) ?? {
+      name: event.name,
+      start: event.start,
+      end: event.end,
+      offerIds: new Set<string>(),
+    };
+    for (const id of event.offers) line.offerIds.add(id);
+    merged.set(key, line);
+  }
+  const rows = byDate(
+    [...merged.values()].map(({ name, start, end, offerIds }) => ({
+      name,
+      start,
+      end,
+      offers:
+        order.length > 1
+          ? [...offerIds].toSorted((a, b) => rank(a) - rank(b)).map((id) => labelFor(state, id))
+          : [],
+    })),
+  );
+  return {
+    evidence: { kind: 'saturdays', rows },
+    finding: 'REGISTROS_LOCALIZADOS',
+    toCheck: [
+      'Confira se a descrição de cada sábado indica atividade letiva com efetiva participação de professores e estudantes.',
+    ],
+  };
+}
+
 /**
  * The criteria the system measures, by the identifiers every review policy declares. Those
  * identifiers are already stable: saved reviews and activity rules refer to them.
@@ -369,6 +440,7 @@ export const measuredCriteria: Readonly<Record<string, (context: EvidenceContext
   annual,
   semester,
   window: schoolYear,
+  saturdays,
   I: periods,
   III: schoolVacations,
   IV: teacherVacations,

@@ -1567,3 +1567,47 @@ test('the parecer header shows the calendar courses and clamps long lists with a
   await page.evaluate(() => window.reviewUiTest.publishCourses(''));
   await expect(courses).toHaveCount(0);
 });
+
+test('the parecer lists teaching Saturdays so the reviewer can assess their descriptions and add notes', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.goto(await fixtureServer('review'));
+  await page.locator('[data-open-review]').first().click();
+
+  const saturdays = page.locator('#review-items > li:has([data-fields="saturdays"])');
+  await expect(saturdays.locator('h3')).toHaveText('Sábados letivos');
+  await expect(saturdays.locator('[data-registered="saturdays"]')).toContainText(
+    'Nenhum sábado letivo cadastrado.',
+  );
+
+  await page.locator('#review-tab').click();
+  await page.evaluate(() => window.reviewUiTest.publishSaturdays());
+  await page.locator('[data-open-review]').first().click();
+
+  const registered = saturdays.locator('[data-registered="saturdays"]');
+  await expect(registered).toContainText('Reposição de aulas (sexta-feira)');
+  await expect(registered).toContainText('13 mar');
+  await expect(registered).toContainText('Conselho de classe');
+  await expect(registered).toContainText('15 mai');
+  await expect(registered).toContainText('Técnico integrado e Licenciatura em Química');
+  await expect(saturdays.locator('[data-check="saturdays"]')).toContainText(
+    'efetiva participação de professores e estudantes',
+  );
+  await expect(saturdays.locator('[data-suggestion="saturdays"]')).toHaveCount(0);
+
+  await holdTimers(page);
+  await saturdays.locator('[data-choice="NAO_ATENDIDO"]').click();
+  await saturdays
+    .locator('[data-notes="saturdays"]')
+    .fill('O sábado de 15/05 (Conselho de classe) não prevê participação de estudantes.');
+  await page.clock.runFor(2000);
+  await expect.poll(() => saves(page)).toBe(1);
+  const saved = await page.evaluate(() => window.reviewUiTest.calls.lastSave);
+  expect(saved?.entries.find((entry) => entry.id === 'saturdays')).toEqual({
+    id: 'saturdays',
+    status: 'NAO_ATENDIDO',
+    reviewed: true,
+    notes: 'O sábado de 15/05 (Conselho de classe) não prevê participação de estudantes.',
+  });
+});
