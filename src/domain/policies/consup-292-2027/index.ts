@@ -3,7 +3,7 @@ import { calendarOffers, scopeStatus } from '../../calendar/offers.ts';
 import type { CalendarPolicy } from '../contract.ts';
 import { citation, criteriaFingerprintedSince, rulesetChanges, rulesetVersion } from './history.ts';
 import { rules, requirements, applicability, excluded } from './requirements.ts';
-import { criteria } from './criteria.ts';
+import { criteria, reviewSections } from './criteria.ts';
 import { isTeacherVacation } from '../../reviews/criterion.ts';
 import { observances } from './observances.ts';
 
@@ -79,6 +79,7 @@ export const consup2922027Policy: CalendarPolicy = {
       norm: citation,
     },
     criteria,
+    sections: reviewSections,
     citation,
     citationUrl:
       'https://sei.ifpr.edu.br/sei/publicacoes/controlador_publicacoes.php?acao=publicacao_visualizar&id_documento=4606058&id_orgao_publicacao=0',

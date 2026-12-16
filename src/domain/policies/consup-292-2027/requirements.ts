@@ -99,7 +99,7 @@ export const rules: ActivityRule[] = [
         name: (s) =>
           `${stageNumber(s, 'etapa de avaliação')} — início e término — ${stageCycle(s)}`,
         basis: 'Art. 11, I',
-        group: 'teaching',
+        group: 'assessment',
         criterion: 'I',
         category: 'limite',
         variant: 'stage',
@@ -110,7 +110,7 @@ export const rules: ActivityRule[] = [
         name: (s) =>
           `Prazo de lançamento dos resultados (rendimento e frequência) da ${stageNumber(s)} — ${stageCycle(s)}`,
         basis: 'Art. 11, IX',
-        group: 'teaching',
+        group: 'assessment',
         criterion: 'IX',
       },
       // Art. 11, XIII, names councils, pedagogical collectives and pedagogical meetings; campuses
@@ -124,7 +124,7 @@ export const rules: ActivityRule[] = [
         basis: 'Art. 11, XIII',
         decision: 'por etapa apenas no técnico integrado (consup-292-2027-v11)',
         optionalFor: councilOnlyOnIntegrated,
-        group: 'teaching',
+        group: 'assessment',
         criterion: 'XIII',
         category: 'conselho',
       },
@@ -139,7 +139,7 @@ export const rules: ActivityRule[] = [
         decision: 'mesma atividade do conselho de classe da etapa (consup-292-2027-v11)',
         mergedInto: 'council',
         optionalFor: meetingInCouncil,
-        group: 'teaching',
+        group: 'assessment',
         criterion: 'XIII',
         category: 'institucional',
       },
@@ -175,7 +175,7 @@ export const rules: ActivityRule[] = [
         id: 'final',
         ...perTerm('Prazo de lançamento do resultado final (rendimento e frequência)'),
         basis: 'Art. 11, X',
-        group: 'teaching',
+        group: 'assessment',
         criterion: 'X',
       },
       {
@@ -184,24 +184,23 @@ export const rules: ActivityRule[] = [
         basis: 'Art. 11, XI',
         decision: 'fechamento não antecede o prazo dos resultados finais (consup-292-2027-v21)',
         endsNotBefore: 'final',
-        group: 'teaching',
+        group: 'assessment',
         criterion: 'XI',
-      },
-      {
-        id: 'recognition',
-        ...perTerm(
-          'Aproveitamento de estudos, certificação de conhecimentos e equivalência de estágio',
-        ),
-        basis: 'Art. 11, VI',
-        group: 'admission',
-        criterion: 'VI',
       },
       {
         id: 'final-appeal',
         ...perTerm('Prazo para estudantes solicitarem revisão de resultados finais'),
         basis: 'Art. 11, XIV',
-        group: 'admission',
+        group: 'assessment',
         criterion: 'XIV',
+      },
+      {
+        id: 'registration',
+        ...perTerm('Período destinado à matrícula de ingressantes'),
+        basis: 'Regra local de ingresso',
+        reason: 'Defina ingresso e eventual exigência com fonte por oferta e período.',
+        intake: true,
+        group: 'admission',
       },
       {
         id: 'enrolment',
@@ -220,6 +219,15 @@ export const rules: ActivityRule[] = [
         optionalFor: notOnIntegrated,
         group: 'admission',
         criterion: 'V',
+      },
+      {
+        id: 'recognition',
+        ...perTerm(
+          'Aproveitamento de estudos, certificação de conhecimentos e equivalência de estágio',
+        ),
+        basis: 'Art. 11, VI',
+        group: 'admission',
+        criterion: 'VI',
       },
       // Art. 11, VII, names two deadlines; v7 declares each as its own activity. A date linked
       // to `withdrawal` before v7 keeps meaning the course withdrawal deadline. The inciso addresses
@@ -242,14 +250,6 @@ export const rules: ActivityRule[] = [
         group: 'admission',
         criterion: 'VII',
       },
-      {
-        id: 'registration',
-        ...perTerm('Período destinado à matrícula de ingressantes'),
-        basis: 'Regra local de ingresso',
-        reason: 'Defina ingresso e eventual exigência com fonte por oferta e período.',
-        intake: true,
-        group: 'admission',
-      },
     ],
   ),
   ...declareRules(
@@ -258,13 +258,13 @@ export const rules: ActivityRule[] = [
       each: { basis: 'Art. 11, XII', term: (s) => s.term, criterion: 'XII' },
     },
     [
-      { id: 'pit', ...perSemester('Prazo de entrega do PIT'), group: 'teaching' },
-      { id: 'rit', ...perSemester('Prazo de entrega do RIT'), group: 'teaching' },
       {
         id: 'teaching-plan',
         ...perSemester('Prazo de entrega do Plano de Ensino'),
         group: 'teaching',
       },
+      { id: 'pit', ...perSemester('Prazo de entrega do PIT'), group: 'teaching' },
+      { id: 'rit', ...perSemester('Prazo de entrega do RIT'), group: 'teaching' },
     ],
   ),
   ...declareRules({ repeat: 'once' }, [
@@ -272,7 +272,7 @@ export const rules: ActivityRule[] = [
       id: 'extraordinary-council',
       name: 'Conselho de classe/coletivo pedagógico extraordinário para revisão dos resultados finais',
       basis: 'Art. 11, XV',
-      group: 'campus',
+      group: 'assessment',
       criterion: 'XV',
       category: 'conselho',
     },
@@ -384,7 +384,7 @@ export const rules: ActivityRule[] = [
       name: 'Formação pedagógica',
       basis: 'Art. 11, XXII',
       minHours: 40,
-      group: 'campus',
+      group: 'teaching',
       criterion: 'XXII',
       category: 'formacao',
     },
@@ -393,7 +393,7 @@ export const rules: ActivityRule[] = [
       name: 'Planejamento/replanejamento coletivo',
       basis: 'Art. 11, XXIII',
       minHours: 20,
-      group: 'campus',
+      group: 'teaching',
       criterion: 'XXIII',
       category: 'formacao',
     },

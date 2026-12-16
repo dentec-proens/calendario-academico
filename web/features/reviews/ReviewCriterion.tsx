@@ -23,7 +23,6 @@ const suggestionLabels: Record<NonNullable<Criterion['suggestion']>, string> = {
 export default function ReviewCriterion({
   calendarYear,
   criterion,
-  number,
   entry,
   changed,
   busy,
@@ -35,7 +34,6 @@ export default function ReviewCriterion({
 }: {
   calendarYear: number;
   criterion: Criterion;
-  number: number;
   entry: Entry;
   changed: boolean;
   busy: boolean;
@@ -72,12 +70,9 @@ export default function ReviewCriterion({
 
   return (
     <li className="review-item" aria-labelledby={`criterion-title-${criterion.id}`} hidden={hidden}>
-      <span className="review-item__number" aria-hidden="true">
-        {String(number).padStart(2, '0')}
-      </span>
       <div className="review-item__content">
         <div className="review-item__heading">
-          <h3 id={`criterion-title-${criterion.id}`}>{criterion.title}</h3>
+          <h5 id={`criterion-title-${criterion.id}`}>{criterion.title}</h5>
           <span className="review-item__source">{criterion.source}</span>
           <StatusBadge
             tone={changed ? 'warning' : !pending && !proposal ? 'success' : 'neutral'}
@@ -98,16 +93,16 @@ export default function ReviewCriterion({
         </div>
         <div className="review-item__comparison">
           <section className="review-item__rule" data-rule={criterion.id}>
-            <h4>A regra exige</h4>
+            <h6>A regra exige</h6>
             {criterion.requirement ? <p>{criterion.requirement}</p> : null}
             <RuleScope scope={criterion.scope} />
           </section>
           <section className="review-item__registered" data-registered={criterion.id}>
-            <h4>Registrado no calendário</h4>
+            <h6>Registrado no calendário</h6>
             <ReviewEvidence criterion={criterion} calendarYear={calendarYear} />
             {criterion.toCheck.length ? (
               <div className="review-item__check" data-check={criterion.id}>
-                <h5>Confira</h5>
+                <p className="review-item__check-title">Confira</p>
                 <ul>
                   {criterion.toCheck.map((text) => (
                     <li key={text}>{text}</li>

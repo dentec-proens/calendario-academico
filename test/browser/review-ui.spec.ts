@@ -50,7 +50,7 @@ test('2027 rules send legacy assessments back to the reviewer and show them besi
     'todos os critérios voltaram a “A avaliar”',
   );
   await expect(page.locator('[data-review-filter="PENDENTE"]')).toHaveText(
-    `A avaliar ${await page.locator('#review-items > li').count()}`,
+    `A avaliar ${await page.locator('#review-items .review-item').count()}`,
   );
   expect(await page.evaluate(() => window.reviewUiTest.calls.saves)).toBe(0);
 });
@@ -71,7 +71,7 @@ test('tightened rules reopen only their criteria, keep the others and save as th
   await expect(action).toHaveText('Reavaliar parecer');
   await action.click();
 
-  const transfer = page.locator('#review-items > li:has([data-fields="VIII"])');
+  const transfer = page.locator('#review-items .review-item:has([data-fields="VIII"])');
   await expect(transfer.locator('[data-origin]')).toHaveText('A avaliar');
   await expect(transfer.locator('[data-reopened]')).toHaveText('Regra alterada');
   await expect(transfer.locator('[data-choice="PENDENTE"]')).toHaveAttribute(
@@ -81,7 +81,7 @@ test('tightened rules reopen only their criteria, keep the others and save as th
   await expect(transfer.locator('[data-previous]')).toHaveText(
     'Avaliação anterior (regras v16): Não aplicável — Edital a critério do campus.',
   );
-  const annual = page.locator('#review-items > li:has([data-fields="annual"])');
+  const annual = page.locator('#review-items .review-item:has([data-fields="annual"])');
   await expect(annual.locator('[data-origin]')).toHaveText('Salvo');
   await expect(annual.locator('[data-choice="ATENDIDO"]')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('[data-reopened]')).toHaveCount(1);
@@ -141,7 +141,7 @@ test('a reassessment in progress keeps its reopened criteria when the parecer is
   await page.evaluate(() => window.reviewUiTest.publishTightenedReview());
   await page.getByRole('tab', { name: 'Em análise' }).click();
   await page.locator('[data-open-review="synthetic-review"]').click();
-  const transfer = page.locator('#review-items > li:has([data-fields="VIII"])');
+  const transfer = page.locator('#review-items .review-item:has([data-fields="VIII"])');
   // Any other edit saves the parecer under the new rules, with the transfer still to assess.
   await fillNote(page, 'Observação 21 completa');
   await expect.poll(() => saves(page)).toBe(1);
@@ -285,7 +285,7 @@ test('direct review separates the rule, the record and the assessment on keyboar
   await page.setViewportSize({ width: 1360, height: 1000 });
   await page.goto(fixtureUrl);
   await page.locator('[data-open-review]').first().click();
-  const item = '#review-items > li:first-child';
+  const item = '#review-items .review-criteria-section:first-child .review-item:first-child';
   const notes = `${item} textarea`;
   const notesToggle = page.locator(`${item} .review-item__notes summary`);
   const choice = `${item} [data-choice="ATENDIDO"]`;
@@ -500,10 +500,14 @@ test('an assessment saves by itself, without a notice, and opening a parecer sav
 }) => {
   await page.goto(await fixtureServer('review'));
   await page.locator('[data-open-review]').first().click();
-  await expect(page.locator('#review-items > li').first()).toBeVisible();
+  await expect(page.locator('#review-items .review-item').first()).toBeVisible();
   await expect(page.locator('.review-save-status')).toHaveText('O parecer ainda não foi salvo.');
   expect(await page.evaluate(() => window.reviewUiTest.calls.saves)).toBe(0);
-  await page.locator('#review-items > li').first().locator('[data-choice="ATENDIDO"]').click();
+  await page
+    .locator('#review-items .review-item')
+    .first()
+    .locator('[data-choice="ATENDIDO"]')
+    .click();
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   expect(await page.evaluate(() => window.reviewUiTest.calls.saves)).toBe(1);
   await expect(page.locator('#review-message')).toBeEmpty();
@@ -732,7 +736,11 @@ test('after new rules, an assessment saves by itself without a confirmation', as
   await page.getByRole('tab', { name: 'Em análise' }).click();
   await page.locator('[data-open-review]').first().click();
   await holdTimers(page);
-  await page.locator('#review-items > li').first().locator('[data-choice="ATENDIDO"]').click();
+  await page
+    .locator('#review-items .review-item')
+    .first()
+    .locator('[data-choice="ATENDIDO"]')
+    .click();
   await expect(page.locator('.review-save-status')).toHaveText('Alterações ainda não salvas.');
   await page.clock.runFor(2000);
   await expect.poll(() => saves(page)).toBe(1);
@@ -802,7 +810,7 @@ test('the review list states each parecer and names the next step', async ({
   await expect(action).toHaveText('Ver parecer');
   await page.locator('[data-assume-review="synthetic-review"]').click();
   await expect(page.locator('#review-assignee')).toHaveText('você');
-  const item = page.locator('#review-items > li').first();
+  const item = page.locator('#review-items .review-item').first();
   await item.locator('[data-choice="ATENDIDO"]').click();
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
@@ -853,7 +861,10 @@ test('a parecer nobody holds is read only until the reviewer assumes it', async 
   await expect(page.locator('#review-unassigned-notice')).toContainText(
     'Assuma o parecer para avaliá-lo.',
   );
-  const choice = page.locator('#review-items > li').first().locator('[data-choice="ATENDIDO"]');
+  const choice = page
+    .locator('#review-items .review-item')
+    .first()
+    .locator('[data-choice="ATENDIDO"]');
   await expect(choice).toBeDisabled();
   await expect(page.locator('.review-save-status')).toHaveText(
     'Parecer sem responsável: assuma-o para alterar.',
@@ -939,13 +950,13 @@ test('a suggestion waits for the reviewer, who may filter what is left to assess
   await page.goto(await fixtureServer('review'));
   await page.evaluate(() => window.reviewUiTest.publishCountedCalendar());
   await page.locator('[data-open-review]').first().click();
-  const items = page.locator('#review-items > li');
+  const items = page.locator('#review-items .review-item');
   await expect(items.first()).toBeVisible();
   const total = await items.count();
   const suggested = page.locator('[data-suggestion]').first();
   await expect(suggested).toContainText('Sugestão do sistema');
   const id = await suggested.getAttribute('data-suggestion');
-  const criterion = page.locator(`#review-items > li:has([data-fields="${id}"])`);
+  const criterion = page.locator(`#review-items .review-item:has([data-fields="${id}"])`);
   await expect(criterion.locator('[data-choice="PENDENTE"]')).toHaveAttribute(
     'aria-checked',
     'true',
@@ -1047,11 +1058,11 @@ test('a closed parecer shows a suggestion saved long ago as a proposal, not as a
   await page.evaluate(() => window.reviewUiTest.publishSavedSuggestion());
   await page.reload();
   await page.evaluate(() => window.reviewUiTest.publishSavedSuggestion());
-  const first = page.locator('#review-items > li').first();
+  const first = page.locator('#review-items .review-item').first();
   await expect(first.locator('[data-origin]')).toHaveText('Proposta automática, não confirmada');
   await expect(first.locator('[data-choice="ATENDIDO"]')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('[data-review-filter="PENDENTE"]')).toHaveText(
-    `A avaliar ${await page.locator('#review-items > li').count()}`,
+    `A avaliar ${await page.locator('#review-items .review-item').count()}`,
   );
 });
 
@@ -1100,17 +1111,30 @@ for (const width of [1360, 390]) {
     const related = item.locator('[data-records="related"]');
     await expect(related.locator('.review-line__label')).toHaveText([
       'Confraternização Universal',
+      'Recesso acadêmico e administrativo',
+      'Carnaval',
       'Feriado - Padroeira do município',
-      'Dia do Professor — feriado escolar',
+      'Dia do Professor',
       'Natal',
     ]);
     await expect(related.locator('.review-line__dates')).toHaveText([
       '1 jan',
+      '8 fev',
+      '9 fev',
       '8 set',
       '13 out',
       '25 dez',
     ]);
+    await expect(related.locator('[data-category-tag]')).toHaveText([
+      'Feriado',
+      'Recesso acadêmico e administrativo',
+      'Feriado',
+      'Feriado',
+      'Feriado',
+    ]);
     await expect(related.locator('[data-origin-tag]')).toHaveText([
+      'institucional',
+      'institucional',
       'institucional',
       'do campus',
       'Ajustada pelo campus; institucional: 15 out',
@@ -1286,19 +1310,19 @@ test('a resubmission marks the criteria of the return it answers and filters by 
   const origin = new URL(await fixtureServer('review')).origin;
   await page.goto(origin + '/revisoes/synthetic-review');
   // A first submission has no return behind it.
-  await expect(page.locator('#review-items > li').first()).toBeVisible();
+  await expect(page.locator('#review-items .review-item').first()).toBeVisible();
   await expect(page.locator('[data-review-filter="returned"]')).toHaveCount(0);
   await page.evaluate(() => window.reviewUiTest.publishAnsweredReturn());
   await expect(page.locator('#review-section-tab-envios')).toHaveText('Envios · 1 alteração');
   const returned = page.locator('[data-review-filter="returned"]');
   await expect(returned).toHaveText('Devolvidos 2');
-  const criterion = page.locator('#review-items > li:has([data-fields="VI"])');
+  const criterion = page.locator('#review-items .review-item:has([data-fields="VI"])');
   await expect(criterion.locator('[data-returned="VI"]')).toHaveText('Devolvido no envio 1');
   await expect(criterion.locator('[data-returned-note="VI"]')).toHaveText(
     'Na devolução do envio 1: Falta o prazo.',
   );
   await returned.click();
-  await expect(page.locator('#review-items > li:visible')).toHaveCount(2);
+  await expect(page.locator('#review-items .review-item:visible')).toHaveCount(2);
   // The submission that was returned names the criteria of that return beside its note.
   await openReviewTab(page, 'envios');
   await expect(page.locator('#submission-history [data-submission="1"]')).toContainText(
@@ -1316,7 +1340,7 @@ test('a failed save can be tried again from the fixed bar along the long list of
   await page.evaluate(() => {
     window.reviewUiTest.calls.failSave = true;
   });
-  const item = page.locator('#review-items > li').nth(10);
+  const item = page.locator('#review-items .review-item').nth(10);
   await item.scrollIntoViewIfNeeded();
   await item.locator('[data-choice="ATENDIDO"]').click();
   await expect(page.locator('#review-message')).toContainText('Falha sintética ao salvar');
@@ -1340,23 +1364,31 @@ test('the calendar and the assessment stay in view at the top along the criteria
   await page.goto(origin + '/revisoes/synthetic-review');
   const band = page.locator('#review-band');
   const heading = await page.locator('#review-heading').textContent();
-  const total = await page.locator('#review-items > li').count();
+  const total = await page.locator('#review-items .review-item').count();
   const reviewed =
     total - Number((await page.locator('[data-review-filter="PENDENTE"] strong').textContent())!);
   // While the summary is in view, the band would only repeat it.
   await expect(band.locator('.review-band__bar')).toBeHidden();
-  await page.locator('#review-items > li').nth(10).scrollIntoViewIfNeeded();
+  await page.locator('#review-items .review-item').nth(10).scrollIntoViewIfNeeded();
   await expect(band.locator('.review-band__bar')).toBeVisible();
   await expect(band).toContainText(heading!);
   await expect(band).toContainText(`${reviewed} de ${total} critérios avaliados`);
   await expect(band).toContainText('Primeiro envio');
   // The count follows the assessment before it is saved; the outcome shows below the band.
-  await page.locator('#review-items > li').nth(10).locator('[data-choice="ATENDIDO"]').click();
+  await page
+    .locator('#review-items .review-item')
+    .nth(10)
+    .locator('[data-choice="ATENDIDO"]')
+    .click();
   await expect(band).toContainText(`${reviewed + 1} de ${total} critérios avaliados`);
   await page.evaluate(() => {
     window.reviewUiTest.calls.failSave = true;
   });
-  await page.locator('#review-items > li').nth(10).locator('[data-choice="NAO_ATENDIDO"]').click();
+  await page
+    .locator('#review-items .review-item')
+    .nth(10)
+    .locator('[data-choice="NAO_ATENDIDO"]')
+    .click();
   await expect(page.locator('#review-message')).toContainText('Falha sintética ao salvar');
   await expect(band.locator('.review-band__bar')).toBeVisible();
   const [bar, message] = await Promise.all([
@@ -1377,7 +1409,7 @@ test('the band keeps the calendar in sight beside the sidebar and states what ch
   await page.goto(origin + '/revisoes/synthetic-review');
   await page.evaluate(() => window.reviewUiTest.publishResubmission());
   await expect(page.locator('#review-section-tab-envios')).toContainText('1 alteração');
-  await page.locator('#review-items > li').nth(10).scrollIntoViewIfNeeded();
+  await page.locator('#review-items .review-item').nth(10).scrollIntoViewIfNeeded();
   const band = page.locator('#review-band');
   await expect(band.locator('.review-band__bar')).toBeVisible();
   // The fixture's resubmission is the second, compared with the returned first.
@@ -1404,7 +1436,7 @@ test('concluding states why it is unavailable until the review allows it', async
   const reason = page.locator('#lifecycle-conclude-unavailable');
   await expect(conclude).toBeDisabled();
   await expect(reason).toContainText('Salve o parecer deste envio');
-  const item = page.locator('#review-items > li').first();
+  const item = page.locator('#review-items .review-item').first();
   await item.locator('[data-choice="ATENDIDO"]').click();
   await expect(reason).toContainText(
     'Aguarde o parecer ser salvo antes de encaminhar para publicação.',
@@ -1431,7 +1463,11 @@ test('an unmet criterion moves the emphasis to returning, with the buttons in pl
   const order = await actions.evaluateAll((buttons) =>
     buttons.map((button) => button.getAttribute('data-lifecycle-action')),
   );
-  await page.locator('#review-items > li').first().locator('[data-choice="NAO_ATENDIDO"]').click();
+  await page
+    .locator('#review-items .review-item')
+    .first()
+    .locator('[data-choice="NAO_ATENDIDO"]')
+    .click();
   await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
   await expect(conclude).toBeDisabled();
   await expect(page.locator('#lifecycle-conclude-unavailable')).toHaveText(
@@ -1575,8 +1611,8 @@ test('the parecer lists teaching Saturdays so the reviewer can assess their desc
   await page.goto(await fixtureServer('review'));
   await page.locator('[data-open-review]').first().click();
 
-  const saturdays = page.locator('#review-items > li:has([data-fields="saturdays"])');
-  await expect(saturdays.locator('h3')).toHaveText('Sábados letivos');
+  const saturdays = page.locator('#review-items .review-item:has([data-fields="saturdays"])');
+  await expect(saturdays.locator('h5')).toHaveText('Sábados letivos');
   await expect(saturdays.locator('[data-registered="saturdays"]')).toContainText(
     'Nenhum sábado letivo cadastrado.',
   );
@@ -1610,4 +1646,38 @@ test('the parecer lists teaching Saturdays so the reviewer can assess their desc
     reviewed: true,
     notes: 'O sábado de 15/05 (Conselho de classe) não prevê participação de estudantes.',
   });
+});
+
+test('the parecer groups criteria into semantic sections and hides empty sections when filtered', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.goto(await fixtureServer('review'));
+  await page.locator('[data-open-review]').first().click();
+
+  await expect(page.locator('#review-items .review-criteria-section__title')).toHaveText([
+    'Estrutura, dias letivos e férias',
+    'Ingresso, matrículas e vida acadêmica',
+    'Avaliação e resultados',
+    'Docentes: documentos e formação',
+    'Eventos, semanas e comunidade',
+    'Instrução processual',
+  ]);
+
+  const assessmentIds = await page
+    .locator('[data-review-section="assessment"] [data-fields]')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-fields')));
+  expect(assessmentIds).toEqual(['IX', 'XIII', 'X', 'XI', 'XIV', 'XV']);
+
+  // Marking one criterion in `assessment` as attended and filtering by ATENDIDO leaves only that section visible.
+  await page
+    .locator(
+      '[data-review-section="assessment"] .review-item:has([data-fields="XI"]) [data-choice="ATENDIDO"]',
+    )
+    .click();
+  await page.locator('[data-review-filter="ATENDIDO"]').click();
+  await expect(page.locator('#review-items .review-criteria-section:visible')).toHaveCount(1);
+  await expect(
+    page.locator('#review-items .review-criteria-section:visible .review-criteria-section__title'),
+  ).toHaveText('Avaliação e resultados');
 });

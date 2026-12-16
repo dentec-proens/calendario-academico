@@ -92,7 +92,7 @@ test('the index of a review and the criteria of a return', async ({ page, fixtur
 test('review with an assessment to save', async ({ page, fixtureServer }) => {
   await page.goto(await fixtureServer('review'));
   await page.locator('[data-open-review]').first().click();
-  const item = page.locator('#review-items > li').first();
+  const item = page.locator('#review-items .review-item').first();
   await expect(item.locator('textarea')).toBeEnabled();
   await expect(item.locator('textarea')).toBeHidden();
   await item.evaluate((element) => element.scrollIntoView({ block: 'center' }));

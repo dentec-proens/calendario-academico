@@ -355,9 +355,13 @@ test('review edits, query preferences and reversion use their real owners', asyn
   await page.goto(server.origin + '/revisoes/calendar-a');
   await expect(page.locator('#review-items')).toBeVisible();
   await expect(page.getByText('Uma nova versão do portal está disponível.')).toBeVisible();
-  await page.locator('#review-items > li').first().locator('.review-item__notes summary').click();
   await page
-    .locator('#review-items > li')
+    .locator('#review-items .review-item')
+    .first()
+    .locator('.review-item__notes summary')
+    .click();
+  await page
+    .locator('#review-items .review-item')
     .first()
     .locator('textarea')
     .fill('Observações ainda não salvas');
@@ -366,8 +370,12 @@ test('review edits, query preferences and reversion use their real owners', asyn
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);
   await page.locator('[data-page="review-panel"]').click();
   await page.locator('[data-open-review]').first().click();
-  await page.locator('#review-items > li').first().locator('.review-item__notes summary').click();
-  await expect(page.locator('#review-items > li').first().locator('textarea')).toHaveValue(
+  await page
+    .locator('#review-items .review-item')
+    .first()
+    .locator('.review-item__notes summary')
+    .click();
+  await expect(page.locator('#review-items .review-item').first().locator('textarea')).toHaveValue(
     'Observações ainda não salvas',
   );
   expect(await page.evaluate(() => window.portalRouterTest.mutations)).toHaveLength(0);
@@ -386,7 +394,7 @@ test('a parecer blocks updates while editing or saving, then reloads into the ne
     document.documentElement.dataset.oldDocument = 'yes';
     window.portalRouterTest.deferNextMutation = true;
   });
-  const firstItem = page.locator('#review-items > li').first();
+  const firstItem = page.locator('#review-items .review-item').first();
   await firstItem.locator('[data-choice="ATENDIDO"]').click();
   await firstItem.locator('.review-item__notes summary').click();
   await firstItem.locator('textarea').fill('Observação salva antes da atualização');
@@ -405,7 +413,7 @@ test('a parecer blocks updates while editing or saving, then reloads into the ne
   await expect(page).toHaveURL(server.origin + '/revisoes/calendar-a');
   await expect(page.locator('#review-items')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);
-  const reloadedFirst = page.locator('#review-items > li').first();
+  const reloadedFirst = page.locator('#review-items .review-item').first();
   await expect(reloadedFirst.locator('[data-choice="ATENDIDO"]')).toHaveAttribute(
     'aria-checked',
     'true',

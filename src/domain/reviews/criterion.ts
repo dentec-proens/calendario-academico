@@ -10,6 +10,11 @@ export interface ReviewCriterion {
   /** Device and decisions behind the requirement, shown next to it. */
   source?: string;
 }
+export interface ReviewSection {
+  id: string;
+  title: string;
+  criteria: readonly string[];
+}
 export interface ReviewSource {
   id: string;
   year: number;
@@ -19,6 +24,12 @@ export interface ReviewSource {
 /** Review data is module state shared by every request in a Convex isolate; keep it immutable. */
 export const frozenCriteria = (criteria: ReviewCriterion[]): readonly ReviewCriterion[] =>
   Object.freeze(criteria.map((criterion) => Object.freeze(criterion)));
+export const frozenSections = (sections: ReviewSection[]): readonly ReviewSection[] =>
+  Object.freeze(
+    sections.map((section) =>
+      Object.freeze({ ...section, criteria: Object.freeze([...section.criteria]) }),
+    ),
+  );
 /** School holidays leave out teacher vacations, which have a criterion of their own. */
 export function isTeacherVacation(event: { name: string }) {
   const name = event.name

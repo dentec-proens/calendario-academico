@@ -58,26 +58,6 @@
           "warnings": []
         },
         {
-          "activity": "recognition-1",
-          "offerId": "integrado",
-          "applicability": "required",
-          "coverage": "complete",
-          "humanReview": "pending",
-          "events": ["ivaipora-recognition-1"],
-          "issues": [],
-          "warnings": []
-        },
-        {
-          "activity": "recognition-1",
-          "offerId": "subsequente",
-          "applicability": "required",
-          "coverage": "complete",
-          "humanReview": "pending",
-          "events": ["ivaipora-recognition-1"],
-          "issues": [],
-          "warnings": []
-        },
-        {
           "activity": "final-appeal-1",
           "offerId": "integrado",
           "applicability": "required",
@@ -114,6 +94,26 @@
           "coverage": "complete",
           "humanReview": "unmapped",
           "events": ["ivaipora-registration-1"],
+          "issues": [],
+          "warnings": []
+        },
+        {
+          "activity": "recognition-1",
+          "offerId": "integrado",
+          "applicability": "required",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["ivaipora-recognition-1"],
+          "issues": [],
+          "warnings": []
+        },
+        {
+          "activity": "recognition-1",
+          "offerId": "subsequente",
+          "applicability": "required",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["ivaipora-recognition-1"],
           "issues": [],
           "warnings": []
         },
@@ -158,26 +158,6 @@
           "warnings": []
         },
         {
-          "activity": "recognition-2",
-          "offerId": "integrado",
-          "applicability": "required",
-          "coverage": "complete",
-          "humanReview": "pending",
-          "events": ["ivaipora-recognition-2"],
-          "issues": [],
-          "warnings": []
-        },
-        {
-          "activity": "recognition-2",
-          "offerId": "subsequente",
-          "applicability": "required",
-          "coverage": "complete",
-          "humanReview": "pending",
-          "events": ["ivaipora-recognition-2"],
-          "issues": [],
-          "warnings": []
-        },
-        {
           "activity": "final-appeal-2",
           "offerId": "integrado",
           "applicability": "required",
@@ -194,6 +174,26 @@
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["ivaipora-final-appeal-2"],
+          "issues": [],
+          "warnings": []
+        },
+        {
+          "activity": "recognition-2",
+          "offerId": "integrado",
+          "applicability": "required",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["ivaipora-recognition-2"],
+          "issues": [],
+          "warnings": []
+        },
+        {
+          "activity": "recognition-2",
+          "offerId": "subsequente",
+          "applicability": "required",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["ivaipora-recognition-2"],
           "issues": [],
           "warnings": []
         },
@@ -271,14 +271,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-1": {
+        "final-appeal-1": {
           "status": "complete",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-1": {
-          "status": "complete",
+        "registration-1": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -295,6 +295,12 @@
           "diverges": true,
           "problems": false
         },
+        "recognition-1": {
+          "status": "complete",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -303,12 +309,6 @@
         },
         "component-cancellation-1": {
           "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "registration-1": {
-          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -325,14 +325,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-2": {
+        "final-appeal-2": {
           "status": "complete",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-2": {
-          "status": "complete",
+        "registration-2": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -349,6 +349,12 @@
           "diverges": true,
           "problems": false
         },
+        "recognition-2": {
+          "status": "complete",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-2": {
           "status": "pending",
           "toConfirm": 0,
@@ -361,8 +367,8 @@
           "diverges": false,
           "problems": false
         },
-        "registration-2": {
-          "status": "optional",
+        "teaching-plan-1": {
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -379,7 +385,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -392,12 +398,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -907,26 +907,6 @@
           "warnings": []
         },
         {
-          "activity": "recognition-1",
-          "offerId": "integrado",
-          "applicability": "required",
-          "coverage": "complete",
-          "humanReview": "pending",
-          "events": ["cascavel-recognition-1"],
-          "issues": [],
-          "warnings": []
-        },
-        {
-          "activity": "recognition-1",
-          "offerId": "graduacao",
-          "applicability": "required",
-          "coverage": "complete",
-          "humanReview": "pending",
-          "events": ["cascavel-recognition-1"],
-          "issues": [],
-          "warnings": []
-        },
-        {
           "activity": "final-appeal-1",
           "offerId": "integrado",
           "applicability": "required",
@@ -943,6 +923,26 @@
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["cascavel-final-appeal-1"],
+          "issues": [],
+          "warnings": []
+        },
+        {
+          "activity": "recognition-1",
+          "offerId": "integrado",
+          "applicability": "required",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["cascavel-recognition-1"],
+          "issues": [],
+          "warnings": []
+        },
+        {
+          "activity": "recognition-1",
+          "offerId": "graduacao",
+          "applicability": "required",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["cascavel-recognition-1"],
           "issues": [],
           "warnings": []
         },
@@ -983,6 +983,26 @@
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["cascavel-diary-2"],
+          "issues": [],
+          "warnings": []
+        },
+        {
+          "activity": "final-appeal-2",
+          "offerId": "integrado",
+          "applicability": "required",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["cascavel-final-appeal-2"],
+          "issues": [],
+          "warnings": []
+        },
+        {
+          "activity": "final-appeal-2",
+          "offerId": "graduacao",
+          "applicability": "required",
+          "coverage": "complete",
+          "humanReview": "pending",
+          "events": ["cascavel-final-appeal-2"],
           "issues": [],
           "warnings": []
         },
@@ -993,26 +1013,6 @@
           "coverage": "complete",
           "humanReview": "pending",
           "events": ["cascavel-recognition-2"],
-          "issues": [],
-          "warnings": []
-        },
-        {
-          "activity": "final-appeal-2",
-          "offerId": "integrado",
-          "applicability": "required",
-          "coverage": "complete",
-          "humanReview": "pending",
-          "events": ["cascavel-final-appeal-2"],
-          "issues": [],
-          "warnings": []
-        },
-        {
-          "activity": "final-appeal-2",
-          "offerId": "graduacao",
-          "applicability": "required",
-          "coverage": "complete",
-          "humanReview": "pending",
-          "events": ["cascavel-final-appeal-2"],
           "issues": [],
           "warnings": []
         },
@@ -1090,14 +1090,14 @@
           "diverges": false,
           "problems": true
         },
-        "recognition-1": {
+        "final-appeal-1": {
           "status": "complete",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-1": {
-          "status": "complete",
+        "registration-1": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -1114,6 +1114,12 @@
           "diverges": true,
           "problems": false
         },
+        "recognition-1": {
+          "status": "complete",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -1122,12 +1128,6 @@
         },
         "component-cancellation-1": {
           "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "registration-1": {
-          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -1144,14 +1144,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-2": {
-          "status": "partial",
-          "toConfirm": 0,
-          "diverges": true,
-          "problems": false
-        },
         "final-appeal-2": {
           "status": "complete",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "registration-2": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -1168,6 +1168,12 @@
           "diverges": true,
           "problems": false
         },
+        "recognition-2": {
+          "status": "partial",
+          "toConfirm": 0,
+          "diverges": true,
+          "problems": false
+        },
         "withdrawal-2": {
           "status": "pending",
           "toConfirm": 0,
@@ -1180,8 +1186,8 @@
           "diverges": false,
           "problems": false
         },
-        "registration-2": {
-          "status": "optional",
+        "teaching-plan-1": {
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -1198,7 +1204,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -1211,12 +1217,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -1952,14 +1952,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
-          "status": "pending",
+        "registration-0": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -1976,6 +1976,12 @@
           "diverges": true,
           "problems": false
         },
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -1988,8 +1994,8 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
-          "status": "optional",
+        "teaching-plan-1": {
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -2006,7 +2012,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -2019,12 +2025,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -3099,16 +3099,16 @@
           "diverges": true,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
           "problems": false
         },
-        "final-appeal-0": {
-          "status": "pending",
+        "registration-0": {
+          "status": "optional",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "enrolment-0": {
@@ -3118,6 +3118,12 @@
           "problems": false
         },
         "adjustment-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": true,
+          "problems": false
+        },
+        "recognition-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
@@ -3135,12 +3141,6 @@
           "diverges": true,
           "problems": false
         },
-        "registration-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "final-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -3153,16 +3153,16 @@
           "diverges": true,
           "problems": false
         },
-        "recognition-1": {
+        "final-appeal-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
           "problems": false
         },
-        "final-appeal-1": {
-          "status": "pending",
+        "registration-1": {
+          "status": "optional",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "enrolment-1": {
@@ -3172,6 +3172,12 @@
           "problems": false
         },
         "adjustment-1": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": true,
+          "problems": false
+        },
+        "recognition-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
@@ -3189,12 +3195,6 @@
           "diverges": true,
           "problems": false
         },
-        "registration-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "final-2": {
           "status": "pending",
           "toConfirm": 0,
@@ -3207,16 +3207,16 @@
           "diverges": true,
           "problems": false
         },
-        "recognition-2": {
+        "final-appeal-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
           "problems": false
         },
-        "final-appeal-2": {
-          "status": "pending",
+        "registration-2": {
+          "status": "optional",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "enrolment-2": {
@@ -3226,6 +3226,12 @@
           "problems": false
         },
         "adjustment-2": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": true,
+          "problems": false
+        },
+        "recognition-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
@@ -3243,8 +3249,8 @@
           "diverges": true,
           "problems": false
         },
-        "registration-2": {
-          "status": "optional",
+        "teaching-plan-1": {
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -3261,7 +3267,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -3274,12 +3280,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -4500,13 +4500,13 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
+        "registration-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -4524,7 +4524,13 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -4542,7 +4548,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -4555,12 +4561,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -5032,13 +5032,13 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
+        "registration-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -5056,6 +5056,12 @@
           "diverges": false,
           "problems": false
         },
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -5068,7 +5074,7 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -5086,7 +5092,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -5099,12 +5105,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -5578,13 +5578,13 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
+        "registration-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -5602,6 +5602,12 @@
           "diverges": false,
           "problems": false
         },
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -5614,7 +5620,7 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -5632,7 +5638,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -5645,12 +5651,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -6174,13 +6174,13 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
+        "registration-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -6198,6 +6198,12 @@
           "diverges": false,
           "problems": false
         },
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -6210,7 +6216,7 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -6228,7 +6234,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -6241,12 +6247,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -6718,14 +6718,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-1": {
+        "final-appeal-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-1": {
-          "status": "pending",
+        "registration-1": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -6737,6 +6737,12 @@
           "problems": false
         },
         "adjustment-1": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "recognition-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -6754,12 +6760,6 @@
           "diverges": false,
           "problems": false
         },
-        "registration-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "final-2": {
           "status": "pending",
           "toConfirm": 0,
@@ -6772,13 +6772,13 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-2": {
+        "final-appeal-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-2": {
+        "registration-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -6796,6 +6796,12 @@
           "diverges": false,
           "problems": false
         },
+        "recognition-2": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-2": {
           "status": "pending",
           "toConfirm": 0,
@@ -6808,7 +6814,7 @@
           "diverges": false,
           "problems": false
         },
-        "registration-2": {
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -6826,7 +6832,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -6839,12 +6845,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -7369,14 +7369,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-1": {
+        "final-appeal-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-1": {
-          "status": "pending",
+        "registration-1": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -7388,6 +7388,12 @@
           "problems": false
         },
         "adjustment-1": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "recognition-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -7405,12 +7411,6 @@
           "diverges": false,
           "problems": false
         },
-        "registration-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "final-2": {
           "status": "pending",
           "toConfirm": 0,
@@ -7423,13 +7423,13 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-2": {
+        "final-appeal-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-2": {
+        "registration-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -7447,6 +7447,12 @@
           "diverges": false,
           "problems": false
         },
+        "recognition-2": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-2": {
           "status": "pending",
           "toConfirm": 0,
@@ -7459,7 +7465,7 @@
           "diverges": false,
           "problems": false
         },
-        "registration-2": {
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -7477,7 +7483,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -7490,12 +7496,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -8073,7 +8073,7 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "recognition-0",
+          "activity": "final-appeal-0",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -8083,14 +8083,14 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "final-appeal-0",
+          "activity": "registration-0",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
-          "humanReview": "pending",
+          "humanReview": "unmapped",
           "events": [],
           "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
+          "warnings": ["Defina a configuração de ingresso por oferta e período."]
         },
         {
           "activity": "enrolment-0",
@@ -8104,6 +8104,16 @@
         },
         {
           "activity": "adjustment-0",
+          "offerId": "posgraduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "recognition-0",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -8133,16 +8143,6 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "registration-0",
-          "offerId": "posgraduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Defina a configuração de ingresso por oferta e período."]
-        },
-        {
           "activity": "final-1",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
@@ -8163,7 +8163,7 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "recognition-1",
+          "activity": "final-appeal-1",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -8173,14 +8173,14 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "final-appeal-1",
+          "activity": "registration-1",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
-          "humanReview": "pending",
+          "humanReview": "unmapped",
           "events": [],
           "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
+          "warnings": ["Defina a configuração de ingresso por oferta e período."]
         },
         {
           "activity": "enrolment-1",
@@ -8194,6 +8194,16 @@
         },
         {
           "activity": "adjustment-1",
+          "offerId": "posgraduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "recognition-1",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -8223,16 +8233,6 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "registration-1",
-          "offerId": "posgraduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Defina a configuração de ingresso por oferta e período."]
-        },
-        {
           "activity": "final-2",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
@@ -8253,7 +8253,7 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "recognition-2",
+          "activity": "final-appeal-2",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -8263,14 +8263,14 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "final-appeal-2",
+          "activity": "registration-2",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
-          "humanReview": "pending",
+          "humanReview": "unmapped",
           "events": [],
           "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
+          "warnings": ["Defina a configuração de ingresso por oferta e período."]
         },
         {
           "activity": "enrolment-2",
@@ -8284,6 +8284,16 @@
         },
         {
           "activity": "adjustment-2",
+          "offerId": "posgraduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "recognition-2",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -8313,14 +8323,14 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "registration-2",
+          "activity": "teaching-plan-1",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
-          "humanReview": "unmapped",
+          "humanReview": "pending",
           "events": [],
           "issues": [],
-          "warnings": ["Defina a configuração de ingresso por oferta e período."]
+          "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
           "activity": "pit-1",
@@ -8343,7 +8353,7 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "teaching-plan-1",
+          "activity": "teaching-plan-2",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -8364,16 +8374,6 @@
         },
         {
           "activity": "rit-2",
-          "offerId": "posgraduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "teaching-plan-2",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -8914,13 +8914,13 @@
           "diverges": true,
           "problems": true
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 1,
           "diverges": true,
           "problems": true
         },
-        "final-appeal-0": {
+        "registration-0": {
           "status": "pending",
           "toConfirm": 1,
           "diverges": true,
@@ -8938,6 +8938,12 @@
           "diverges": true,
           "problems": true
         },
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 1,
+          "diverges": true,
+          "problems": true
+        },
         "withdrawal-0": {
           "status": "pending",
           "toConfirm": 1,
@@ -8945,12 +8951,6 @@
           "problems": true
         },
         "component-cancellation-0": {
-          "status": "pending",
-          "toConfirm": 1,
-          "diverges": true,
-          "problems": true
-        },
-        "registration-0": {
           "status": "pending",
           "toConfirm": 1,
           "diverges": true,
@@ -8968,15 +8968,15 @@
           "diverges": true,
           "problems": true
         },
-        "recognition-1": {
+        "final-appeal-1": {
           "status": "pending",
           "toConfirm": 1,
           "diverges": true,
           "problems": true
         },
-        "final-appeal-1": {
-          "status": "pending",
-          "toConfirm": 1,
+        "registration-1": {
+          "status": "unconfigured",
+          "toConfirm": 0,
           "diverges": true,
           "problems": true
         },
@@ -8987,6 +8987,12 @@
           "problems": true
         },
         "adjustment-1": {
+          "status": "pending",
+          "toConfirm": 1,
+          "diverges": true,
+          "problems": true
+        },
+        "recognition-1": {
           "status": "pending",
           "toConfirm": 1,
           "diverges": true,
@@ -9004,12 +9010,6 @@
           "diverges": true,
           "problems": true
         },
-        "registration-1": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": true,
-          "problems": true
-        },
         "final-2": {
           "status": "pending",
           "toConfirm": 1,
@@ -9022,13 +9022,13 @@
           "diverges": true,
           "problems": true
         },
-        "recognition-2": {
+        "final-appeal-2": {
           "status": "pending",
           "toConfirm": 1,
           "diverges": true,
           "problems": true
         },
-        "final-appeal-2": {
+        "registration-2": {
           "status": "pending",
           "toConfirm": 1,
           "diverges": true,
@@ -9046,6 +9046,12 @@
           "diverges": true,
           "problems": true
         },
+        "recognition-2": {
+          "status": "pending",
+          "toConfirm": 1,
+          "diverges": true,
+          "problems": true
+        },
         "withdrawal-2": {
           "status": "pending",
           "toConfirm": 1,
@@ -9058,7 +9064,7 @@
           "diverges": true,
           "problems": true
         },
-        "registration-2": {
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 1,
           "diverges": true,
@@ -9076,7 +9082,7 @@
           "diverges": true,
           "problems": true
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 1,
           "diverges": true,
@@ -9089,12 +9095,6 @@
           "problems": true
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 1,
-          "diverges": true,
-          "problems": true
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 1,
           "diverges": true,
@@ -10207,6 +10207,16 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
+          "activity": "teaching-plan-1",
+          "offerId": "posgraduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
           "activity": "pit-1",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
@@ -10227,7 +10237,7 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "teaching-plan-1",
+          "activity": "teaching-plan-2",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -10248,16 +10258,6 @@
         },
         {
           "activity": "rit-2",
-          "offerId": "posgraduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "teaching-plan-2",
           "offerId": "posgraduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -10476,6 +10476,12 @@
           "diverges": false,
           "problems": true
         },
+        "teaching-plan-1": {
+          "status": "unconfigured",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": true
+        },
         "pit-1": {
           "status": "unconfigured",
           "toConfirm": 0,
@@ -10488,7 +10494,7 @@
           "diverges": false,
           "problems": true
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -10501,12 +10507,6 @@
           "problems": true
         },
         "rit-2": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
-        "teaching-plan-2": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -11115,26 +11115,6 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "recognition-0",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "recognition-0",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "final-appeal-0",
           "offerId": "integrado",
           "applicability": "unconfigured",
@@ -11153,6 +11133,26 @@
           "events": [],
           "issues": [],
           "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "registration-0",
+          "offerId": "integrado",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Defina a configuração de ingresso por oferta e período."]
+        },
+        {
+          "activity": "registration-0",
+          "offerId": "graduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Defina a configuração de ingresso por oferta e período."]
         },
         {
           "activity": "enrolment-0",
@@ -11195,24 +11195,24 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "registration-0",
+          "activity": "recognition-0",
           "offerId": "integrado",
           "applicability": "unconfigured",
           "coverage": "pending",
-          "humanReview": "unmapped",
+          "humanReview": "pending",
           "events": [],
           "issues": [],
-          "warnings": ["Defina a configuração de ingresso por oferta e período."]
+          "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "registration-0",
+          "activity": "recognition-0",
           "offerId": "graduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
-          "humanReview": "unmapped",
+          "humanReview": "pending",
           "events": [],
           "issues": [],
-          "warnings": ["Defina a configuração de ingresso por oferta e período."]
+          "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
           "activity": "final-1",
@@ -11255,26 +11255,6 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "recognition-1",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "recognition-1",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "final-appeal-1",
           "offerId": "integrado",
           "applicability": "unconfigured",
@@ -11293,6 +11273,26 @@
           "events": [],
           "issues": [],
           "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "registration-1",
+          "offerId": "integrado",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Defina a configuração de ingresso por oferta e período."]
+        },
+        {
+          "activity": "registration-1",
+          "offerId": "graduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Defina a configuração de ingresso por oferta e período."]
         },
         {
           "activity": "enrolment-1",
@@ -11326,6 +11326,26 @@
         },
         {
           "activity": "adjustment-1",
+          "offerId": "graduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "recognition-1",
+          "offerId": "integrado",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "recognition-1",
           "offerId": "graduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -11355,26 +11375,6 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "registration-1",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Defina a configuração de ingresso por oferta e período."]
-        },
-        {
-          "activity": "registration-1",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "unmapped",
-          "events": [],
-          "issues": [],
-          "warnings": ["Defina a configuração de ingresso por oferta e período."]
-        },
-        {
           "activity": "final-2",
           "offerId": "integrado",
           "applicability": "unconfigured",
@@ -11415,26 +11415,6 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "recognition-2",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "recognition-2",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
           "activity": "final-appeal-2",
           "offerId": "integrado",
           "applicability": "unconfigured",
@@ -11453,6 +11433,26 @@
           "events": [],
           "issues": [],
           "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "registration-2",
+          "offerId": "integrado",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Defina a configuração de ingresso por oferta e período."]
+        },
+        {
+          "activity": "registration-2",
+          "offerId": "graduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "unmapped",
+          "events": [],
+          "issues": [],
+          "warnings": ["Defina a configuração de ingresso por oferta e período."]
         },
         {
           "activity": "enrolment-2",
@@ -11486,6 +11486,26 @@
         },
         {
           "activity": "adjustment-2",
+          "offerId": "graduacao",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "recognition-2",
+          "offerId": "integrado",
+          "applicability": "unconfigured",
+          "coverage": "pending",
+          "humanReview": "pending",
+          "events": [],
+          "issues": [],
+          "warnings": ["Escopo depende de norma própria ou classificação."]
+        },
+        {
+          "activity": "recognition-2",
           "offerId": "graduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -11515,24 +11535,24 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "registration-2",
+          "activity": "teaching-plan-1",
           "offerId": "integrado",
           "applicability": "unconfigured",
           "coverage": "pending",
-          "humanReview": "unmapped",
+          "humanReview": "pending",
           "events": [],
           "issues": [],
-          "warnings": ["Defina a configuração de ingresso por oferta e período."]
+          "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "registration-2",
+          "activity": "teaching-plan-1",
           "offerId": "graduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
-          "humanReview": "unmapped",
+          "humanReview": "pending",
           "events": [],
           "issues": [],
-          "warnings": ["Defina a configuração de ingresso por oferta e período."]
+          "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
           "activity": "pit-1",
@@ -11575,7 +11595,7 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "teaching-plan-1",
+          "activity": "teaching-plan-2",
           "offerId": "integrado",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -11585,7 +11605,7 @@
           "warnings": ["Escopo depende de norma própria ou classificação."]
         },
         {
-          "activity": "teaching-plan-1",
+          "activity": "teaching-plan-2",
           "offerId": "graduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -11626,26 +11646,6 @@
         },
         {
           "activity": "rit-2",
-          "offerId": "graduacao",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "teaching-plan-2",
-          "offerId": "integrado",
-          "applicability": "unconfigured",
-          "coverage": "pending",
-          "humanReview": "pending",
-          "events": [],
-          "issues": [],
-          "warnings": ["Escopo depende de norma própria ou classificação."]
-        },
-        {
-          "activity": "teaching-plan-2",
           "offerId": "graduacao",
           "applicability": "unconfigured",
           "coverage": "pending",
@@ -12132,13 +12132,13 @@
           "diverges": false,
           "problems": true
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
           "problems": true
         },
-        "final-appeal-0": {
+        "registration-0": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -12156,7 +12156,7 @@
           "diverges": false,
           "problems": true
         },
-        "registration-0": {
+        "recognition-0": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -12174,13 +12174,13 @@
           "diverges": false,
           "problems": true
         },
-        "recognition-1": {
+        "final-appeal-1": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
           "problems": true
         },
-        "final-appeal-1": {
+        "registration-1": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -12198,6 +12198,12 @@
           "diverges": false,
           "problems": true
         },
+        "recognition-1": {
+          "status": "unconfigured",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": true
+        },
         "withdrawal-1": {
           "status": "unconfigured",
           "toConfirm": 0,
@@ -12205,12 +12211,6 @@
           "problems": true
         },
         "component-cancellation-1": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
-        "registration-1": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -12228,13 +12228,13 @@
           "diverges": false,
           "problems": true
         },
-        "recognition-2": {
+        "final-appeal-2": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
           "problems": true
         },
-        "final-appeal-2": {
+        "registration-2": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -12252,6 +12252,12 @@
           "diverges": false,
           "problems": true
         },
+        "recognition-2": {
+          "status": "unconfigured",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": true
+        },
         "withdrawal-2": {
           "status": "unconfigured",
           "toConfirm": 0,
@@ -12264,7 +12270,7 @@
           "diverges": false,
           "problems": true
         },
-        "registration-2": {
+        "teaching-plan-1": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -12282,7 +12288,7 @@
           "diverges": false,
           "problems": true
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -12295,12 +12301,6 @@
           "problems": true
         },
         "rit-2": {
-          "status": "unconfigured",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": true
-        },
-        "teaching-plan-2": {
           "status": "unconfigured",
           "toConfirm": 0,
           "diverges": false,
@@ -12991,13 +12991,13 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
+        "registration-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -13015,6 +13015,12 @@
           "diverges": false,
           "problems": false
         },
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -13027,7 +13033,7 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -13045,7 +13051,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -13058,12 +13064,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -13455,13 +13455,13 @@
           "diverges": true,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
           "problems": false
         },
-        "final-appeal-0": {
+        "registration-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
@@ -13479,7 +13479,7 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
+        "recognition-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
@@ -13497,16 +13497,16 @@
           "diverges": true,
           "problems": false
         },
-        "recognition-1": {
+        "final-appeal-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
           "problems": false
         },
-        "final-appeal-1": {
-          "status": "pending",
+        "registration-1": {
+          "status": "optional",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "enrolment-1": {
@@ -13516,6 +13516,12 @@
           "problems": false
         },
         "adjustment-1": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": true,
+          "problems": false
+        },
+        "recognition-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
@@ -13533,12 +13539,6 @@
           "diverges": false,
           "problems": false
         },
-        "registration-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "final-2": {
           "status": "pending",
           "toConfirm": 0,
@@ -13551,13 +13551,13 @@
           "diverges": true,
           "problems": false
         },
-        "recognition-2": {
+        "final-appeal-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
           "problems": false
         },
-        "final-appeal-2": {
+        "registration-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
@@ -13575,6 +13575,12 @@
           "diverges": true,
           "problems": false
         },
+        "recognition-2": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": true,
+          "problems": false
+        },
         "withdrawal-2": {
           "status": "pending",
           "toConfirm": 0,
@@ -13587,10 +13593,10 @@
           "diverges": false,
           "problems": false
         },
-        "registration-2": {
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "pit-1": {
@@ -13605,7 +13611,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -13618,12 +13624,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -14128,13 +14128,13 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
+        "registration-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -14152,7 +14152,13 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -14170,7 +14176,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -14183,12 +14189,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -14510,13 +14510,13 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
+        "registration-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -14534,7 +14534,13 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -14552,7 +14558,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -14565,12 +14571,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -14743,14 +14743,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
-          "status": "pending",
+        "registration-0": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -14767,6 +14767,12 @@
           "diverges": true,
           "problems": false
         },
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -14779,8 +14785,8 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
-          "status": "optional",
+        "teaching-plan-1": {
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -14797,7 +14803,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -14810,12 +14816,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -15202,14 +15202,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
-          "status": "pending",
+        "registration-0": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -15226,6 +15226,12 @@
           "diverges": true,
           "problems": false
         },
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-0": {
           "status": "pending",
           "toConfirm": 0,
@@ -15238,8 +15244,8 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
-          "status": "optional",
+        "teaching-plan-1": {
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -15256,7 +15262,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -15269,12 +15275,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -15918,14 +15918,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
-          "status": "pending",
+        "registration-0": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -15942,8 +15942,14 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
-          "status": "optional",
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "teaching-plan-1": {
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -15960,7 +15966,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -15973,12 +15979,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -16203,14 +16203,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
-          "status": "pending",
+        "registration-0": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -16227,8 +16227,14 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
-          "status": "optional",
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "teaching-plan-1": {
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -16245,7 +16251,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -16258,12 +16264,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -16512,14 +16512,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
-          "status": "pending",
+        "registration-0": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -16536,8 +16536,14 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
-          "status": "optional",
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "teaching-plan-1": {
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -16554,7 +16560,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -16567,12 +16573,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -17234,16 +17234,16 @@
           "diverges": true,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
           "problems": false
         },
-        "final-appeal-0": {
-          "status": "pending",
+        "registration-0": {
+          "status": "optional",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "enrolment-0": {
@@ -17253,6 +17253,12 @@
           "problems": false
         },
         "adjustment-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": true,
+          "problems": false
+        },
+        "recognition-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
@@ -17270,12 +17276,6 @@
           "diverges": true,
           "problems": false
         },
-        "registration-0": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "final-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -17288,16 +17288,16 @@
           "diverges": true,
           "problems": false
         },
-        "recognition-1": {
+        "final-appeal-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
           "problems": false
         },
-        "final-appeal-1": {
-          "status": "pending",
+        "registration-1": {
+          "status": "optional",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "enrolment-1": {
@@ -17307,6 +17307,12 @@
           "problems": false
         },
         "adjustment-1": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": true,
+          "problems": false
+        },
+        "recognition-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
@@ -17324,12 +17330,6 @@
           "diverges": true,
           "problems": false
         },
-        "registration-1": {
-          "status": "optional",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
         "final-2": {
           "status": "pending",
           "toConfirm": 0,
@@ -17342,16 +17342,16 @@
           "diverges": true,
           "problems": false
         },
-        "recognition-2": {
+        "final-appeal-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
           "problems": false
         },
-        "final-appeal-2": {
-          "status": "pending",
+        "registration-2": {
+          "status": "optional",
           "toConfirm": 0,
-          "diverges": true,
+          "diverges": false,
           "problems": false
         },
         "enrolment-2": {
@@ -17361,6 +17361,12 @@
           "problems": false
         },
         "adjustment-2": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": true,
+          "problems": false
+        },
+        "recognition-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": true,
@@ -17378,8 +17384,8 @@
           "diverges": true,
           "problems": false
         },
-        "registration-2": {
-          "status": "optional",
+        "teaching-plan-1": {
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -17396,7 +17402,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -17409,12 +17415,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -18623,14 +18623,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-1": {
+        "final-appeal-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-1": {
-          "status": "pending",
+        "registration-1": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -18647,6 +18647,12 @@
           "diverges": true,
           "problems": false
         },
+        "recognition-1": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-1": {
           "status": "pending",
           "toConfirm": 0,
@@ -18655,12 +18661,6 @@
         },
         "component-cancellation-1": {
           "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "registration-1": {
-          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -18677,14 +18677,14 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-2": {
+        "final-appeal-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-2": {
-          "status": "pending",
+        "registration-2": {
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -18701,6 +18701,12 @@
           "diverges": true,
           "problems": false
         },
+        "recognition-2": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
         "withdrawal-2": {
           "status": "pending",
           "toConfirm": 0,
@@ -18713,8 +18719,8 @@
           "diverges": false,
           "problems": false
         },
-        "registration-2": {
-          "status": "optional",
+        "teaching-plan-1": {
+          "status": "complete",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -18731,8 +18737,8 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
-          "status": "complete",
+        "teaching-plan-2": {
+          "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -18744,12 +18750,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -19401,13 +19401,13 @@
           "diverges": false,
           "problems": false
         },
-        "recognition-0": {
+        "final-appeal-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
         },
-        "final-appeal-0": {
+        "registration-0": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -19425,7 +19425,13 @@
           "diverges": false,
           "problems": false
         },
-        "registration-0": {
+        "recognition-0": {
+          "status": "pending",
+          "toConfirm": 0,
+          "diverges": false,
+          "problems": false
+        },
+        "teaching-plan-1": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -19443,7 +19449,7 @@
           "diverges": false,
           "problems": false
         },
-        "teaching-plan-1": {
+        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,
@@ -19456,12 +19462,6 @@
           "problems": false
         },
         "rit-2": {
-          "status": "pending",
-          "toConfirm": 0,
-          "diverges": false,
-          "problems": false
-        },
-        "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
           "diverges": false,

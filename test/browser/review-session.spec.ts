@@ -8,7 +8,7 @@ for (const loading of ['bootstrap', 'authentication'] as const) {
   }) => {
     await page.goto(await fixtureServer('review-session', { autosave: 'real' }));
     await page.locator('[data-open-review]').first().click();
-    const criterion = page.locator('#review-items > li').first();
+    const criterion = page.locator('#review-items .review-item').first();
     await expect(criterion).toBeVisible();
     // The page's timers stop, the autosave's among them: the observation stays unsaved while the
     // person navigates, however long it takes.
@@ -32,11 +32,11 @@ for (const loading of ['bootstrap', 'authentication'] as const) {
     await page.locator('#campus-filter').selectOption('');
     await page.locator('[data-page="review-panel"]').click();
     await page.locator('[data-open-review="synthetic-review"]').click();
-    await expect(page.locator('#review-items > li').first().locator('textarea')).toHaveValue(
-      'Observação ainda não salva após filtrar campus.',
-    );
     await expect(
-      page.locator('#review-items > li').first().locator('[data-choice="NAO_ATENDIDO"]'),
+      page.locator('#review-items .review-item').first().locator('textarea'),
+    ).toHaveValue('Observação ainda não salva após filtrar campus.');
+    await expect(
+      page.locator('#review-items .review-item').first().locator('[data-choice="NAO_ATENDIDO"]'),
     ).toHaveAttribute('aria-checked', 'true');
   });
 }

@@ -100,3 +100,12 @@ test('the account filter accepts only known profiles', () => {
   expect(applicationSearch({ perfil: 'PARECERISTA' }).perfil).toBe('PARECERISTA');
   expect(applicationSearch({ perfil: 'outro' }).perfil).toBeUndefined();
 });
+
+test('the activity subject filter accepts every checklist group, including assessment, and drops other', () => {
+  for (const subject of ['admission', 'assessment', 'teaching', 'campus'])
+    expect(applicationSearch(parseApplicationSearch(`?atividadeAssunto=${subject}`))).toEqual({
+      atividadeAssunto: subject,
+    });
+  for (const dropped of ['other', 'desconhecido'])
+    expect(applicationSearch(parseApplicationSearch(`?atividadeAssunto=${dropped}`))).toEqual({});
+});

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { criteria } from '../../src/domain/policies/consup-292-2027/criteria.ts';
+import { criteria, reviewSections } from '../../src/domain/policies/consup-292-2027/criteria.ts';
+import { activityDisplayOrder } from '../../src/domain/calendar/activities/metadata.ts';
+import { groupReviewCriteria } from '../../src/domain/reviews/criteria.ts';
 import { rules } from '../../src/domain/policies/consup-292-2027/requirements.ts';
 import { consup2922027Policy } from '../../src/domain/policies/consup-292-2027/index.ts';
 
@@ -66,5 +68,21 @@ test('a criterion with an optional activity says so', () => {
   for (const rule of rules) {
     if (!rule.criterion || !rule.optionalFor) continue;
     expect(requirementOf(rule.criterion), rule.id).toMatch(/opcional|facultativ/i);
+  }
+});
+
+test('review presentation sections cover every declared criterion exactly once', () => {
+  const sectionIds = reviewSections.flatMap((section) => section.criteria);
+  expect(new Set(sectionIds).size).toBe(sectionIds.length);
+  expect([...sectionIds].sort()).toEqual([...ids].sort());
+
+  const grouped = groupReviewCriteria(2027, criteria);
+  expect(grouped.map((section) => section.id)).toEqual(reviewSections.map((s) => s.id));
+  expect(grouped.flatMap((section) => section.items.map((item) => item.id))).toEqual(sectionIds);
+});
+
+test('every declared activity rule appears in the display order of its group', () => {
+  for (const rule of rules) {
+    expect(activityDisplayOrder[rule.group], `${rule.id} (${rule.group})`).toContain(rule.id);
   }
 });

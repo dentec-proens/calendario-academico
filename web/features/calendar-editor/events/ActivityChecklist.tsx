@@ -14,7 +14,7 @@ import { useCalendarEditor } from '../session/CalendarEditorProvider.tsx';
 import { useEventEditor } from './EventEditorProvider.tsx';
 import { useActivityCoverage } from './useActivityCoverage.ts';
 import { useActivityList } from './activity-list.ts';
-import type { ActivityLine, DateLine } from './activity-step.ts';
+import { linesInGroup, type ActivityLine, type DateLine } from './activity-step.ts';
 import { activityGroups, useActivitySearch } from './activity-query.ts';
 import { compactRange } from '#src/domain/date-labels.ts';
 import { scrollIntoView } from '../../../scroll.ts';
@@ -328,7 +328,7 @@ export default function ActivityChecklist() {
       {mode === 'atividade' ? (
         <div id="activity-checklist">
           {activityGroups.map(([group, label]) => {
-            const items = list.activities.filter((line) => line.item.group === group);
+            const items = linesInGroup(list.activities, group);
             return items.length ? (
               <ActivityGroup
                 key={group}

@@ -16,11 +16,11 @@ async function assertNoOverflow(page: Page) {
 
 async function openReview(page: Page, origin: string) {
   await page.goto(origin + '/revisoes/synthetic-review');
-  await expect(page.locator('#review-items > li').first()).toBeVisible();
+  await expect(page.locator('#review-items .review-item').first()).toBeVisible();
 }
 
 async function assess(page: Page, id: string, status: string, notes?: string) {
-  const criterion = page.locator(`#review-items > li:has([data-fields="${id}"])`);
+  const criterion = page.locator(`#review-items .review-item:has([data-fields="${id}"])`);
   await criterion.locator(`[data-choice="${status}"]`).click();
   if (notes) await criterion.locator('textarea').fill(notes);
 }
@@ -105,7 +105,7 @@ for (const [name, width, height] of viewports) {
   }) => {
     await page.setViewportSize({ width, height });
     await openReview(page, new URL(await fixtureServer('review')).origin);
-    const items = page.locator('#review-items > li');
+    const items = page.locator('#review-items .review-item');
     const total = await items.count();
     const index = page.getByRole('group', { name: 'Critérios por situação' });
     await expect(index.getByRole('button', { name: `Todos ${total}` })).toHaveAttribute(
@@ -130,8 +130,8 @@ for (const [name, width, height] of viewports) {
     await page.keyboard.press('Enter');
     await expect(unmet).toHaveAttribute('aria-pressed', 'true');
     await expect(unmet).toBeFocused();
-    await expect(page.locator('#review-items > li:visible')).toHaveCount(1);
-    await expect(page.locator('#review-items > li:visible')).toContainText(
+    await expect(page.locator('#review-items .review-item:visible')).toHaveCount(1);
+    await expect(page.locator('#review-items .review-item:visible')).toContainText(
       'Aproveitamento e certificação',
     );
     await expect(page.locator('p[role="status"].visually-hidden')).toContainText(
@@ -139,7 +139,7 @@ for (const [name, width, height] of viewports) {
     );
     // Assessing does not take the criterion away before its observation is written.
     await assess(page, 'VI', 'ATENDIDO');
-    await expect(page.locator('#review-items > li:visible')).toHaveCount(1);
+    await expect(page.locator('#review-items .review-item:visible')).toHaveCount(1);
     await expect(index.getByRole('button', { name: 'Não atendido 0' })).toBeVisible();
     // The bar stays fixed under the shorter list, which holds still through the save; choosing the
     // filter again refreshes what it shows.
@@ -147,11 +147,11 @@ for (const [name, width, height] of viewports) {
     await expect(page.locator('.review-save-status')).toHaveText(
       'Todas as alterações foram salvas.',
     );
-    await expect(page.locator('#review-items > li:visible')).toHaveCount(1);
+    await expect(page.locator('#review-items .review-item:visible')).toHaveCount(1);
     await index.getByRole('button', { name: 'Não atendido 0' }).click();
     await expect(page.locator('[data-review-empty]')).toContainText('Não atendido');
     await index.getByRole('button', { name: `Todos ${total}` }).click();
-    await expect(page.locator('#review-items > li:visible')).toHaveCount(total);
+    await expect(page.locator('#review-items .review-item:visible')).toHaveCount(total);
   });
 }
 

@@ -187,6 +187,15 @@ export const rulesetChanges: readonly RulesetChange[] = [
     summary:
       'As datas de fechamento e entrega dos diários de classe não podem terminar antes do prazo de lançamento dos resultados finais do mesmo ciclo. Uma data anterior bloqueia o envio e a publicação e reabre o critério XI nos pareceres.',
   },
+  {
+    version: 'consup-292-2027-v22',
+    date: civilDate('2026-12-16'),
+    effect: 'editorial',
+    criteria: ['I', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XXII', 'XXIII'],
+    source: 'Art. 11 da Resolução 292',
+    summary:
+      'As atividades do roteiro passam a ser agrupadas por assunto na sequência do ano letivo, reunindo avaliação, resultados, conselhos e diários e aproximando documentos e formação docente. Sem mudança de obrigações.',
+  },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;
 /** v16 was the first version whose per-criterion fingerprints were recorded; see `CalendarPolicy`. */

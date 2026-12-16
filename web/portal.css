@@ -59,23 +59,38 @@
 #review-items {
   container: review-list / inline-size;
   display: grid;
+  gap: var(--ui-space-5);
   margin: var(--ui-space-5) 0 var(--ui-space-3);
 }
-#review-items > .review-item {
+.review-criteria-section {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 0;
+}
+.review-criteria-section[hidden] {
+  display: none;
+}
+.review-criteria-section__title {
+  margin: 0 0 var(--ui-space-2);
+  color: var(--ui-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.review-criteria-section__items {
+  display: grid;
+  margin: 0;
+  padding: 0;
+}
+.review-criteria-section__items > .review-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--ui-space-2) var(--ui-space-3);
+  gap: var(--ui-space-2);
   padding: var(--ui-space-4) 0;
   border: 0;
   border-top: 1px solid var(--ui-border-soft);
   border-radius: 0;
-}
-.review-item__number {
-  padding-top: 3px;
-  color: var(--ui-muted);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
 }
 .review-item__content {
   min-width: 0;
@@ -86,7 +101,7 @@
   align-items: baseline;
   gap: var(--ui-space-1) var(--ui-space-3);
 }
-.review-item__heading h3 {
+.review-item__heading h5 {
   margin: 0;
   font-size: 0.95rem;
   line-height: 1.5;
@@ -112,8 +127,8 @@
   font-size: 0.85rem;
   line-height: 1.5;
 }
-.review-item__comparison h4,
-.review-item__check h5 {
+.review-item__comparison h6,
+.review-item__check-title {
   margin: 0 0 var(--ui-space-1);
   padding: 0;
   border: 0;
@@ -215,6 +230,14 @@
   gap: 2px;
   color: var(--ui-muted);
   font-size: 0.8rem;
+}
+.review-line__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.review-line__category::after {
+  content: ' ·';
 }
 .review-line__notes .ui-status {
   justify-self: start;
@@ -319,7 +342,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ui-space-2) var(--ui-space-3);
-  grid-column: 2;
   min-width: 0;
 }
 .review-item .ui-choice-field {
@@ -387,7 +409,6 @@
   white-space: nowrap;
 }
 .review-item__notes {
-  grid-column: 2 / -1;
   min-width: 0;
 }
 .review-item__notes summary,

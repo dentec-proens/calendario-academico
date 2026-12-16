@@ -5,6 +5,8 @@ import { evaluatePlan } from '../../src/domain/calendar/activities/plan-evaluati
 import {
   activityStep,
   dateOrigin,
+  inListOrder,
+  linesInGroup,
 } from '../../web/features/calendar-editor/events/activity-step.ts';
 import { applicationSearch } from '../../web/app/search.ts';
 import { activityKey } from '../../src/domain/calendar/activities/activity-ref.ts';
@@ -223,4 +225,140 @@ test('only what the calendar counts is to fill; warnings keep their situation on
     status: { status: 'optional' },
     pending: true,
   });
+});
+
+test('semantic grouping keeps multi-offer semester stages grouped by offer with transitive ordering', () => {
+  const twoSemesterOffers = (): ReturnType<typeof ivaiporaDraft> => {
+    const state = ivaiporaDraft();
+    state.offers = [
+      {
+        id: 'graduacao',
+        kind: 'graduacao',
+        delivery: 'presencial',
+        organization: 'semestral',
+        stages: { status: 'defined', perTerm: 2 },
+        scope: { status: 'covered' },
+      },
+      {
+        id: 'subsequente',
+        kind: 'subsequente',
+        delivery: 'presencial',
+        organization: 'semestral',
+        stages: { status: 'defined', perTerm: 2 },
+        scope: { status: 'covered' },
+      },
+    ];
+    return state;
+  };
+  const { activities } = step(twoSemesterOffers);
+  const assessmentIds = linesInGroup(activities, 'assessment').map((line) => line.item.id);
+  expect(assessmentIds).toEqual([
+    'results-1:graduacao',
+    'council-1:graduacao',
+    'results-2:graduacao',
+    'council-2:graduacao',
+    'results-1:subsequente',
+    'council-1:subsequente',
+    'results-2:subsequente',
+    'council-2:subsequente',
+    'final-1',
+    'diary-1',
+    'final-appeal-1',
+    'results-3:graduacao',
+    'council-3:graduacao',
+    'results-4:graduacao',
+    'council-4:graduacao',
+    'results-3:subsequente',
+    'council-3:subsequente',
+    'results-4:subsequente',
+    'council-4:subsequente',
+    'final-2',
+    'diary-2',
+    'final-appeal-2',
+    'extraordinary-council',
+  ]);
+  // Reversing the input order still keeps every offer's stages grouped together and ordered 1 -> 2.
+  const reversedIds = linesInGroup([...activities].reverse(), 'assessment').map(
+    (line) => line.item.id,
+  );
+  expect(reversedIds.slice(0, 8)).toEqual([
+    'results-1:subsequente',
+    'council-1:subsequente',
+    'results-2:subsequente',
+    'council-2:subsequente',
+    'results-1:graduacao',
+    'council-1:graduacao',
+    'results-2:graduacao',
+    'council-2:graduacao',
+  ]);
+});
+
+test('semantic grouping orders admission notices first and groups assessment chronologically by term', () => {
+  const mixed = (): ReturnType<typeof ivaiporaDraft> => {
+    const state = ivaiporaDraft();
+    state.offers = [
+      {
+        id: 'graduacao',
+        kind: 'graduacao',
+        delivery: 'presencial',
+        organization: 'semestral',
+        stages: { status: 'defined', perTerm: 2 },
+        scope: { status: 'covered' },
+      },
+    ];
+    return state;
+  };
+  const { activities } = step(mixed);
+
+  const admissionIds = linesInGroup(activities, 'admission').map((line) => line.item.id);
+  expect(admissionIds[0]).toBe('admission-notice');
+  expect(admissionIds.slice(1, 7)).toEqual([
+    'registration-1',
+    'enrolment-1',
+    'adjustment-1',
+    'recognition-1',
+    'withdrawal-1',
+    'component-cancellation-1',
+  ]);
+
+  const assessmentIds = linesInGroup(activities, 'assessment').map((line) => line.item.id);
+  expect(assessmentIds).toEqual([
+    'results-1:graduacao',
+    'council-1:graduacao',
+    'results-2:graduacao',
+    'council-2:graduacao',
+    'final-1',
+    'diary-1',
+    'final-appeal-1',
+    'results-3:graduacao',
+    'council-3:graduacao',
+    'results-4:graduacao',
+    'council-4:graduacao',
+    'final-2',
+    'diary-2',
+    'final-appeal-2',
+    'extraordinary-council',
+  ]);
+
+  const teachingIds = linesInGroup(activities, 'teaching').map((line) => line.item.id);
+  expect(teachingIds).toEqual([
+    'teaching-plan-1',
+    'pit-1',
+    'rit-1',
+    'teaching-plan-2',
+    'pit-2',
+    'rit-2',
+    'pedagogical-training',
+    'collective-planning',
+  ]);
+
+  expect(inListOrder(activities).map((line) => line.key)).toEqual(
+    [
+      ...linesInGroup(activities, 'admission'),
+      ...linesInGroup(activities, 'assessment'),
+      ...linesInGroup(activities, 'teaching'),
+      ...linesInGroup(activities, 'campus'),
+      ...linesInGroup(activities, 'other'),
+    ].map((line) => line.key),
+  );
 });

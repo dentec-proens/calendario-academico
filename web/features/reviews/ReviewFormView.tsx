@@ -1,7 +1,11 @@
 import { useState, type ReactNode, type RefObject } from 'react';
 import { Copy, FileCode2, FileText, Pencil } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
-import { assessmentCounts, assessmentSituation } from '#src/domain/reviews/criteria.ts';
+import {
+  assessmentCounts,
+  assessmentSituation,
+  groupReviewCriteria,
+} from '#src/domain/reviews/criteria.ts';
 import { Tabs } from '../../components/ui/Tabs.tsx';
 import ReviewCriterion from './ReviewCriterion.tsx';
 import ReviewIndex, { reviewFilterLabel, type ReviewFilter } from './ReviewIndex.tsx';
@@ -113,6 +117,26 @@ export default function ReviewFormView({
     const entry = reassessment?.previous.find((item) => item.id === id);
     return entry ? { entry, rules: rulesLabel(entry.rulesetVersion) } : undefined;
   };
+  const sections = groupReviewCriteria(opened.calendar.year, opened.criteria);
+  const renderCriterion = (criterion: (typeof opened.criteria)[number]) => (
+    <ReviewCriterion
+      key={criterion.id}
+      calendarYear={opened.calendar.year}
+      criterion={criterion}
+      entry={draft.entries.find((entry) => entry.id === criterion.id) || criterion.initial}
+      changed={Boolean(draft.changed[criterion.id])}
+      busy={fieldsDisabled}
+      hidden={filter !== 'all' && !listed.has(criterion.id)}
+      reopened={Array.isArray(reopened) && reopened.includes(criterion.id)}
+      returned={
+        returned && returnedNotes.has(criterion.id)
+          ? { sequence: returned.sequence, note: returnedNotes.get(criterion.id) }
+          : undefined
+      }
+      previous={previousOf(criterion.id)}
+      onChange={(field, value) => changeEntry(criterion.id, field, value)}
+    />
+  );
   return (
     <div id="review-content">
       {summary}
@@ -175,30 +199,35 @@ export default function ReviewFormView({
                   calendário próprio. Confirme o escopo antes de avaliar pelas regras abaixo.
                 </Notice>
               ) : null}
-              <ul id="review-items" className="records">
-                {opened.criteria.map((criterion, index) => (
-                  <ReviewCriterion
-                    key={criterion.id}
-                    calendarYear={opened.calendar.year}
-                    criterion={criterion}
-                    number={index + 1}
-                    entry={
-                      draft.entries.find((entry) => entry.id === criterion.id) || criterion.initial
-                    }
-                    changed={Boolean(draft.changed[criterion.id])}
-                    busy={fieldsDisabled}
-                    hidden={filter !== 'all' && !listed.has(criterion.id)}
-                    reopened={Array.isArray(reopened) && reopened.includes(criterion.id)}
-                    returned={
-                      returned && returnedNotes.has(criterion.id)
-                        ? { sequence: returned.sequence, note: returnedNotes.get(criterion.id) }
-                        : undefined
-                    }
-                    previous={previousOf(criterion.id)}
-                    onChange={(field, value) => changeEntry(criterion.id, field, value)}
-                  />
-                ))}
-              </ul>
+              <div id="review-items" className="review-criteria-sections">
+                {sections.map((section) => {
+                  const sectionHidden =
+                    filter !== 'all' && section.items.every((item) => !listed.has(item.id));
+                  return (
+                    <section
+                      key={section.id}
+                      className="review-criteria-section"
+                      data-review-section={section.id}
+                      aria-labelledby={
+                        section.title ? `review-criteria-section-${section.id}` : undefined
+                      }
+                      hidden={sectionHidden}
+                    >
+                      {section.title ? (
+                        <h4
+                          id={`review-criteria-section-${section.id}`}
+                          className="review-criteria-section__title"
+                        >
+                          {section.title}
+                        </h4>
+                      ) : null}
+                      <ul className="records review-criteria-section__items">
+                        {section.items.map(renderCriterion)}
+                      </ul>
+                    </section>
+                  );
+                })}
+              </div>
               {filter !== 'all' && listed.size === 0 ? (
                 <p className="help" data-review-empty>
                   Nenhum critério nesta situação: {reviewFilterLabel(filter)}.

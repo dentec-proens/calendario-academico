@@ -118,7 +118,7 @@ describe('PIT, RIT and teaching plan per reference semester (art. 11, XII)', () 
       // The same semester rows whatever the organization: a semester is not an offer cycle.
       expect(rows.map((row) => [row.id, activityKey(row.activity)])).toEqual(
         semesters.flatMap(([semester], index) =>
-          ['pit', 'rit', 'teaching-plan'].map((id) => [
+          ['teaching-plan', 'pit', 'rit'].map((id) => [
             `${id}-${index + 1}`,
             `${id}:semester:${semester}`,
           ]),

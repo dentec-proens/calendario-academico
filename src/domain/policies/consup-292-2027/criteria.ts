@@ -1,4 +1,4 @@
-import { frozenCriteria } from '../../reviews/criterion.ts';
+import { frozenCriteria, frozenSections } from '../../reviews/criterion.ts';
 
 /**
  * Items of the review under Resolução 292, declared whole: the 2026 parecer's list is not their
@@ -278,5 +278,42 @@ export const criteria = frozenCriteria([
     source: 'Art. 11, XXVI e parágrafo único',
     item: 'Art. 11, XXVI',
     pattern: 'cultural|interescolar',
+  },
+]);
+
+/**
+ * Presentation sections for the review screen, ordered by academic sequence so interdependent
+ * criteria sit side by side. `criteria` itself keeps the Resolução 292 order for SEI export.
+ */
+export const reviewSections = frozenSections([
+  {
+    id: 'structure',
+    title: 'Estrutura, dias letivos e férias',
+    criteria: ['annual', 'semester', 'window', 'saturdays', 'I', 'II', 'III', 'IV'],
+  },
+  {
+    id: 'admission',
+    title: 'Ingresso, matrículas e vida acadêmica',
+    criteria: ['VIII', 'V', 'VI', 'VII'],
+  },
+  {
+    id: 'assessment',
+    title: 'Avaliação e resultados',
+    criteria: ['IX', 'XIII', 'X', 'XI', 'XIV', 'XV'],
+  },
+  {
+    id: 'teaching',
+    title: 'Docentes: documentos e formação',
+    criteria: ['XII', 'XXII', 'XXIII'],
+  },
+  {
+    id: 'campus',
+    title: 'Eventos, semanas e comunidade',
+    criteria: ['XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXIV', 'XXV', 'XXVI'],
+  },
+  {
+    id: 'process',
+    title: 'Instrução processual',
+    criteria: ['minutes'],
   },
 ]);

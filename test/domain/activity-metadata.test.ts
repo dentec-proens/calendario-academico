@@ -9,18 +9,23 @@ import { activityDraft } from '../../web/features/calendar-editor/events/event-d
 
 // Rules that lived in the editor before the metadata moved into the catalogue.
 const previous = {
-  // By the declared activity ID, whatever the repetition of its rows.
+  // By the declared activity ID, whatever the repetition of its rows (v22 semantic grouping).
   group(id: string) {
     if (
-      /^(registration|admission-notice|regular-admission-notice|enrolment|adjustment|withdrawal|component-cancellation|recognition|final-appeal)$/.test(
+      /^(registration|admission-notice|regular-admission-notice|enrolment|adjustment|withdrawal|component-cancellation|recognition)$/.test(
         id,
       )
     )
       return 'admission';
-    if (/^(final|diary|teaching-plan|pit|rit|results|stage|council|pedagogical-meeting)$/.test(id))
+    if (
+      /^(stage|results|council|pedagogical-meeting|final|diary|final-appeal|extraordinary-council)$/.test(
+        id,
+      )
+    )
+      return 'assessment';
+    if (/^(teaching-plan|pit|rit|pedagogical-training|collective-planning)$/.test(id))
       return 'teaching';
-    if (/week|training|planning|campus|meeting|event|robotics|showcase|council/.test(id))
-      return 'campus';
+    if (/week|campus|meeting|event|robotics|showcase/.test(id)) return 'campus';
     return 'other';
   },
   category(id: string) {

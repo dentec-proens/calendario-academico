@@ -1,6 +1,9 @@
 import { calendarLimits } from '#src/domain/calendar/config.ts';
 import { activityFromKey } from '#src/domain/calendar/activities/activity-ref.ts';
+import { checklistActivityGroups } from '#src/domain/calendar/activities/metadata.ts';
 import { calendarStatuses } from '#src/domain/calendar/lifecycle.ts';
+
+const validActivitySubjects: readonly string[] = checklistActivityGroups.map(([id]) => id);
 export type DocumentStatus = '' | 'rascunho' | 'vigente' | 'arquivado';
 
 /** Each screen narrows `situacao` to the situations it lists. */
@@ -103,7 +106,7 @@ export function applicationSearch(input: Record<string, unknown>) {
     )
       ? { atividadeSituacao: String(input.atividadeSituacao) }
       : {}),
-    ...(['admission', 'teaching', 'campus', 'other'].includes(String(input.atividadeAssunto))
+    ...(validActivitySubjects.includes(String(input.atividadeAssunto))
       ? { atividadeAssunto: String(input.atividadeAssunto) }
       : {}),
     ...activityLink(input.atividade),

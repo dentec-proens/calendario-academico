@@ -1,7 +1,7 @@
 import { type CivilDate } from '../civil-date.ts';
 import type { ActivityPlanItem, AssessmentSettings, CalendarOffer } from '../calendar/model.ts';
 import type { ActivityRule } from '../calendar/activities/rules.ts';
-import type { ReviewCriterion, ReviewSource } from '../reviews/criterion.ts';
+import type { ReviewCriterion, ReviewSection, ReviewSource } from '../reviews/criterion.ts';
 
 export type Applicability = 'required' | 'optional' | 'unconfigured';
 
@@ -136,6 +136,11 @@ export interface CalendarPolicy {
   review: {
     source: ReviewSource;
     criteria: readonly ReviewCriterion[];
+    /**
+     * Semantic presentation groups for the review screen only. Does not alter `criteria` order,
+     * SEI export or policy fingerprints.
+     */
+    sections?: readonly ReviewSection[];
     /** Full citation of the applicable norm, when the policy identifies it. */
     citation?: string;
     /** Official publication of that norm. */

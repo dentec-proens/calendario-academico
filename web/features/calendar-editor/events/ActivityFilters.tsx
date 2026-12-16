@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { offerIds, labelWithKind } from '#src/domain/calendar/offers.ts';
 import { useCalendarEditor } from '../session/CalendarEditorProvider.tsx';
-import { activityGroups, useActivitySearch } from './activity-query.ts';
+import { checklistActivityGroups, useActivitySearch } from './activity-query.ts';
 import { useActivityList } from './activity-list.ts';
 import {
   activityViews,
@@ -164,7 +164,7 @@ export default function ActivityFilters() {
               onChange={(event) => update('atividadeAssunto', event.target.value)}
             >
               <option value="">Todos os assuntos</option>
-              {activityGroups.map(([id, label]) => (
+              {checklistActivityGroups.map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
                 </option>

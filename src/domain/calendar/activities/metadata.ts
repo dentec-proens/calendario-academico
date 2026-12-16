@@ -1,11 +1,58 @@
 /** Subjects shown by the step 6 checklist, in display order; each catalogue row declares one. */
 export const activityGroups = [
   ['admission', 'Ingresso e vida acadêmica'],
-  ['teaching', 'Registros e prazos docentes'],
-  ['campus', 'Atividades e semanas do campus'],
+  ['assessment', 'Avaliação e resultados'],
+  ['teaching', 'Docentes: documentos e formação'],
+  ['campus', 'Eventos, semanas e comunidade'],
   ['other', 'Outros eventos e impedimentos'],
 ] as const;
 export type ActivityGroup = (typeof activityGroups)[number][0];
+
+/**
+ * Subjects offered in the Activities step filter: `other` holds only vacations, which live in
+ * their own step, so listing it in the filter would always yield an empty option.
+ */
+export const checklistActivityGroups = activityGroups.filter(([id]) => id !== 'other');
+
+/**
+ * Display order of activity IDs inside each subject group. Presentation sorts by this table
+ * without disturbing `expandRules`, which groups rows by repetition basis.
+ */
+export const activityDisplayOrder: Readonly<Record<ActivityGroup, readonly string[]>> = {
+  admission: [
+    'admission-notice',
+    'regular-admission-notice',
+    'registration',
+    'enrolment',
+    'adjustment',
+    'recognition',
+    'withdrawal',
+    'component-cancellation',
+  ],
+  assessment: [
+    'stage',
+    'results',
+    'council',
+    'pedagogical-meeting',
+    'final',
+    'diary',
+    'final-appeal',
+    'extraordinary-council',
+  ],
+  teaching: ['teaching-plan', 'pit', 'rit', 'pedagogical-training', 'collective-planning'],
+  campus: [
+    'family-meeting',
+    'campus-events',
+    'alumni-meeting',
+    'internship-event',
+    'robotics',
+    'course-showcase',
+    'women-week',
+    'ethics-week',
+    'cultural-week',
+  ],
+  other: ['school-vacation', 'teacher-vacation'],
+};
 
 /**
  * Abbreviations in the names of the art. 11, XII deadlines, with what the rules say about them.

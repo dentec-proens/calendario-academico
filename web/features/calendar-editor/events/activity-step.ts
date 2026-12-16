@@ -12,7 +12,11 @@ import {
   evaluatePlan,
   type PlanEvaluation,
 } from '#src/domain/calendar/activities/plan-evaluation.ts';
-import { activityGroups } from '#src/domain/calendar/activities/metadata.ts';
+import {
+  activityDisplayOrder,
+  activityGroups,
+  type ActivityGroup,
+} from '#src/domain/calendar/activities/metadata.ts';
 import { activityKey } from '#src/domain/calendar/activities/activity-ref.ts';
 import { isInternalDate } from '#src/domain/calendar/internal-dates.ts';
 import { appliesTo } from '#src/domain/calendar/modalities.ts';
@@ -277,9 +281,60 @@ export function activityStepFor(input: {
   });
 }
 
-/** Activities in the order the list shows them: by subject, then as the plan declares them. */
+const termRank = { annual: 0, first: 1, second: 2 } as const;
+
+function lineTermRank(group: ActivityGroup, ref: ActivityLine['item']['activity']) {
+  if ('position' in ref) return termRank[ref.position.term];
+  if ('term' in ref) return termRank[ref.term];
+  if ('semester' in ref) return termRank[ref.semester];
+  // In admission, the calendar-wide notice precedes every cycle's enrolment deadlines.
+  return group === 'admission' ? -1 : 3;
+}
+
+function activityOrderRank(group: ActivityGroup, activityId: string) {
+  const order = activityDisplayOrder[group];
+  const index = order.indexOf(activityId);
+  return index === -1 ? order.length : index;
+}
+
+/**
+ * Activities belonging to one subject group, in display order: by cycle/term (`annual`, then
+ * `first` and `second`, with admission notices first and calendar-wide closing councils last),
+ * stages grouped by offer before cycle closings within each term, and semantic activity order
+ * inside each slot.
+ */
+export function linesInGroup<T extends Pick<ActivityLine, 'item'>>(
+  lines: readonly T[],
+  group: ActivityGroup,
+) {
+  const filtered = lines.filter((line) => line.item.group === group);
+  const offerRank = new Map<string, number>();
+  for (const line of filtered) {
+    const ref = line.item.activity;
+    if ('position' in ref && !offerRank.has(ref.offerId))
+      offerRank.set(ref.offerId, offerRank.size);
+  }
+  return filtered.toSorted((a, b) => {
+    const refA = a.item.activity;
+    const refB = b.item.activity;
+    const byTerm = lineTermRank(group, refA) - lineTermRank(group, refB);
+    if (byTerm !== 0) return byTerm;
+    const stageA = 'position' in refA;
+    const stageB = 'position' in refB;
+    if (stageA !== stageB) return stageA ? -1 : 1;
+    if (stageA && stageB) {
+      if (refA.offerId !== refB.offerId)
+        return offerRank.get(refA.offerId)! - offerRank.get(refB.offerId)!;
+      const byStage = refA.position.number - refB.position.number;
+      if (byStage !== 0) return byStage;
+    }
+    return activityOrderRank(group, refA.activityId) - activityOrderRank(group, refB.activityId);
+  });
+}
+
+/** Activities in the order the list shows them: by subject, then in semantic display order. */
 export const inListOrder = <T extends Pick<ActivityLine, 'item'>>(lines: readonly T[]) =>
-  activityGroups.flatMap(([group]) => lines.filter((line) => line.item.group === group));
+  activityGroups.flatMap(([group]) => linesInGroup(lines, group));
 
 /**
  * The pending activity after `current`, in the order of the list and under its filters. The search
