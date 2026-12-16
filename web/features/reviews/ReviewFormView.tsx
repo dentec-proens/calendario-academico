@@ -118,6 +118,7 @@ export default function ReviewFormView({
     return entry ? { entry, rules: rulesLabel(entry.rulesetVersion) } : undefined;
   };
   const sections = groupReviewCriteria(opened.calendar.year, opened.criteria);
+  const entriesById = new Map(draft.entries.map((entry) => [entry.id, entry]));
   const renderCriterion = (criterion: (typeof opened.criteria)[number]) => (
     <ReviewCriterion
       key={criterion.id}
@@ -201,8 +202,18 @@ export default function ReviewFormView({
               ) : null}
               <div id="review-items" className="review-criteria-sections">
                 {sections.map((section) => {
-                  const sectionHidden =
-                    filter !== 'all' && section.items.every((item) => !listed.has(item.id));
+                  const visibleItems =
+                    filter === 'all'
+                      ? section.items
+                      : section.items.filter((item) => listed.has(item.id));
+                  const sectionHidden = filter !== 'all' && visibleItems.length === 0;
+                  const toAssess =
+                    filter === 'PENDENTE'
+                      ? 0
+                      : visibleItems.filter((item) => {
+                          const entry = entriesById.get(item.id);
+                          return !entry || assessmentSituation(entry) === 'PENDENTE';
+                        }).length;
                   return (
                     <section
                       key={section.id}
@@ -214,12 +225,25 @@ export default function ReviewFormView({
                       hidden={sectionHidden}
                     >
                       {section.title ? (
-                        <h4
-                          id={`review-criteria-section-${section.id}`}
-                          className="review-criteria-section__title"
-                        >
-                          {section.title}
-                        </h4>
+                        <div className="review-criteria-section__header">
+                          <h4
+                            id={`review-criteria-section-${section.id}`}
+                            className="review-criteria-section__title"
+                          >
+                            {section.title}
+                          </h4>
+                          <span className="review-criteria-section__count" data-section-count>
+                            <span>
+                              {visibleItems.length}{' '}
+                              {visibleItems.length === 1 ? 'critério' : 'critérios'}
+                            </span>
+                            {toAssess > 0 ? (
+                              <span className="review-criteria-section__pending">
+                                {toAssess} a avaliar
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
                       ) : null}
                       <ul className="records review-criteria-section__items">
                         {section.items.map(renderCriterion)}

@@ -1669,15 +1669,23 @@ test('the parecer groups criteria into semantic sections and hides empty section
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-fields')));
   expect(assessmentIds).toEqual(['IX', 'XIII', 'X', 'XI', 'XIV', 'XV']);
 
-  // Marking one criterion in `assessment` as attended and filtering by ATENDIDO leaves only that section visible.
+  const assessmentCount = page.locator('[data-review-section="assessment"] [data-section-count]');
+  await expect(assessmentCount).toContainText('6 critérios');
+  await expect(assessmentCount).toContainText('6 a avaliar');
+
+  // Marking one criterion in `assessment` as attended updates the pending count and, when filtered by ATENDIDO, leaves only that section visible.
   await page
     .locator(
       '[data-review-section="assessment"] .review-item:has([data-fields="XI"]) [data-choice="ATENDIDO"]',
     )
     .click();
+  await expect(assessmentCount).toContainText('6 critérios');
+  await expect(assessmentCount).toContainText('5 a avaliar');
+
   await page.locator('[data-review-filter="ATENDIDO"]').click();
   await expect(page.locator('#review-items .review-criteria-section:visible')).toHaveCount(1);
   await expect(
     page.locator('#review-items .review-criteria-section:visible .review-criteria-section__title'),
   ).toHaveText('Avaliação e resultados');
+  await expect(assessmentCount).toHaveText('1 critério');
 });
