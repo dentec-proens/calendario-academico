@@ -13,6 +13,7 @@ import { policyFor } from '../../policies/registry.ts';
 import { temporalPosition, validateActivityRecord } from './validation.ts';
 import { exactDaysIssue } from './vacations.ts';
 import { sameActivity, type ActivityRef } from './activity-ref.ts';
+import { activityTitle } from './rules.ts';
 import type { CheckId, RowFinding } from '../checks.ts';
 import { DomainError } from '../../errors.ts';
 import {
@@ -160,14 +161,9 @@ export function evaluatePlan(
         const found = (list: RowFinding[], check: CheckId, detail: string, eventId?: string) =>
           list.push({ check, detail, ...(eventId ? { eventId } : {}) });
         const predecessorRef = applicability === 'required' ? requirement.endsNotBefore : undefined;
-        const predecessorRule = predecessorRef
-          ? policy.catalogue.find((rule) => rule.id === predecessorRef.activityId)
+        const predecessorTitle = predecessorRef
+          ? activityTitle(policy.catalogue, predecessorRef.activityId)
           : undefined;
-        const predecessorTitle =
-          predecessorRule?.title ??
-          (typeof predecessorRule?.name === 'string'
-            ? predecessorRule.name
-            : predecessorRef?.activityId);
         const predecessorEnds = predecessorRef
           ? local
               .filter(
@@ -256,7 +252,7 @@ export function evaluatePlan(
             found(
               issues,
               'activity-order',
-              `Nenhuma data termina a partir de ${longDate(maxPredecessorEnd)}, último término de “${predecessorTitle}”. Registre ou mova uma data para a partir de ${longDate(maxPredecessorEnd)} ou antecipe o prazo da atividade anterior.`,
+              `Nenhuma data válida termina a partir de ${longDate(maxPredecessorEnd)}, último término de “${predecessorTitle}”. Registre ou mova uma data para a partir de ${longDate(maxPredecessorEnd)} ou antecipe o prazo da atividade anterior.`,
             );
           }
         }

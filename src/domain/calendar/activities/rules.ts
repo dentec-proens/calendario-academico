@@ -236,6 +236,12 @@ export function expandRules(
   );
 }
 
+/** Display title of a declared activity rule, without its cycle or stage suffix. */
+export function activityTitle(catalogue: readonly ActivityRule[], id: string): string {
+  const rule = catalogue.find((item) => item.id === id);
+  return rule?.title ?? (typeof rule?.name === 'string' ? rule.name : id);
+}
+
 /** The slot narrowed to the offers of the kinds a rule addresses; `undefined` when none is left. */
 function slotFor(rule: ActivityRule, slot: Slot): Slot | undefined {
   if (!rule.offerKinds || !slot.offers) return slot;

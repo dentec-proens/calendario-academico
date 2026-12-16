@@ -176,7 +176,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     criteria: ['XI'],
     source: 'Art. 11, X e XI, da Resolução 292',
     summary:
-      'Por critério do sistema, as datas de fechamento e entrega dos diários de classe não podem terminar antes do prazo de lançamento dos resultados finais do mesmo ciclo. Uma data anterior bloqueia o envio e a publicação e reabre o critério XI nos pareceres.',
+      'As datas de fechamento e entrega dos diários de classe não podem terminar antes do prazo de lançamento dos resultados finais do mesmo ciclo. Uma data anterior bloqueia o envio e a publicação e reabre o critério XI nos pareceres.',
   },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;

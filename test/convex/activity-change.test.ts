@@ -163,6 +163,7 @@ test('a stage with automatic distribution corrected to another activity is saved
 /** Ready content of the lifecycle tests plus one date whose cycle the offer does not generate. */
 function readyWithLinkToReview() {
   const content = readyContent();
+  // Once `pending-final-1` (22/06) is rebound to annual `final`, `diary-0` cannot end before it.
   const diary = content.events.find((event) => event.id === 'diary-0');
   if (diary) {
     diary.start = civilDate('2027-06-23');

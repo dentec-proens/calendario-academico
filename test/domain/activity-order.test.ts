@@ -154,6 +154,42 @@ describe('activity-order (endsNotBefore)', () => {
       }),
     ]);
     expect(lastBeforeMax.issues[0].eventId).toBeUndefined();
+
+    const allBeforeMin = diaryRow(
+      baseAnnualState([
+        dateEvent('final-concl', 'final', 'annual', '2027-12-01', '2027-12-05', ['integrado']),
+        dateEvent('final-demais', 'final', 'annual', '2027-12-10', '2027-12-15', ['integrado']),
+        dateEvent('diary-a', 'diary', 'annual', '2027-12-01', '2027-12-03', ['integrado']),
+        dateEvent('diary-b', 'diary', 'annual', '2027-12-02', '2027-12-04', ['integrado']),
+      ]),
+    );
+    expect(allBeforeMin.coverage).toBe('partial');
+    expect(allBeforeMin.issues).toEqual([
+      expect.objectContaining({ check: 'activity-order', eventId: 'diary-a' }),
+      expect.objectContaining({ check: 'activity-order', eventId: 'diary-b' }),
+    ]);
+
+    const bothConditions = diaryRow(
+      baseAnnualState([
+        dateEvent('final-concl', 'final', 'annual', '2027-12-01', '2027-12-05', ['integrado']),
+        dateEvent('final-demais', 'final', 'annual', '2027-12-10', '2027-12-15', ['integrado']),
+        dateEvent('diary-early', 'diary', 'annual', '2027-12-02', '2027-12-04', ['integrado']),
+        dateEvent('diary-mid', 'diary', 'annual', '2027-12-06', '2027-12-10', ['integrado']),
+      ]),
+    );
+    expect(bothConditions.coverage).toBe('partial');
+    expect(bothConditions.issues).toEqual([
+      expect.objectContaining({
+        check: 'activity-order',
+        eventId: 'diary-early',
+        detail: expect.stringContaining('5 de dezembro de 2027'),
+      }),
+      expect.objectContaining({
+        check: 'activity-order',
+        detail: expect.stringContaining('15 de dezembro de 2027'),
+      }),
+    ]);
+    expect(bothConditions.issues[1].eventId).toBeUndefined();
   });
 
   test('does not block diary when final is absent, invalid, or under Vínculo a conferir', () => {
@@ -255,8 +291,16 @@ describe('activity-order (endsNotBefore)', () => {
     expect(diaryRow(state, 'subsequente', 'diary-2').issues).toEqual([]);
   });
 
-  test('does not block offers under their own regulation', () => {
+  test('does not block offers outside the norm (own regulation or excluded)', () => {
     const offers: CalendarOffer[] = [
+      {
+        id: 'integrado',
+        kind: 'integrado',
+        delivery: 'presencial',
+        organization: 'anual',
+        stages: { status: 'defined', perTerm: 2 },
+        scope: { status: 'covered' },
+      },
       {
         id: 'graduacao',
         kind: 'graduacao',
@@ -276,18 +320,29 @@ describe('activity-order (endsNotBefore)', () => {
     const state = baseAnnualState(
       [
         dateEvent('final-1', 'final', 'annual', '2027-12-10', '2027-12-15', [
+          'integrado',
           'graduacao',
           'posgraduacao',
         ]),
         dateEvent('diary-1', 'diary', 'annual', '2027-12-05', '2027-12-08', [
+          'integrado',
           'graduacao',
           'posgraduacao',
         ]),
       ],
       offers,
     );
-    expect(diaryRow(state, 'graduacao', 'diary-0').issues).toEqual([]);
-    expect(diaryRow(state, 'posgraduacao', 'diary-0').issues).toEqual([]);
+    const covered = diaryRow(state, 'integrado', 'diary-0');
+    const ownRegulation = diaryRow(state, 'graduacao', 'diary-0');
+    const excluded = diaryRow(state, 'posgraduacao', 'diary-0');
+    expect(covered.applicability).toBe('required');
+    expect(covered.issues).toEqual([
+      expect.objectContaining({ check: 'activity-order', eventId: 'diary-1' }),
+    ]);
+    expect(ownRegulation.applicability).toBe('unconfigured');
+    expect(ownRegulation.issues).toEqual([]);
+    expect(excluded.applicability).toBe('unconfigured');
+    expect(excluded.issues).toEqual([]);
   });
 
   test('blocks submission and publication readiness when diary precedes final', () => {
