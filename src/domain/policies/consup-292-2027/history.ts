@@ -169,6 +169,15 @@ export const rulesetChanges: readonly RulesetChange[] = [
     summary:
       'Os prazos de trancamento de curso e de cancelamento de matrícula em componente valem só para os cursos técnicos subsequentes e de graduação, a que o inciso VII se destina, e deixam de se aplicar ao técnico integrado: não há mais cadastro dessas datas para ofertas integradas. Ao salvar, uma data já registrada deixa de alcançar as ofertas integradas e sai do calendário quando só alcançava elas.',
   },
+  {
+    version: 'consup-292-2027-v20',
+    date: civilDate('2026-12-16'),
+    effect: 'tightens',
+    criteria: ['XI'],
+    source: 'Art. 11, X e XI, da Resolução 292',
+    summary:
+      'Por critério do sistema, as datas de fechamento e entrega dos diários de classe não podem terminar antes do prazo de lançamento dos resultados finais do mesmo ciclo. Uma data anterior bloqueia o envio e a publicação e reabre o critério XI nos pareceres.',
+  },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;
 /** v16 was the first version whose per-criterion fingerprints were recorded; see `CalendarPolicy`. */

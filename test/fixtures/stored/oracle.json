@@ -886,20 +886,24 @@
           "activity": "diary-1",
           "offerId": "integrado",
           "applicability": "required",
-          "coverage": "complete",
+          "coverage": "partial",
           "humanReview": "pending",
           "events": ["cascavel-diary-1"],
-          "issues": [],
+          "issues": [
+            "Data termina antes de 21 de julho de 2027, término de “Prazo de lançamento do resultado final (rendimento e frequência)”. Mova esta data para a partir de 21 de julho de 2027 ou antecipe o prazo da atividade anterior."
+          ],
           "warnings": []
         },
         {
           "activity": "diary-1",
           "offerId": "graduacao",
           "applicability": "required",
-          "coverage": "complete",
+          "coverage": "partial",
           "humanReview": "pending",
           "events": ["cascavel-diary-1"],
-          "issues": [],
+          "issues": [
+            "Data termina antes de 21 de julho de 2027, término de “Prazo de lançamento do resultado final (rendimento e frequência)”. Mova esta data para a partir de 21 de julho de 2027 ou antecipe o prazo da atividade anterior."
+          ],
           "warnings": []
         },
         {
@@ -1081,10 +1085,10 @@
           "problems": false
         },
         "diary-1": {
-          "status": "complete",
+          "status": "partial",
           "toConfirm": 0,
           "diverges": false,
-          "problems": false
+          "problems": true
         },
         "recognition-1": {
           "status": "complete",

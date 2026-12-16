@@ -182,6 +182,8 @@ export const rules: ActivityRule[] = [
         id: 'diary',
         ...perTerm('Prazo de fechamento e entrega dos diários de classe'),
         basis: 'Art. 11, XI',
+        decision: 'fechamento não antecede o prazo dos resultados finais (consup-292-2027-v20)',
+        endsNotBefore: 'final',
         group: 'teaching',
         criterion: 'XI',
       },

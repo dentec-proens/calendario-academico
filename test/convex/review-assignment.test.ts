@@ -451,13 +451,14 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
   expect(current).toMatchObject({ criteria: null, reopened: null });
   expect(current.reviewed).toBe(current.total);
 
-  // v19 takes course withdrawal and cancellation (VII) off integrated offers, and nothing else.
+  // v19 takes course withdrawal and cancellation (VII) off integrated offers, and v20 orders
+  // diary closure after final results (XI).
   await stamp('consup-292-2027-v18');
   expect(await opened()).toEqual({
-    criteria: ['VII'],
-    reviewed: current.total - 1,
+    criteria: ['VII', 'XI'],
+    reviewed: current.total - 2,
     total: current.total,
-    reopened: 1,
+    reopened: 2,
   });
 
   // Once the parecer can no longer change, the list counts what was saved, as its page shows it.
@@ -490,7 +491,7 @@ test('rules adopted after the parecer reopen only the criteria they changed', as
     reopened: null,
   });
   expect((await f.ana.query(api.reviews.review, { id })).review?.reassessment).toMatchObject({
-    reopened: ['VII'],
+    reopened: ['VII', 'XI'],
     rulesetVersion: 'consup-292-2027-v18',
   });
 

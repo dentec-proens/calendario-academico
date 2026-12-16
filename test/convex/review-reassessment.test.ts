@@ -226,8 +226,9 @@ test('new rules join the criteria they reopen to those the parecer still carries
       },
     });
   });
-  // v19 reopens course withdrawal and cancellation (VII); "I" is still to reassess.
-  expect((await support(f, id)).reopenedCriteria).toEqual(['VII']);
+  // v19 reopens course withdrawal and cancellation (VII) and v20 reopens diary closure (XI); "I"
+  // is still to reassess.
+  expect((await support(f, id)).reopenedCriteria).toEqual(['VII', 'XI']);
   await saveReview(f.ana, id, {
     entry: (criterion) =>
       criterion === 'I' || criterion === 'VII'
@@ -236,12 +237,19 @@ test('new rules join the criteria they reopen to those the parecer still carries
   });
   const reopened = await support(f, id);
   expect(reopened.review?.reassessment).toEqual({
-    reopened: ['I', 'VII'],
+    reopened: ['I', 'VII', 'XI'],
     rulesetVersion: 'consup-292-2027-v17',
     previous: [
       { ...previous, rulesetVersion: 'consup-292-2027-v17' },
       {
         id: 'VII',
+        status: 'ATENDIDO',
+        notes: '',
+        reviewed: true,
+        rulesetVersion: 'consup-292-2027-v18',
+      },
+      {
+        id: 'XI',
         status: 'ATENDIDO',
         notes: '',
         reviewed: true,

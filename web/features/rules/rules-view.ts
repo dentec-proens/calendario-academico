@@ -150,6 +150,11 @@ export function rulesView(year: number) {
               sample.deadline && `Prazo: ${longDate(sample.deadline)}.`,
               // The month or the minimum of hours has no line of its own: the rule's text says it.
               (sample.month || sample.minHours) && activityRuleText(year, sample),
+              sample.endsNotBefore &&
+                `Não termina antes de “${
+                  policy.catalogue.find((item) => item.id === sample.endsNotBefore!.activityId)
+                    ?.title ?? sample.endsNotBefore.activityId
+                }”.`,
               policy.schoolDay &&
                 schoolDayNature(year, { activity: sample.activity, effect: 'note' }) !==
                   'school-day' &&

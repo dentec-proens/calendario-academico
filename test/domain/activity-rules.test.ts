@@ -6,6 +6,7 @@ import {
 } from '../../src/domain/calendar/activities/rules.ts';
 import type { AssessmentSettings } from '../../src/domain/calendar/model.ts';
 import { rules as rules2027 } from '../../src/domain/policies/consup-292-2027/requirements.ts';
+import { calendarYears, policyFor } from '../../src/domain/policies/registry.ts';
 
 const state: AssessmentSettings = {
   year: 2027,
@@ -121,6 +122,30 @@ describe('ActivityRule', () => {
       expect(row).not.toHaveProperty('repeat');
       expect(row).not.toHaveProperty('cycles');
       expect(row).not.toHaveProperty('title');
+      if (row.endsNotBefore !== undefined) expect(typeof row.endsNotBefore).toBe('object');
+    }
+    expect(rows.find((row) => row.id === 'diary-0')?.endsNotBefore).toEqual({
+      activityId: 'final',
+      term: 'annual',
+    });
+    expect(rows.find((row) => row.id === 'diary-1')?.endsNotBefore).toEqual({
+      activityId: 'final',
+      term: 'first',
+    });
+  });
+
+  test('every endsNotBefore in a policy references an existing rule with the same repetition base', () => {
+    for (const year of calendarYears) {
+      const catalogue = policyFor(year).catalogue;
+      const byId = new Map(catalogue.map((rule) => [rule.id, rule]));
+      for (const rule of catalogue) {
+        if (!rule.endsNotBefore) continue;
+        const predecessor = byId.get(rule.endsNotBefore);
+        expect(predecessor, `${year} ${rule.id} -> ${rule.endsNotBefore}`).toBeDefined();
+        expect(predecessor!.repeat, `${year} ${rule.id}`).toBe(rule.repeat);
+        if (rule.repeat === 'cycle' && predecessor!.repeat === 'cycle')
+          expect(predecessor!.cycles, `${year} ${rule.id}`).toBe(rule.cycles);
+      }
     }
   });
 });
