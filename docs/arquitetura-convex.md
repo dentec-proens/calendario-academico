@@ -141,7 +141,7 @@ Na grade de sábados, o estado aplicado vem dos comandos e a seleção pertence 
 
 ## Compatibilidade da base institucional
 
-**Até a publicação, um calendário sempre segue a base e as regras vigentes, em qualquer situação; só a publicação congela uma cópia, que passa a valer.** Ninguém aceita nem incorpora a base. A decisão e as fases que levaram a este modelo estão em `docs/plans/base-viva-ate-publicacao.md`.
+**Até a publicação, um calendário sempre segue a base e as regras vigentes, em qualquer situação; só a publicação congela uma cópia, que passa a valer.** Ninguém aceita nem incorpora a base.
 
 ### O que cada registro guarda
 

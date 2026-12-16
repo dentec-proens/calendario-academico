@@ -67,7 +67,7 @@ Para aprofundar regras de negócio, acesso ou aspectos técnicos do projeto, con
 - [Acesso e contas](docs/recuperacao-de-senha.md) — criação de contas, convites e recuperação de senha.
 - [Desenvolvimento](docs/desenvolvimento.md) — preparação do ambiente local para quem vai contribuir com o código.
 - [Verificação](docs/verificacao.md) — testes e checagens do projeto.
-- [Arquitetura](docs/arquitetura-convex.md) · [Segurança](docs/seguranca.md) · [Implantação e operação](docs/implantacao-convex-vercel.md) · [Operações administrativas de dados](docs/migracao-schema.md) · [Pendências](docs/pendencias.md).
+- [Arquitetura](docs/arquitetura-convex.md) · [Segurança](docs/seguranca.md) · [Implantação e operação](docs/implantacao-convex-vercel.md) · [Operações administrativas de dados](docs/migracao-schema.md).
 
 ## Licença e autoria
 

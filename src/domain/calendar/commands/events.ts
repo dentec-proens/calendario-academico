@@ -236,8 +236,8 @@ export function previewActivityChange<S extends ActivityState>(
 /**
  * Corrects the linked activity of a saved date (**Corrigir atividade vinculada**): only the link of
  * the whole date changes, never its description, dates, offers or ID. It is the only command that
- * swaps a link; it never removes one. Splitting a date between offers is not supported
- * (`docs/pendencias.md`): the campus adjusts the offers of the date and plans another date.
+ * swaps a link; it never removes one. Splitting a date between offers is not supported: the campus
+ * adjusts the offers of the date and plans another date.
  */
 export function changeActivity<S extends ActivityState>(
   state: S,

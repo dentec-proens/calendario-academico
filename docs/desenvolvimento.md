@@ -65,7 +65,9 @@ Novas ofertas entram apenas com organização completa. O comando monta um únic
 
 ## Integração do trabalho
 
-Use dados de teste no desenvolvimento individual. As contas da aplicação são distintas das contas administrativas Convex/GitHub. Antes de integrar mudanças, execute os comandos obrigatórios de [verificação](verificacao.md) e confira os [componentes compartilhados](componentes-interface.md).
+O desenvolvimento segue o fluxo `issue → branch → worktree → PR → merge` descrito no [AGENTS.md](../AGENTS.md) (com critérios de revisão em [CODING_STANDARDS.md](../CODING_STANDARDS.md)). O checkout principal fica na `main` (para integração por fast-forward e deploy), e cada issue roda em um worktree próprio na branch `<número>-<slug>`. Como `.env.local` fica fora do Git, copie ou linke-o no worktree só quando precisar de `pnpm dev`, Convex remoto ou E2E — e rode `pnpm dev` em apenas um worktree por vez (porta `4183` e mesmo deployment de desenvolvimento).
+
+Use dados de teste no desenvolvimento individual. As contas da aplicação são distintas das contas administrativas Convex/GitHub. Antes de integrar mudanças, execute as verificações aplicáveis de [verificação](verificacao.md) e confira os [componentes compartilhados](componentes-interface.md).
 
 A publicação usa `pnpm deploy:production`, conforme o [procedimento operacional](implantacao-convex-vercel.md).
 
