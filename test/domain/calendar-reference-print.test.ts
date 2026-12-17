@@ -20,6 +20,22 @@ const state = {
 };
 const events: CalendarEvent[] = [
   {
+    id: 'following',
+    name: 'Prazo de entrega do RIT — 2º semestre',
+    start: civilDate('2028-03-31'),
+    end: civilDate('2028-03-31'),
+    effect: 'note',
+    offers: ['integrado'],
+  },
+  {
+    id: 'cross-next',
+    name: 'Recesso informativo na virada seguinte',
+    start: civilDate('2027-12-20'),
+    end: civilDate('2028-01-10'),
+    effect: 'note',
+    offers: ['integrado'],
+  },
+  {
     id: 'prior',
     name: 'Edital anterior <documento>',
     start: civilDate('2026-12-01'),
@@ -45,7 +61,7 @@ const events: CalendarEvent[] = [
   },
 ];
 
-test('print keeps full dates outside the annual grid without manual source labels', () => {
+test('print keeps full dates outside the annual grid in chronological order without manual source labels', () => {
   const html = proensLayout(state, events, null, null, '');
   expect(html).toContain('Atividades e referências de outros anos');
   expect(html).toContain(
@@ -53,11 +69,64 @@ test('print keeps full dates outside the annual grid without manual source label
   );
   expect(html).toContain('01/12/2026');
   expect(html).toContain('15/12/2026 a 12/01/2027');
+  expect(html).toContain('20/12/2027 a 10/01/2028');
+  expect(html).toContain('Intervalo integral: 20/12/2027 a 10/01/2028');
+  expect(html).toContain('31/03/2028');
   expect(html).toContain('Edital anterior &lt;documento&gt;');
   expect(html).not.toContain('Fonte &lt;original&gt; &amp; conferida');
   expect(html).not.toContain('Fonte a conferir');
   expect(html).not.toContain('Edital anterior <documento>');
   expect(html).not.toContain('<h3>dezembro 2026</h3>');
+  expect(html).not.toContain('<h3>março 2028</h3>');
+  const external = html.slice(html.indexOf('proens-external-references'));
+  expect(external.indexOf('01/12/2026')).toBeLessThan(external.indexOf('15/12/2026 a 12/01/2027'));
+  expect(external.indexOf('15/12/2026 a 12/01/2027')).toBeLessThan(
+    external.indexOf('20/12/2027 a 10/01/2028'),
+  );
+  expect(external.indexOf('20/12/2027 a 10/01/2028')).toBeLessThan(external.indexOf('31/03/2028'));
+});
+
+test('external references consolidate identical dates across offers into one row', () => {
+  const multiOfferState = {
+    ...state,
+    offers: [
+      ...state.offers,
+      {
+        id: 'graduacao',
+        kind: 'graduacao' as const,
+        delivery: 'a-conferir' as const,
+        organization: 'semestral' as const,
+      },
+      {
+        id: 'subsequente',
+        kind: 'subsequente' as const,
+        delivery: 'a-conferir' as const,
+        organization: 'semestral' as const,
+      },
+    ],
+  };
+  const duplicated: CalendarEvent[] = [
+    {
+      id: 'rit-1',
+      name: 'Prazo de entrega do RIT — 2º semestre',
+      start: civilDate('2028-03-31'),
+      end: civilDate('2028-03-31'),
+      effect: 'note',
+      offers: ['integrado'],
+    },
+    {
+      id: 'rit-2',
+      name: 'Prazo de entrega do RIT — 2º semestre',
+      start: civilDate('2028-03-31'),
+      end: civilDate('2028-03-31'),
+      effect: 'note',
+      offers: ['graduacao'],
+    },
+  ];
+  const html = proensLayout(multiOfferState, duplicated, null, null, '');
+  const external = html.slice(html.indexOf('proens-external-references'));
+  expect(external.match(/31\/03\/2028/g)).toHaveLength(1);
+  expect(external).toContain('Técnico integrado, Graduação');
 });
 
 test('an empty calendar has no fabricated historical section', () => {

@@ -196,6 +196,15 @@ export const rulesetChanges: readonly RulesetChange[] = [
     summary:
       'As atividades do roteiro passam a ser agrupadas por assunto na sequência do ano letivo, reunindo avaliação, resultados, conselhos e diários e aproximando documentos e formação docente. Sem mudança de obrigações.',
   },
+  {
+    version: 'consup-292-2027-v23',
+    date: civilDate('2026-12-17'),
+    effect: 'relaxes',
+    criteria: ['XII'],
+    source: 'Art. 11, XII, da Resolução 292',
+    summary:
+      'Datas informativas fora do ano passam a ser aceitas também no ano seguinte (2028), limitadas ao intervalo de 2026 a 2028 e sempre sem efeito letivo.',
+  },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;
 /** v16 was the first version whose per-criterion fingerprints were recorded; see `CalendarPolicy`. */

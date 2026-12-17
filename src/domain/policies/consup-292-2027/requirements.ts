@@ -264,7 +264,14 @@ export const rules: ActivityRule[] = [
         group: 'teaching',
       },
       { id: 'pit', ...perSemester('Prazo de entrega do PIT'), group: 'teaching' },
-      { id: 'rit', ...perSemester('Prazo de entrega do RIT'), group: 'teaching' },
+      // O inciso XII não fixa o ano civil de entrega: como exceção para campi que precisam
+      // concluir o RIT do 2º semestre no ano seguinte, o segundo slot admite `ano + 1` (v23).
+      {
+        id: 'rit',
+        ...perSemester('Prazo de entrega do RIT'),
+        outsideYear: (s) => (s.term === 'second' ? 'following' : undefined),
+        group: 'teaching',
+      },
     ],
   ),
   ...declareRules({ repeat: 'once' }, [
@@ -345,7 +352,7 @@ export const rules: ActivityRule[] = [
       name: 'Publicação dos editais de transferência interna e externa, reingresso e portadores de diploma',
       basis: 'Art. 11, VIII',
       decision: 'obrigatória em todas as ofertas (consup-292-2027-v17)',
-      acceptsPriorReference: true,
+      outsideYear: 'prior',
       group: 'admission',
       criterion: 'VIII',
     },

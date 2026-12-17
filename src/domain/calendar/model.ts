@@ -90,6 +90,9 @@ export interface InstitutionalEventSnapshot extends DateFields {
   institutional?: boolean;
 }
 
+/** Lados fora do ano do calendário admitidos para datas informativas vinculadas. */
+export type OutsideYearScope = 'prior' | 'following' | 'both';
+
 export interface ActivityPlanItem {
   id: string;
   /** Link a date of this row carries: the declaration, its base and the row's slot. */
@@ -112,8 +115,8 @@ export interface ActivityPlanItem {
   decision?: string;
   reviewCriterionId?: string;
   reason?: string;
-  /** Linked dates may fall before the calendar year, as informative records (`effect: 'note'`). */
-  acceptsPriorReference?: boolean;
+  /** Lados fora do ano do calendário (ano ± 1) aceitos como registro informativo (`effect: 'note'`). */
+  outsideYear?: OutsideYearScope;
   applicability?: 'required' | 'optional' | 'unconfigured';
   reviewInstruction?: string;
   /** Offers for which the norm leaves the activity optional, with the note shown ('' for none). */

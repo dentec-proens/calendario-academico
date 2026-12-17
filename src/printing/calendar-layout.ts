@@ -1,6 +1,7 @@
 import { printMark } from '../domain/calendar/lifecycle.ts';
 import { civilDate } from '../domain/civil-date.ts';
 import { automaticEventSource } from '../domain/calendar/counting/core.ts';
+import { withinCalendarYear } from '../domain/calendar/activities/validation.ts';
 import type { PrintState, PrintResult, PrintRecord, PrintEvent, DistributionRow } from './types.ts';
 import type { CalendarPeriod } from '../domain/calendar/model.ts';
 import { termLabels } from '../domain/calendar/config.ts';
@@ -100,8 +101,9 @@ const boundaryName = (edge: 'Início' | 'Término', period: CalendarPeriod) =>
   }`;
 
 /**
- * Entries of a month, one row per date and description: dates of different offers with the same
- * interval, description and details print once, with their offers together.
+ * Consolidates entries of a list (monthly or external references) into one row per date and
+ * description: dates of different offers with the same interval, description and details print
+ * once, with their offers together.
  */
 function mergedEntries(state: PrintState, events: PrintEvent[]): PrintEvent[] {
   const merged = new Map<string, PrintEvent>();
@@ -199,7 +201,15 @@ const splitBands = (keys: string[]) =>
   `<span class="cat-bands" aria-hidden="true">${keys.map((key) => `<i class="cat-${key}"></i>`).join('')}</span>`;
 
 function externalReferences(state: PrintState, events: PrintEvent[]) {
-  const rows = events.filter((event) => event.start < `${state.year}-01-01`);
+  const rows = mergedEntries(
+    state,
+    events.filter((event) => !withinCalendarYear(state.year, event)),
+  ).sort(
+    (a, b) =>
+      a.start.localeCompare(b.start) ||
+      a.end.localeCompare(b.end) ||
+      (a.name ?? '').localeCompare(b.name ?? ''),
+  );
   if (!rows.length) return '';
   return `<section class="proens-external-references"><h3>Atividades e referências de outros anos</h3><p>Datas fora de ${state.year}, registradas para referência: não contam como dias letivos.</p><table class="external-references"><thead><tr><th>Datas completas</th><th>Atividade</th></tr></thead><tbody>${rows.map((event) => `<tr><td>${esc(fullInterval(event))}</td><td>${esc(event.name)}${internalLabel(event)}<small>${esc(eventOffers(state, event))}</small>${automaticEventSource(event) ? `<small>Fonte: ${esc(automaticEventSource(event))}</small>` : ''}</td></tr>`).join('')}</tbody></table></section>`;
 }
@@ -350,7 +360,7 @@ export function proensLayout(
           isVacationActivity(e.activity) && startsDecemberVacation(e, state.year);
         const a = e.start.startsWith(prefix) ? Number(e.start.slice(8)) : 1,
           b = untilYearEnd ? a : e.end.startsWith(prefix) ? Number(e.end.slice(8)) : length;
-        const crossesYear = e.start < `${state.year}-01-01`;
+        const crossesYear = !withinCalendarYear(state.year, e);
         const scope = eventOffers(state, e);
         const category = eventCategory(e);
         const colored = colorKeys.includes(category);

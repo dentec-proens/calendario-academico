@@ -10,7 +10,7 @@ import { appliesTo } from '../modalities.ts';
 import { calendarOffers } from '../offers.ts';
 import { addressesOffer } from '../normalization/offer-kinds.ts';
 import { policyFor } from '../../policies/registry.ts';
-import { temporalPosition, validateActivityRecord } from './validation.ts';
+import { validateActivityRecord } from './validation.ts';
 import { exactDaysIssue } from './vacations.ts';
 import { sameActivity, type ActivityRef } from './activity-ref.ts';
 import { activityTitle } from './rules.ts';
@@ -258,9 +258,7 @@ export function evaluatePlan(
         }
         // Like the exact days, a minimum the norm does not ask of this offer is not counted here.
         if (requirement.minHours && applicability === 'required') {
-          const hours = valid
-            .filter((e) => temporalPosition(state, e) === 'current')
-            .reduce((sum, e) => sum + (e.hours ?? 0), 0);
+          const hours = valid.reduce((sum, e) => sum + (e.hours ?? 0), 0);
           if (hours < requirement.minHours)
             found(issues, 'min-hours', `Registre pelo menos ${requirement.minHours} horas.`);
         }

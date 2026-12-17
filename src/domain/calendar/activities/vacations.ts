@@ -2,6 +2,7 @@ import { datesBetween } from '../counting/core.ts';
 import type { ActivityPlanItem, CalendarEvent } from '../model.ts';
 import { activityRef, type ActivityRef } from './activity-ref.ts';
 import { eventCategory } from './categories.ts';
+import { withinCalendarYear } from './validation.ts';
 
 /**
  * School and teacher vacations (art. 11, III and IV) are dates linked to two activities, and
@@ -73,8 +74,7 @@ export function vacationDateIssue(
       : undefined;
   if (event.effect !== 'exclude') return 'Os dias de férias precisam sair da contagem letiva.';
   if (eventCategory(event) !== 'ferias') return 'Férias usam a categoria de férias da legenda.';
-  if (!event.start.startsWith(`${state.year}-`) || !event.end.startsWith(`${state.year}-`))
-    return 'As férias devem estar no ano do calendário.';
+  if (!withinCalendarYear(state.year, event)) return 'As férias devem estar no ano do calendário.';
   return undefined;
 }
 

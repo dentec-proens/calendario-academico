@@ -1,6 +1,6 @@
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { expect, test } from 'vitest';
-import { cycleLink, definedStage, onceLink } from '../helpers/activity-links.ts';
+import { cycleLink, definedStage, onceLink, semesterLink } from '../helpers/activity-links.ts';
 import type { ActivityState, CalendarEvent } from '../../src/domain/calendar/model.ts';
 import { activityPlan } from '../../src/domain/calendar/activities/plan.ts';
 import { evaluatePlan } from '../../src/domain/calendar/activities/plan-evaluation.ts';
@@ -233,7 +233,7 @@ test('a notice of the year before is kept as dated and fulfils the activity when
     )?.coverage,
   ).toBe('complete');
 });
-test('prior/cross-year references are informative even if the received discriminator claims event', () => {
+test('outside-year references are informative, bounded to adjacent years, and scoped per activity', () => {
   const state = calendar();
   for (const changes of [
     { effect: 'include' as const },
@@ -241,27 +241,123 @@ test('prior/cross-year references are informative even if the received discrimin
     { hours: 40 },
     { activity: onceLink('pedagogical-training') },
     { activity: definedStage('stage', 'integrado', 'annual', 1) },
+    { activity: semesterLink('rit', 'first') },
   ]) {
     const event = notice(changes);
     expect(() => applyDate(state, event)).toThrow();
     expect(() => normalizeOfferCalendar({ ...state, events: [event] })).toThrow();
   }
-  const old = notice({
-    start: civilDate('1900-01-01'),
-    end: civilDate('2027-01-02'),
-    activity: undefined,
-  });
-  expect(normalizeOfferCalendar({ ...state, events: [old] }).events[0].start).toBe('1900-01-01');
   expect(() =>
-    normalizeOfferCalendar({ ...state, events: [{ ...old, start: '2026-02-30' }] }),
-  ).toThrow();
+    applyDate(
+      state,
+      notice({
+        start: civilDate('2027-12-23'),
+        end: civilDate('2028-01-05'),
+        effect: 'exclude',
+        activity: undefined,
+      }),
+    ),
+  ).toThrow(/Edital sintético.*31\/12\/2027/);
+  expect(() => applyDate(state, notice({ effect: 'exclude' }))).toThrow(
+    /Edital sintético.*apenas informativas/,
+  );
+  expect(() => applyDate(state, notice({ effect: 'exclude' }))).not.toThrow(/31\/12\/2027/);
+
+  // Datas livres do campus aceitam ano anterior, ano seguinte e intervalos dentro de 2026..2028.
+  for (const range of [
+    { start: civilDate('2026-12-01'), end: civilDate('2027-01-02') },
+    { start: civilDate('2027-12-20'), end: civilDate('2028-01-10') },
+    { start: civilDate('2028-03-31'), end: civilDate('2028-03-31') },
+    { start: civilDate('2026-12-01'), end: civilDate('2028-01-01') },
+  ]) {
+    const free = notice({ ...range, activity: undefined });
+    expect(normalizeOfferCalendar(applyDate(state, free)).events[0]).toMatchObject(range);
+  }
+
+  // Datas além do intervalo adjacente (ano - 1 a ano + 1) ou datas civis inválidas são recusadas.
+  for (const invalid of [
+    { start: civilDate('2025-12-31'), end: civilDate('2027-01-02'), activity: undefined },
+    { start: civilDate('2029-01-01'), end: civilDate('2029-01-01'), activity: undefined },
+    {
+      start: '2026-02-30' as CalendarEvent['start'],
+      end: civilDate('2027-01-02'),
+      activity: undefined,
+    },
+  ]) {
+    const event = notice(invalid);
+    expect(() => normalizeOfferCalendar({ ...state, events: [event] })).toThrow();
+  }
+
+  // Editais (prior) recusam datas posteriores a 2027 e intervalos invertidos.
+  expect(() => applyDate(state, notice({ end: civilDate('2026-01-01') }))).toThrow(
+    /término não pode ser anterior/,
+  );
   for (const changes of [
-    { end: civilDate('2026-01-01') },
     { start: civilDate('2028-01-01'), end: civilDate('2028-01-02') },
     { start: civilDate('2026-12-01'), end: civilDate('2028-01-01') },
-    { effect: 'include' as const },
   ])
-    expect(() => applyDate(state, notice(changes))).toThrow();
+    expect(() => applyDate(state, notice(changes))).toThrow(/posteriores a 2027/);
+  expect(() =>
+    applyDate(state, notice({ activity: undefined, effect: 'include' as const })),
+  ).toThrow(/apenas informativas/);
+});
+
+test('2nd-semester RIT accepts a following-year date while 1st-semester RIT stays within the calendar year', () => {
+  const state = calendar();
+  const ritSecond: CalendarEvent = {
+    id: 'rit-second',
+    name: 'Prazo de entrega do RIT — 2º semestre',
+    start: civilDate('2028-03-31'),
+    end: civilDate('2028-03-31'),
+    effect: 'note',
+    activity: semesterLink('rit', 'second'),
+    offers: ['integrado', 'subsequente', 'graduacao'],
+  };
+  const saved = normalizeOfferCalendar(applyDate(state, ritSecond));
+  expect(saved.events[0]).toMatchObject(ritSecond);
+  expect(
+    evaluatePlan(saved).rows.find((r) => r.offerId === 'integrado' && r.requirement.id === 'rit-2')
+      ?.coverage,
+  ).toBe('complete');
+
+  // RIT do 2º semestre também aceita intervalo cruzando dezembro/2027 a janeiro/2028.
+  const ritCrossing = {
+    ...ritSecond,
+    id: 'rit-second-crossing',
+    start: civilDate('2027-12-20'),
+    end: civilDate('2028-01-10'),
+  };
+  expect(normalizeOfferCalendar(applyDate(state, ritCrossing)).events[0]).toMatchObject(
+    ritCrossing,
+  );
+
+  // RIT do 2º semestre não aceita ano anterior (nem cruzando 2026 → 2028) nem além de ano + 1.
+  for (const range of [
+    { start: civilDate('2026-12-15'), end: civilDate('2026-12-15') },
+    { start: civilDate('2026-12-15'), end: civilDate('2028-01-10') },
+  ])
+    expect(() => applyDate(state, { ...ritSecond, ...range })).toThrow(/anteriores a 2027/);
+  expect(() =>
+    applyDate(state, {
+      ...ritSecond,
+      start: civilDate('2029-01-10'),
+      end: civilDate('2029-01-10'),
+    }),
+  ).toThrow(/entre 2026 e 2028/);
+
+  // RIT do 1º semestre continua restrito ao ano do calendário.
+  for (const date of ['2026-12-15', '2028-01-15'] as const) {
+    expect(() =>
+      applyDate(state, {
+        ...ritSecond,
+        id: 'rit-first',
+        name: 'Prazo de entrega do RIT — 1º semestre',
+        start: civilDate(date),
+        end: civilDate(date),
+        activity: semesterLink('rit', 'first'),
+      }),
+    ).toThrow(/não aceita datas fora de 2027/);
+  }
 });
 test('postgraduate is not implicitly certified by 2027', () => {
   expect(

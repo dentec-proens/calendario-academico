@@ -29,6 +29,22 @@ for (const width of [1440, 390]) {
         effect: 'note',
         offers: ['integrado'],
       },
+      {
+        id: 'cross-next-year-note',
+        name: 'Registro informativo na virada seguinte',
+        start: civilDate('2027-12-20'),
+        end: civilDate('2028-01-10'),
+        effect: 'note',
+        offers: ['integrado'],
+      },
+      {
+        id: 'rit-next-year',
+        name: 'Prazo de entrega do RIT — 2º semestre',
+        start: civilDate('2028-03-31'),
+        end: civilDate('2028-03-31'),
+        effect: 'note',
+        offers: ['integrado'],
+      },
     );
     const paths = [
       '../../web/components/ui/tokens.css',
@@ -79,10 +95,17 @@ for (const width of [1440, 390]) {
         .locator('td')
         .first(),
     ).toHaveText('29');
-    await expect(page.locator('.proens-external-references tbody tr')).toHaveCount(2);
-    await expect(page.locator('.proens-external-references')).toContainText(
+    await expect(page.locator('.proens-external-references tbody tr')).toHaveCount(4);
+    await expect(page.locator('.proens-external-references tbody tr td:first-child')).toHaveText([
+      '01/12/2026',
       '15/12/2026 a 12/01/2027',
-    );
+      '20/12/2027 a 10/01/2028',
+      '31/03/2028',
+    ]);
+    const december = page
+      .locator('.proens-month')
+      .filter({ has: page.getByRole('heading', { name: 'dezembro', exact: true }) });
+    await expect(december).toContainText('Intervalo integral: 20/12/2027 a 10/01/2028');
     await expect(page.locator('.teaching-distribution-group')).toHaveCount(4);
     const electrical = page.locator('.teaching-distribution-group').filter({
       has: page.getByRole('heading', { name: 'Dias letivos — Engenharia Elétrica', exact: true }),
@@ -127,8 +150,12 @@ for (const width of [1440, 390]) {
         'Consolidado anual',
         'Edital publicado antes do ano',
         'Registro informativo que atravessa o ano',
+        'Registro informativo na virada seguinte',
+        'Prazo de entrega do RIT — 2º semestre',
         '01/12/2026',
         '15/12/2026 a 12/01/2027',
+        '20/12/2027 a 10/01/2028',
+        '31/03/2028',
       ])
         expect(text).toContain(label);
       expect(text).toContain('Rascunho — sem validade');
