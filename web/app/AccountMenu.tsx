@@ -1,6 +1,5 @@
 import { Menu } from '@base-ui/react/menu';
 import { ChevronDown, LogOut } from 'lucide-react';
-import { ActionMenuItem } from '../components/ui/ActionMenu.tsx';
 import '../components/ui/action-menu.css';
 import './account-menu.css';
 
@@ -55,9 +54,14 @@ export function AccountMenu({
                 {scope ? <span className="account-menu__summary-scope">{scope}</span> : null}
               </Menu.GroupLabel>
               <Menu.Separator className="account-menu__separator" />
-              <ActionMenuItem id="logout" disabled={loggingOut} onClick={onLogout}>
+              <Menu.Item
+                className="ui-action-menu__item"
+                id="logout"
+                disabled={loggingOut}
+                onClick={onLogout}
+              >
                 <LogOut aria-hidden="true" size={18} /> Sair
-              </ActionMenuItem>
+              </Menu.Item>
             </Menu.Group>
           </Menu.Popup>
         </Menu.Positioner>

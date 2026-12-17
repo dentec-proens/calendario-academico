@@ -285,8 +285,8 @@ function OpenedReview({
                 }
               : undefined
           }
-          menuActions={['withdraw']}
-          primaryActions={['submit', returnOnly ? 'return' : 'conclude', 'publish']}
+          actors={['reviewer', 'admin']}
+          primaryActions={[returnOnly ? 'return' : 'conclude', 'publish']}
         />
       }
       renderSummary={(reviewedCount, confirmReassessment, notice) => (

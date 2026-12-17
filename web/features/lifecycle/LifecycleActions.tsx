@@ -1,28 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery } from 'convex/react';
+import { Archive, ArchiveRestore, CheckCheck, RotateCcw, Send, Stamp, Undo2 } from 'lucide-react';
 import {
-  Archive,
-  ArchiveRestore,
-  CheckCheck,
-  Ellipsis,
-  RotateCcw,
-  Send,
-  Stamp,
-  Undo2,
-} from 'lucide-react';
-import {
+  actionActor,
   actionLabels,
   canTransition,
   maximumNoteLength,
   statusLabels,
   type CalendarStatus,
   type LifecycleAction,
+  type LifecycleActor,
   type LifecycleRole,
 } from '#src/domain/calendar/lifecycle.ts';
 import { modalityLabels } from '#src/domain/calendar/modalities.ts';
 import type { ReturnedCriterion } from '#src/domain/reviews/returned-criteria.ts';
 import type { Id } from '../../../convex/_generated/dataModel.js';
-import { ActionMenu, ActionMenuItem } from '../../components/ui/ActionMenu.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { TextAreaField, TextField } from '../../components/ui/Field.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
@@ -113,7 +105,7 @@ export default function LifecycleActions({
   visibleReasons = true,
   className = '',
   placement = 'header',
-  menuActions = [],
+  actors,
   primaryActions,
   formsIn = 'page',
   returnCriteria,
@@ -137,8 +129,8 @@ export default function LifecycleActions({
   className?: string;
   /** The footer of the review step repeats only the submission, as the step's conclusion. */
   placement?: 'header' | 'footer';
-  /** Occasional actions, kept in a menu instead of beside the main ones. */
-  menuActions?: readonly LifecycleAction[];
+  /** Restricts offered actions to these lifecycle actors, e.g. excluding campus actions on the review page. */
+  actors?: readonly LifecycleActor[];
   /** The actions shown as primary; by default, all but returning, withdrawing and unpublishing. */
   primaryActions?: readonly LifecycleAction[];
   /** Where returning, publishing and unpublishing are filled in: below the buttons, or in a dialog over a bar. */
@@ -169,12 +161,12 @@ export default function LifecycleActions({
   const actions = offered.filter(
     (action) =>
       canTransition(calendar.status, action, role) &&
+      (!actors || actors.includes(actionActor(action))) &&
       (placement === 'header' || action === 'submit'),
   );
   // The footer copy has its own ids, so the header keeps the attributes tests and links use.
   const idPrefix = placement === 'footer' ? 'footer-' : '';
   if (!actions.length) return null;
-  const inMenu = actions.filter((action) => menuActions.includes(action));
 
   async function perform(
     action: LifecycleAction,
@@ -304,64 +296,41 @@ export default function LifecycleActions({
   return (
     <div className={`lifecycle-actions ${className}`}>
       <div className="actions">
-        {actions
-          .filter((action) => !inMenu.includes(action))
-          .map((action) => {
-            const Icon = icons[action] ?? Send;
-            const reason = unavailable?.[action];
-            return (
-              <Button
-                key={action}
-                type="button"
-                data-lifecycle-action={placement === 'header' ? action : undefined}
-                data-lifecycle-footer-action={placement === 'footer' ? action : undefined}
-                variant={
-                  (primaryActions?.includes(action) ??
-                  (action !== 'return' && action !== 'withdraw' && action !== 'unpublish'))
-                    ? 'primary'
-                    : 'secondary'
-                }
-                disabled={pending || !!reason}
-                aria-describedby={reason ? `${idPrefix}lifecycle-${action}-unavailable` : undefined}
-                aria-haspopup={
-                  formsIn === 'dialog' &&
-                  (action === 'return' || action === 'publish' || action === 'unpublish')
-                    ? 'dialog'
-                    : undefined
-                }
-                aria-expanded={
-                  formsIn === 'page' &&
-                  (action === 'return' || action === 'publish' || action === 'unpublish')
-                    ? form === action
-                    : undefined
-                }
-                onClick={() => start(action)}
-              >
-                <Icon aria-hidden="true" size={18} /> {actionLabels[action]}
-              </Button>
-            );
-          })}
-        {inMenu.length ? (
-          <ActionMenu
-            label="Mais ações"
-            disabled={pending}
-            trigger={<Ellipsis aria-hidden="true" size={18} />}
-          >
-            {inMenu.map((action) => {
-              const Icon = icons[action] ?? Send;
-              return (
-                <ActionMenuItem
-                  key={action}
-                  data-lifecycle-action={action}
-                  disabled={!!unavailable?.[action]}
-                  onClick={() => start(action)}
-                >
-                  <Icon aria-hidden="true" size={18} /> {actionLabels[action]}
-                </ActionMenuItem>
-              );
-            })}
-          </ActionMenu>
-        ) : null}
+        {actions.map((action) => {
+          const Icon = icons[action] ?? Send;
+          const reason = unavailable?.[action];
+          return (
+            <Button
+              key={action}
+              type="button"
+              data-lifecycle-action={placement === 'header' ? action : undefined}
+              data-lifecycle-footer-action={placement === 'footer' ? action : undefined}
+              variant={
+                (primaryActions?.includes(action) ??
+                (action !== 'return' && action !== 'withdraw' && action !== 'unpublish'))
+                  ? 'primary'
+                  : 'secondary'
+              }
+              disabled={pending || !!reason}
+              aria-describedby={reason ? `${idPrefix}lifecycle-${action}-unavailable` : undefined}
+              aria-haspopup={
+                formsIn === 'dialog' &&
+                (action === 'return' || action === 'publish' || action === 'unpublish')
+                  ? 'dialog'
+                  : undefined
+              }
+              aria-expanded={
+                formsIn === 'page' &&
+                (action === 'return' || action === 'publish' || action === 'unpublish')
+                  ? form === action
+                  : undefined
+              }
+              onClick={() => start(action)}
+            >
+              <Icon aria-hidden="true" size={18} /> {actionLabels[action]}
+            </Button>
+          );
+        })}
       </div>
       {actions.map((action) =>
         unavailable?.[action] ? (

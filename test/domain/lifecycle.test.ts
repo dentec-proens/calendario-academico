@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  actionActor,
   calendarStatuses,
   canCreateVersion,
   canTransition,
@@ -38,7 +39,9 @@ const table: Record<
 };
 
 test('every status, action and role follows the transition table, and the admin never jumps', () => {
-  for (const action of lifecycleActions)
+  const expectedActor = { CAMPUS: 'campus', PARECERISTA: 'reviewer', ADMIN: 'admin' } as const;
+  for (const action of lifecycleActions) {
+    expect(actionActor(action), action).toBe(expectedActor[table[action].role]);
     for (const status of calendarStatuses)
       for (const role of roles) {
         const rule = table[action];
@@ -49,6 +52,7 @@ test('every status, action and role follows the transition table, and the admin 
           expect(result).toBe(rule.to === 'origin' ? 'devolvido' : rule.to);
         } else expect(() => transition(status, action, role, 'rascunho')).toThrow();
       }
+  }
 });
 
 test('a refused transition outside the table is a conflict, a refused role is invalid', () => {

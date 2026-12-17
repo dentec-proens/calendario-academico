@@ -28,10 +28,10 @@ export type LifecycleAction = (typeof lifecycleActions)[number];
 export type LifecycleRole = 'ADMIN' | 'CAMPUS' | 'PARECERISTA';
 
 /** Who acts: the campus edits its calendar, the reviewer analyses it, the administration publishes. */
-type Actor = 'campus' | 'reviewer' | 'admin';
+export type LifecycleActor = 'campus' | 'reviewer' | 'admin';
 const transitions: Record<
   LifecycleAction,
-  { from: readonly CalendarStatus[]; to: CalendarStatus | 'origin'; actor: Actor }
+  { from: readonly CalendarStatus[]; to: CalendarStatus | 'origin'; actor: LifecycleActor }
 > = {
   submit: { from: ['rascunho', 'devolvido'], to: 'enviado', actor: 'campus' },
   withdraw: { from: ['enviado'], to: 'origin', actor: 'campus' },
@@ -46,7 +46,7 @@ const transitions: Record<
 };
 
 /** The administration may perform every action in the table, never a jump outside it. */
-function allowed(actor: Actor, role: LifecycleRole) {
+function allowed(actor: LifecycleActor, role: LifecycleRole) {
   if (role === 'ADMIN') return true;
   return actor === 'campus' ? role === 'CAMPUS' : actor === 'reviewer' && role === 'PARECERISTA';
 }
@@ -112,12 +112,16 @@ export function transition(
   return origin;
 }
 
-/** Whether `role` may run `action` from `status`, for the interface to offer it. */
 /** The parecer is saved, and its holder changes, only while the calendar awaits a decision. */
 export function reviewEditable(status: CalendarStatus) {
   return status === 'enviado' || status === 'em_revisao';
 }
 
+export function actionActor(action: LifecycleAction): LifecycleActor {
+  return transitions[action].actor;
+}
+
+/** Whether `role` may run `action` from `status`, for the interface to offer it. */
 export function canTransition(
   status: CalendarStatus,
   action: LifecycleAction,

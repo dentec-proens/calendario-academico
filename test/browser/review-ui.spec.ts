@@ -1499,16 +1499,30 @@ test('a parecer that can no longer change is still exported, with its text close
   await expect(page.locator('#copy-review')).toBeEnabled();
 });
 
-test('withdrawing, which only the administration sees here, stays in the actions menu', async ({
+test('the review bar never offers campus actions to an administrator, keeping only review and admin transitions', async ({
   page,
   fixtureServer,
 }) => {
   const origin = new URL(await fixtureServer('review')).origin;
   await page.goto(origin + '/revisoes/synthetic-review?role=ADMIN');
-  await expect(page.locator('[data-lifecycle-action="return"]')).toBeVisible();
-  await page.getByRole('button', { name: 'Mais ações' }).click();
-  await page.locator('[data-lifecycle-action="withdraw"]').click();
-  await expect(page.getByRole('alertdialog')).toContainText('Recolher envio');
+  const actions = page.locator('.review-bar [data-lifecycle-action]');
+  const listed = () =>
+    actions.evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute('data-lifecycle-action')),
+    );
+  const matrix = [
+    ['enviado', ['return']],
+    ['em_revisao', ['conclude', 'return']],
+    ['devolvido', []],
+    ['rascunho', []],
+    ['revisado', ['reopen', 'return', 'publish']],
+    ['vigente', ['unpublish', 'archive']],
+    ['arquivado', ['reinstate']],
+  ] as const;
+  for (const [status, expected] of matrix) {
+    await page.evaluate((next) => window.reviewUiTest.publishStatus(next), status);
+    await expect.poll(listed).toEqual([...expected]);
+  }
 });
 
 for (const [width, height] of [
