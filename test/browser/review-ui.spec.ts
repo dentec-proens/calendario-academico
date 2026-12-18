@@ -238,10 +238,15 @@ test('concluding an outdated parecer states the reassessment with the decision',
   await expect(dialog).toContainText(
     'O calendário mudou desde a sua avaliação. Confirmo que reavaliei os critérios.',
   );
-  await dialog.getByRole('button', { name: 'Encaminhar para publicação' }).click();
+  await dialog.getByRole('button', { name: 'Concluir revisão' }).click();
   await expect
     .poll(() => page.evaluate(() => window.reviewUiTest.calls.lastTransition))
     .toMatchObject({ action: 'conclude', reassessed: true, reviewRevision: 1 });
+  await expect(page.locator('#review-section-tab-exportar')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.locator('#review-message')).toContainText('Revisão concluída.');
 });
 
 test('returning an outdated parecer asks for the reassessment before the note', async ({
@@ -770,7 +775,7 @@ test('review refreshes a pristine snapshot and saves nothing over a remote chang
   // Changing the calendar's situation points to the way out.
   await page.locator('[data-lifecycle-action="return"]').click();
   await expect(page.locator('#review-message')).toHaveText(
-    'O parecer mudou em outra sessão: use “Descartar e usar a versão atual”, acima dos critérios, antes de mudar a situação do calendário.',
+    'O parecer mudou em outra sessão: use “Descartar e usar a versão atual”, no aviso acima, antes de mudar a situação do calendário.',
   );
   // Discarding, once confirmed, takes the current version and saves nothing.
   await page.locator('#review-discard-remote').click();
@@ -1448,9 +1453,7 @@ test('concluding states why it is unavailable until the review allows it', async
   await expect(reason).toContainText('Salve o parecer deste envio');
   const item = page.locator('#review-items .review-item').first();
   await item.locator('[data-choice="ATENDIDO"]').click();
-  await expect(reason).toContainText(
-    'Aguarde o parecer ser salvo antes de encaminhar para publicação.',
-  );
+  await expect(reason).toContainText('Aguarde o parecer ser salvo antes de concluir a revisão.');
   await expect(page.locator('.review-save-status')).toHaveText('Alterações salvas');
   await expect(reason).toContainText(/^Faltam \d+ critérios:/);
   await expect(conclude).toBeDisabled();
@@ -1562,21 +1565,154 @@ test('an unmet criterion moves the emphasis to returning, with the buttons in pl
   ).toEqual(order);
 });
 
-test('a parecer that can no longer change is still exported, with its text closed', async ({
+test('concluding moves to Parecer para o SEI, keeps the conclusion editable in revisado and locks it on publication', async ({
   page,
   fixtureServer,
 }) => {
   const origin = new URL(await fixtureServer('review')).origin;
   await page.goto(origin + '/revisoes/synthetic-review');
-  await fillNote(page, 'Observação 08 completa');
-  await expect(page.locator('.review-save-status')).toHaveText('Alterações salvas');
-  await page.evaluate(() => window.reviewUiTest.publishStatus('revisado'));
+  await expect(page.locator('#review-index')).toBeVisible();
+  await page.evaluate(() => window.reviewUiTest.publishAssessedReview());
+  await page.locator('.review-bar [data-lifecycle-action="conclude"]').click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('critérios são fechados');
+  await dialog.getByRole('button', { name: 'Concluir revisão' }).click();
+
+  // Switches straight to "Parecer para o SEI" with guidance for the SEI step.
+  await expect(page.locator('#review-section-tab-exportar')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.locator('#review-message')).toContainText(
+    'Revisão concluída. Ajuste a conclusão e o processo SEI abaixo',
+  );
   await expect(page.locator('.review-bar [data-lifecycle-action="reopen"]')).toHaveClass(
     /ui-button--secondary/,
   );
+
+  // Even without being the holder, a reviewer can refine the conclusion in `revisado`.
+  await page.evaluate(() => window.reviewUiTest.publishRelease());
+  await expect(page.locator('#edit-conclusion')).toBeEnabled();
+  await page.locator('#edit-conclusion').click();
+  await expect(page.locator('#review-conclusion')).toBeEnabled();
+  await page.locator('#review-conclusion').fill('Conclusão ajustada para o processo SEI.');
+  await expect.poll(() => page.evaluate(() => window.reviewUiTest.calls.conclusionSaves)).toBe(1);
+  await expect(page.locator('.review-save-status')).toHaveText('Alterações salvas');
+  await expect(page.locator('.review-save-status')).toHaveAttribute('data-save', 'saved');
+  await expect(page.locator('#review-preview')).toContainText(
+    'Conclusão ajustada para o processo SEI.',
+  );
+  await expect(page.locator('#copy-review')).toBeEnabled();
+
+  // Criteria remain locked in `revisado`, and the top notice offers a shortcut back to the SEI tab.
+  await openReviewTab(page, 'revisao');
+  await expect(firstNote(page)).toBeDisabled();
+  await expect(page.locator('#review-locked-notice')).toContainText('os critérios estão fechados');
+  await page.locator('#review-go-export').click();
+  await expect(page.locator('#review-section-tab-exportar')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+
+  // Once published (`vigente`), conclusion editing locks while export remains available.
+  await page.evaluate(() => window.reviewUiTest.publishStatus('vigente'));
+  await expect(page.locator('#review-conclusion')).toBeDisabled();
+  await expect(page.locator('#review-conclusion-help')).toHaveText('Conclusão em consulta.');
+  await expect(page.locator('.review-save-status')).toHaveText(
+    'Parecer em consulta: o calendário já foi publicado.',
+  );
+  await expect(page.locator('#copy-review')).toBeEnabled();
+  await openReviewTab(page, 'revisao');
+  await expect(page.locator('#review-go-export')).toBeVisible();
+});
+
+test('a stale revisado parecer locks conclusion editing and hides the export shortcut until reopened', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('review')).origin;
+  await page.goto(origin + '/revisoes/synthetic-review');
+  await expect(page.locator('#review-index')).toBeVisible();
+  await page.evaluate(() => {
+    window.reviewUiTest.publishAssessedReview();
+    window.reviewUiTest.publishStatus('revisado');
+    window.reviewUiTest.publishCalendarChange();
+  });
+  await expect(page.locator('#review-locked-notice')).toContainText('o parecer está desatualizado');
+  await expect(page.locator('#review-go-export')).toHaveCount(0);
+  await expect(page.locator('.review-save-status')).toHaveText(
+    'Parecer desatualizado: reabra a revisão.',
+  );
   await openReviewTab(page, 'exportar');
   await expect(page.locator('#edit-conclusion')).toBeDisabled();
-  await expect(page.locator('#copy-review')).toBeEnabled();
+  await expect(page.locator('#review-conclusion')).toBeDisabled();
+  await expect(page.locator('#review-export-problem')).toContainText(
+    'Reabra a revisão e reavalie os critérios antes de exportar.',
+  );
+  await expect(page.locator('#copy-review')).toHaveCount(0);
+});
+
+test('in revisado, lifecycle actions wait for conclusion autosave and remote status changes never loop on 409', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('review')).origin;
+  await page.goto(origin + '/revisoes/synthetic-review?role=ADMIN');
+  await expect(page.locator('#review-index')).toBeVisible();
+  await page.evaluate(() => {
+    window.reviewUiTest.publishAssessedReview();
+    window.reviewUiTest.publishStatus('revisado');
+  });
+  await openReviewTab(page, 'exportar');
+  await page.locator('#edit-conclusion').click();
+  await page.evaluate(() => {
+    window.reviewUiTest.calls.deferNextSave = true;
+  });
+  await page.locator('#review-conclusion').fill('Ajuste em voo na conclusão.');
+  await expect.poll(() => page.evaluate(() => window.reviewUiTest.calls.pendingSave)).toBe(true);
+  await expect(page.locator('.review-save-status')).toHaveText('Salvando…');
+
+  // Lifecycle actions must wait for the pending conclusion save instead of discarding it.
+  await page.locator('.review-bar [data-lifecycle-action="publish"]').click();
+  await expect(page.locator('#review-message')).toContainText(
+    'Aguarde o parecer ser salvo antes de mudar a situação do calendário.',
+  );
+  await expect(page.locator('#review-conclusion')).toHaveValue(/Ajuste em voo na conclusão\./);
+
+  await page.evaluate(() => window.reviewUiTest.resolvePendingSave());
+  await expect(page.locator('.review-save-status')).toHaveText('Alterações salvas');
+  await expect(page.locator('.review-save-status')).toHaveAttribute('data-save', 'saved');
+
+  // If another session reopens the review (`revisado` -> `em_revisao`) while a conclusion edit is
+  // pending, the editor preserves the text, shows the remote notice and never loops on 409.
+  await page.evaluate(() => {
+    window.reviewUiTest.calls.deferNextSave = true;
+  });
+  await page.locator('#review-conclusion').fill('Texto digitado antes de reabertura remota.');
+  await expect.poll(() => page.evaluate(() => window.reviewUiTest.calls.pendingSave)).toBe(true);
+  await page.evaluate(() => {
+    window.reviewUiTest.publishStatus('em_revisao');
+    window.reviewUiTest.resolvePendingSave();
+  });
+  await expect(page.locator('#review-remote-notice')).toBeVisible();
+  const savesAfterReopen = await page.evaluate(() => window.reviewUiTest.calls.conclusionSaves);
+  await page.waitForTimeout(250);
+  expect(await page.evaluate(() => window.reviewUiTest.calls.conclusionSaves)).toBe(
+    savesAfterReopen,
+  );
+
+  // If another session then publishes (`vigente`), the bar reflects publication cleanly.
+  await page.evaluate(() => {
+    window.reviewUiTest.publishStatus('vigente');
+  });
+  await expect(page.locator('.review-save-status')).toHaveText(
+    'Parecer em consulta: o calendário já foi publicado.',
+  );
+  await expect(page.locator('.review-save-status')).toHaveAttribute('data-save', 'locked');
+  await page.waitForTimeout(250);
+  expect(await page.evaluate(() => window.reviewUiTest.calls.conclusionSaves)).toBe(
+    savesAfterReopen,
+  );
 });
 
 test('the review bar never offers campus actions to an administrator, keeping only review and admin transitions', async ({

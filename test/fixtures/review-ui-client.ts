@@ -96,6 +96,8 @@ const calls = {
   /** The next save goes through and the calendar changes right after it, before it is read back. */
   changeAfterSave: false,
   lastSave: null as Parameters<typeof reviewOperations.save>[1] | null,
+  conclusionSaves: 0,
+  lastConclusionSave: null as { revision: number; conclusion: string } | null,
   lastSei: null as string | null,
   /** Confirmations of the reassessment by "Confirmo que reavaliei". */
   confirmations: 0,
@@ -334,8 +336,20 @@ function query(
     }
     // The document itself is covered by the export tests; the interface only shows it.
     case 'reviews:exportReview': {
-      const body = '<article><h1>PARECER</h1><p>Parecer sintético.</p></article>';
-      return { html: `<!doctype html><html><body>${body}</body></html>`, body, text: 'PARECER' };
+      if (!snapshot.review) throw new Error('Salve o parecer antes de exportar.');
+      if (snapshot.stale)
+        throw new Error(
+          snapshot.status === 'revisado'
+            ? 'O parecer está desatualizado. Reabra a revisão e reavalie os critérios antes de exportar.'
+            : 'O parecer está desatualizado. Reavalie os critérios e confirme a reavaliação antes de exportar.',
+        );
+      const conclusion = snapshot.review.conclusion || 'Parecer sintético.';
+      const body = `<article><h1>PARECER</h1><p>${conclusion}</p></article>`;
+      return {
+        html: `<!doctype html><html><body>${body}</body></html>`,
+        body,
+        text: `PARECER\n\n${conclusion}`,
+      };
     }
     default:
       throw new Error(`Consulta sintética não implementada: ${getFunctionName(reference)}`);
@@ -408,11 +422,70 @@ export const convex = {
       return { ok: true };
     }
     if (getFunctionName(reference) === 'calendars:transitionCalendar') {
+      const transitionArgs = args as unknown as { action?: string; reassessed?: boolean };
       calls.lastTransition = structuredClone(args);
-      snapshot.status = 'devolvido';
+      if (transitionArgs.reassessed && snapshot.review) {
+        snapshot.review = {
+          ...snapshot.review,
+          submissionId: snapshot.submission?.id,
+          calendarVersion: snapshot.calendar.version,
+          catalogueRevision: snapshot.catalogueRevision,
+          baseIdentity: snapshot.baseIdentity,
+          revision: snapshot.review.revision + 1,
+        };
+        snapshot.stale = false;
+      }
+      const nextStatus: Record<string, Support['status']> = {
+        conclude: 'revisado',
+        reopen: 'em_revisao',
+        publish: 'vigente',
+        unpublish: 'revisado',
+        archive: 'arquivado',
+        reinstate: 'vigente',
+        return: 'devolvido',
+      };
+      snapshot.status = nextStatus[transitionArgs.action ?? ''] ?? 'devolvido';
       snapshot.statusRevision++;
       publish();
       return { status: snapshot.status, statusRevision: snapshot.statusRevision };
+    }
+    if (getFunctionName(reference) === 'reviews:saveReviewConclusion') {
+      const { revision, conclusion } = args as unknown as {
+        revision: number;
+        conclusion: string;
+      };
+      calls.conclusionSaves++;
+      if (calls.deferNextSave) {
+        calls.deferNextSave = false;
+        calls.pendingSave = true;
+        await new Promise<void>((resolve) => {
+          finishPendingSave = resolve;
+        });
+        calls.pendingSave = false;
+      }
+      if (calls.failSave) return Promise.reject(new Error('Falha sintética ao salvar.'));
+      calls.lastConclusionSave = { revision, conclusion };
+      if (snapshot.status !== 'revisado')
+        throw new Error(
+          'A conclusão só pode ser alterada isoladamente enquanto o calendário está revisado.',
+        );
+      if (!snapshot.review || snapshot.stale)
+        throw new Error(
+          'O parecer está desatualizado. Reabra a revisão e reavalie os critérios antes de alterar a conclusão.',
+        );
+      if (revision !== snapshot.review.revision)
+        throw new Error('Outro revisor atualizou este parecer. Reabra antes de salvar.');
+      snapshot.review = {
+        ...snapshot.review,
+        revision: snapshot.review.revision + 1,
+        conclusion,
+        reviewer: { id: user.id, name: user.name },
+        updatedAt: '2026-10-23T15:00:00Z',
+      };
+      publish();
+      await nextTask();
+      await nextTask();
+      return { revision: snapshot.review.revision };
     }
     if (getFunctionName(reference) !== 'reviews:saveReview')
       return Promise.reject(new Error('Mutação sintética não implementada.'));
@@ -497,19 +570,32 @@ export const convex = {
     return { revision: snapshot.review.revision };
   },
   watchQuery: (reference: FunctionReference<'query'>, args: { status?: string } = {}) => {
-    let result = query(reference, args);
+    const read = (): { value: unknown; error?: Error } => {
+      try {
+        return { value: query(reference, args) };
+      } catch (cause) {
+        return {
+          value: undefined,
+          error: cause instanceof Error ? cause : new Error(String(cause)),
+        };
+      }
+    };
+    let current = read();
     return {
       onUpdate: (notify: () => void) => {
         const listener = {
           notify,
           refresh: () => {
-            result = query(reference, args);
+            current = read();
           },
         };
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
-      localQueryResult: () => result,
+      localQueryResult: () => {
+        if (current.error) throw current.error;
+        return current.value;
+      },
       journal: () => undefined,
     };
   },

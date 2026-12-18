@@ -492,6 +492,68 @@ export const saveReview = mutation({
   },
 });
 
+/**
+ * Adjusts only the conclusion text while the calendar is `revisado`, before publication freezes
+ * the parecer. Any reviewer or ADMIN may edit it (consistent with the SEI process in this status),
+ * while criteria remain locked and an outdated parecer still requires reopening the review.
+ */
+export const saveReviewConclusion = mutation({
+  args: { ...idArgs, revision: v.number(), conclusion: v.string() },
+  returns: v.object({ revision: v.number() }),
+  handler: async (ctx, { id, revision, conclusion }) => {
+    await assertWritesOpen(ctx);
+    const { user } = await requireNativeUser(ctx);
+    reviewer(user);
+    const { row, status, record, compatibility, review: prior } = await baseRecord(ctx, user, id);
+    if (status !== 'revisado')
+      fail(
+        'A conclusão só pode ser alterada isoladamente enquanto o calendário está revisado.',
+        409,
+      );
+    if (!prior) fail('Parecer não encontrado.', 409);
+    const currentRules = rulesetVersion(record.state);
+    if (
+      !reviewForSubmission(prior, row) ||
+      !reviewIsCurrent(prior, record.version, {
+        identity: compatibility.identity,
+        rulesetVersion: currentRules,
+      })
+    )
+      fail(
+        'O parecer está desatualizado. Reabra a revisão e reavalie os critérios antes de alterar a conclusão.',
+        409,
+      );
+    if (revision !== prior.revision)
+      fail('Outro revisor atualizou este parecer. Reabra antes de salvar.', 409);
+    const criteria = reviewCriteriaFor(record.state.year);
+    const nextConclusion = updateConclusion(
+      conclusion,
+      criteria,
+      prior.entries,
+      reviewNorm(record.state.year, reviewSourceFor(record.state.year).norm),
+    );
+    if (nextConclusion.length > 8000) fail('Síntese muito longa.');
+    const { _id, _creationTime: _creation, ...fields } = prior;
+    const next = {
+      ...fields,
+      revision: prior.revision + 1,
+      conclusion: nextConclusion,
+      reviewer: { id: user.id, name: user.name },
+      updatedAt: Date.now(),
+    };
+    await ctx.db.insert('reviewVersions', { reviewId: _id, ...fields });
+    await ctx.db.replace(_id, next);
+    await appendAudit(
+      ctx,
+      user,
+      'SAVE_HUMAN_REVIEW',
+      { type: 'calendar', id },
+      { calendarId: id, campusId: record.campusId, version: record.version },
+    );
+    return { revision: next.revision };
+  },
+});
+
 async function assign(ctx: MutationCtx, user: Member, row: Doc<'calendars'>) {
   await ctx.db.patch(row._id, { assignee: { id: user.id, name: user.name, at: Date.now() } });
   await appendAudit(
@@ -628,7 +690,9 @@ export const exportReview = query({
       })
     )
       fail(
-        'O parecer está desatualizado. Reavalie os critérios e confirme a reavaliação antes de exportar.',
+        row.status === 'revisado'
+          ? 'O parecer está desatualizado. Reabra a revisão e reavalie os critérios antes de exportar.'
+          : 'O parecer está desatualizado. Reavalie os critérios e confirme a reavaliação antes de exportar.',
         409,
       );
     return reviewDocument(record, reviewDto(prior)) as Infer<typeof contracts.exportDto>;

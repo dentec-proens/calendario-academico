@@ -69,7 +69,7 @@ export function reviewWorkReason(work: ReviewWork, action: string) {
     : {
         saving: `Aguarde o parecer ser salvo antes de ${action}.`,
         failed: `Tente salvar o parecer novamente antes de ${action}.`,
-        remote: `O parecer mudou em outra sessão: use “Descartar e usar a versão atual”, acima dos critérios, antes de ${action}.`,
+        remote: `O parecer mudou em outra sessão: use “Descartar e usar a versão atual”, no aviso acima, antes de ${action}.`,
       }[work];
 }
 
@@ -91,6 +91,7 @@ export default function ReviewEditor({
   userId,
   onMessage,
   onWorkChange,
+  consumeOwnTransition,
   renderSummary,
   returned,
   identity,
@@ -108,6 +109,8 @@ export default function ReviewEditor({
   onWorkChange?: (work: ReviewWork) => void;
   /** Reports an outcome; confirmations are the default tone. */
   onMessage: (message: string, tone?: NoticeTone) => void;
+  /** Returns true once when a live update came from a lifecycle transition started in this tab. */
+  consumeOwnTransition?: () => boolean;
   /**
    * What precedes the form: how to confirm the reassessment of the saved parecer, absent while
    * there is nothing to confirm or work to save, and the notice of a change from another session,
@@ -142,17 +145,23 @@ export default function ReviewEditor({
     defaultValues: { draft: initialDraft(opened) },
     onSubmit: async ({ draft }, { isCurrent }) => {
       const base = draft.opened;
-      const { revision } = await reviews.save(base.calendar.id, {
-        schemaVersion: calendarSchemaVersion,
-        entries: draft.entries,
-        conclusion: draft.conclusion,
-        revision: base.review?.revision || 0,
-        calendarVersion: base.calendar.version,
-        catalogueRevision: base.catalogueRevision,
-        baseIdentity: base.baseIdentity,
-        rulesetVersion: base.rulesetVersion,
-        ...(base.submission ? { submissionId: base.submission.id } : {}),
-      });
+      const { revision } =
+        base.status === 'revisado'
+          ? await reviews.saveConclusion(base.calendar.id, {
+              revision: base.review?.revision || 0,
+              conclusion: draft.conclusion,
+            })
+          : await reviews.save(base.calendar.id, {
+              schemaVersion: calendarSchemaVersion,
+              entries: draft.entries,
+              conclusion: draft.conclusion,
+              revision: base.review?.revision || 0,
+              calendarVersion: base.calendar.version,
+              catalogueRevision: base.catalogueRevision,
+              baseIdentity: base.baseIdentity,
+              rulesetVersion: base.rulesetVersion,
+              ...(base.submission ? { submissionId: base.submission.id } : {}),
+            });
       const updated = await reload(draft, revision);
       if (isCurrent()) adopt(updated, draft);
       return { updated, sent: draft };
@@ -203,7 +212,8 @@ export default function ReviewEditor({
    */
   function adopt(updated: ReviewSupport, sent: ReviewDraft) {
     const latest = form.state.values.draft;
-    if (equalValues(filled(latest), filled(sent))) {
+    const stillEditing = !equalValues(filled(latest), filled(sent));
+    if (!stillEditing) {
       form.reset({ draft: initialDraft(updated, latest.round, latest.reassessment) });
       clearDraft();
     } else form.setFieldValue('draft', (current) => adoptWithEdits(current, updated));
@@ -218,22 +228,31 @@ export default function ReviewEditor({
         'O calendário, a base institucional ou as regras mudaram enquanto o parecer era salvo. O que foi preenchido está salvo; confira os critérios e o aviso de revisão desatualizada.',
         'warning',
       );
+    else if (stillEditing && before.status !== updated.status)
+      onMessage(
+        'A situação do calendário mudou enquanto o parecer era salvo. As alterações digitadas durante o salvamento não foram gravadas.',
+        'warning',
+      );
   }
   const draft = values.draft;
   const dirty = draft.dirty;
-  // Only who holds the parecer changes it: without a holder or with someone else it is read only,
-  // until the reviewer assumes it. A draft in progress when a colleague assumed it stays, and is
-  // saved once the reviewer assumes the parecer back.
+  // While under review, only who holds the parecer changes it; without a holder or with someone
+  // else it is read only until assumed. Once `revisado`, criteria stay locked, while any reviewer
+  // or ADMIN may still refine the conclusion text until publication (unless the parecer went stale).
   const heldBy =
     opened.assignee && opened.assignee.id !== userId ? opened.assignee.name : undefined;
   const locked = !reviewEditable(opened.status);
-  const readOnly = locked || opened.assignee?.id !== userId;
+  const conclusionOnly = opened.status === 'revisado' && !!opened.review && !opened.stale;
+  const criteriaReadOnly = locked || opened.assignee?.id !== userId;
+  const conclusionReadOnly = locked ? !conclusionOnly : opened.assignee?.id !== userId;
+  const readOnly = criteriaReadOnly && conclusionReadOnly;
   const busy = pending || confirming;
   const setDraft = (update: SetStateAction<ReviewDraft>) =>
     form.setFieldValue('draft', (current) =>
       typeof update === 'function' ? update(current) : update,
     );
-  const remoteChanged =
+  const statusChanged = opened.status !== draft.opened.status;
+  const contentRemoteChanged =
     !reviewIsCurrent(
       {
         calendarVersion: draft.opened.calendar.version,
@@ -246,15 +265,56 @@ export default function ReviewEditor({
     (opened.review?.revision || 0) !== (draft.opened.review?.revision || 0) ||
     // A round opened before a withdrawal or resubmission never writes to the new one.
     opened.submission?.id !== draft.opened.submission?.id;
+  // A status transition in another session while edits are unsaved (e.g. `revisado` <-> `em_revisao`)
+  // also invalidates the mutation the draft started against, so it waits for the reviewer instead
+  // of looping on 409 or dropping unsaved criteria edits.
+  const remoteChanged = contentRemoteChanged || statusChanged;
   // While its own save runs or is being taken in, the live query may already show the revision it
   // created before the draft does: that is never a change from another session.
   // Nor is the revision the reviewer's own confirmation creates.
   const remote = remoteChanged && !pending && !confirming;
   useEffect(() => {
-    if (!remoteChanged || dirty || pending || confirming) return;
+    if (!contentRemoteChanged || dirty || pending || confirming) return;
     form.reset({ draft: initialDraft(opened, draft.round + 1) });
-    onMessage('O parecer foi atualizado com as alterações recebidas de outra sessão.');
-  }, [remoteChanged, dirty, pending, confirming, opened, form, onMessage, draft.round]);
+    if (!consumeOwnTransition?.())
+      onMessage('O parecer foi atualizado com as alterações recebidas de outra sessão.');
+  }, [
+    contentRemoteChanged,
+    dirty,
+    pending,
+    confirming,
+    opened,
+    form,
+    onMessage,
+    draft.round,
+    consumeOwnTransition,
+  ]);
+  // Status transitions (such as concluding, reopening or publishing) change what may be saved
+  // without changing the parecer revision; keep the draft's base aligned silently when clean.
+  useEffect(() => {
+    if (
+      contentRemoteChanged ||
+      dirty ||
+      pending ||
+      confirming ||
+      (!statusChanged && opened.stale === draft.opened.stale)
+    )
+      return;
+    consumeOwnTransition?.();
+    form.reset({ draft: initialDraft(opened, draft.round + 1, draft.reassessment) });
+  }, [
+    contentRemoteChanged,
+    statusChanged,
+    dirty,
+    pending,
+    confirming,
+    opened,
+    draft.opened.stale,
+    draft.round,
+    draft.reassessment,
+    form,
+    consumeOwnTransition,
+  ]);
   // Only what the reviewer did is saved by itself: opening a parecer never marks it changed. A
   // refusal waits for the next edit or "Tentar novamente", and a remote change for the reviewer to
   // discard the draft for the current version. A draft kept while the parecer is read only, not
@@ -474,6 +534,20 @@ export default function ReviewEditor({
         manter e use “Descartar e usar a versão atual”.
       </Notice>
     ) : null;
+  // Derived from live `opened`, never from `draft.opened`, so status transitions in another session
+  // (such as publishing while an edit is unsaved) report the current calendar state accurately.
+  const lockedMessage =
+    locked && !conclusionOnly
+      ? opened.status === 'revisado' && opened.stale
+        ? 'Parecer desatualizado: reabra a revisão.'
+        : opened.status === 'vigente' || opened.status === 'arquivado'
+          ? 'Parecer em consulta: o calendário já foi publicado.'
+          : opened.status === 'devolvido'
+            ? 'Parecer em consulta: aguardando reenvio do campus.'
+            : opened.status === 'rascunho'
+              ? 'Parecer em consulta: aguardando envio do campus.'
+              : 'Parecer em consulta.'
+      : null;
   return (
     <ReviewFormView
       summary={
@@ -494,6 +568,9 @@ export default function ReviewEditor({
       busy={busy}
       saveState={saveState}
       locked={locked}
+      lockedMessage={lockedMessage}
+      criteriaReadOnly={criteriaReadOnly}
+      conclusionReadOnly={conclusionReadOnly}
       readOnly={readOnly}
       heldBy={heldBy}
       pending={pending ? 'save' : confirming ? 'confirm' : ''}

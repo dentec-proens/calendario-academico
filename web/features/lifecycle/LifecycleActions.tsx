@@ -55,7 +55,7 @@ const confirmations: Partial<
   },
   conclude: {
     description:
-      'O parecer favorável fica registrado e o calendário aguarda a publicação pela administração.',
+      'A revisão técnica fica concluída e os critérios são fechados. Você ainda poderá ajustar a conclusão, informar o processo SEI e exportar o parecer antes da publicação.',
   },
   reopen: { description: 'A revisão volta a ficar em análise.', intent: 'warning' },
   archive: {
@@ -112,10 +112,16 @@ export default function LifecycleActions({
   returnCriteriaWait,
   returnNote,
   reassessment,
+  onTransition,
+  onCompleted,
 }: {
   calendar: LifecycleCalendar;
   role: LifecycleRole;
   notify: (text: string, error?: boolean) => void;
+  /** Signals when this screen starts or aborts a lifecycle transition, before the live query updates. */
+  onTransition?: (phase: 'start' | 'error') => void;
+  /** Runs after a transition succeeds, for screen-specific follow-ups such as switching tabs. */
+  onCompleted?: (action: LifecycleAction) => void;
   /** Runs before submitting, e.g. to flush the editor, and returns what is being submitted. */
   prepare?: () => Promise<{ version?: number }>;
   /** Shown in the submission dialog, such as what changed since the return. */
@@ -178,17 +184,28 @@ export default function LifecycleActions({
       reviewRevision?: number;
     } = {},
   ) {
-    const submitted = action === 'submit' && prepare ? await prepare() : {};
-    await calendars.transition(calendar.id, {
-      from: calendar.status,
-      statusRevision: calendar.statusRevision,
-      action,
-      ...submitted,
-      ...extra,
-    });
+    onTransition?.('start');
+    try {
+      const submitted = action === 'submit' && prepare ? await prepare() : {};
+      await calendars.transition(calendar.id, {
+        from: calendar.status,
+        statusRevision: calendar.statusRevision,
+        action,
+        ...submitted,
+        ...extra,
+      });
+    } catch (cause) {
+      onTransition?.('error');
+      throw cause;
+    }
     notify(
-      action === 'submit' ? 'Calendário enviado à PROENS.' : `${actionLabels[action]}: concluído.`,
+      action === 'submit'
+        ? 'Calendário enviado à PROENS.'
+        : action === 'conclude'
+          ? 'Revisão concluída.'
+          : `${actionLabels[action]}: concluído.`,
     );
+    onCompleted?.(action);
     feedback.offer(action, calendar.id);
   }
 

@@ -1514,3 +1514,122 @@ test('unpublish refuses a live derived version, detaches a trashed one and clear
   const restored = await f.client.run((ctx) => ctx.db.get(derived.id));
   expect(restored?.derivedFrom).toBeUndefined();
 });
+
+test('the conclusion remains editable in revisado for any reviewer or admin, locks on publication and reopens on unpublish', async () => {
+  const f = await fixture();
+  const id = await f.create(['integrado'], { ready: true });
+  await act(f.campus, id, 'submit');
+  await saveReview(f.reviewer, id);
+  const beforeConclude = await f.reviewer.query(api.reviews.review, { id });
+
+  // Isolated conclusion edits are reserved for `revisado`; while under review, saveReview owns edits.
+  await expect(
+    f.reviewer.mutation(api.reviews.saveReviewConclusion, {
+      id,
+      revision: beforeConclude.review!.revision,
+      conclusion: 'Ajuste prematuro.',
+    }),
+  ).rejects.toThrow(/enquanto o calendário está revisado/);
+
+  await act(f.reviewer, id, 'conclude');
+  const concluded = await f.reviewer.query(api.reviews.review, { id });
+  expect(concluded.status).toBe('revisado');
+  const revAtConclude = concluded.review!.revision;
+
+  // Criteria remain locked in `revisado` (saveReview is refused), and CAMPUS cannot edit conclusions.
+  await expect(saveReview(f.reviewer, id)).rejects.toThrow(/enviado ou em revisão/);
+  await expect(
+    f.campus.mutation(api.reviews.saveReviewConclusion, {
+      id,
+      revision: revAtConclude,
+      conclusion: 'Tentativa do campus.',
+    }),
+  ).rejects.toThrow(/Acesso exclusivo/);
+
+  // Another actor (ADMIN, not the original assignee) can refine the conclusion in `revisado`.
+  const edited = await f.admin.mutation(api.reviews.saveReviewConclusion, {
+    id,
+    revision: revAtConclude,
+    conclusion: 'Ajuste final para instrução no SEI.',
+  });
+  expect(edited.revision).toBe(revAtConclude + 1);
+
+  // The previous revision recorded at conclude remains archived in `reviewVersions`.
+  const submissionAtConclude = (await f.submissions(id))[0]!;
+  const archivedAtConclude = await f.reviewer.query(api.reviews.submissionReview, {
+    id,
+    submissionId: submissionAtConclude._id,
+    revision: revAtConclude,
+  });
+  expect(archivedAtConclude.revision).toBe(revAtConclude);
+  expect(archivedAtConclude.conclusion).not.toContain('Ajuste final para instrução no SEI.');
+
+  // Optimistic conflict refuses stale revisions.
+  await expect(
+    f.reviewer.mutation(api.reviews.saveReviewConclusion, {
+      id,
+      revision: revAtConclude,
+      conclusion: 'Edição concorrente.',
+    }),
+  ).rejects.toThrow(/Outro revisor atualizou/);
+
+  const afterEdit = await f.reviewer.query(api.reviews.review, { id });
+  expect(afterEdit.review!.entries).toEqual(concluded.review!.entries);
+  expect(afterEdit.review!.conclusion).toContain('Ajuste final para instrução no SEI.');
+  const exported = await f.reviewer.query(api.reviews.exportReview, {
+    id,
+    revision: edited.revision,
+  });
+  expect(exported.text).toContain('Ajuste final para instrução no SEI.');
+
+  // Publication records the updated review revision and freezes conclusion editing.
+  await act(f.admin, id, 'publish', { sei });
+  const submissions = await f.submissions(id);
+  expect(submissions[0]?.decisions.findLast((d) => d.action === 'published')?.reviewRevision).toBe(
+    edited.revision,
+  );
+  await expect(
+    f.admin.mutation(api.reviews.saveReviewConclusion, {
+      id,
+      revision: edited.revision,
+      conclusion: 'Edição pós-publicação.',
+    }),
+  ).rejects.toThrow(/enquanto o calendário está revisado/);
+
+  // Unpublishing returns the calendar to `revisado`, allowing conclusion edits again while current.
+  await act(f.admin, id, 'unpublish', { note: 'Ajustar texto do parecer no SEI' });
+  const afterUnpublish = await f.reviewer.mutation(api.reviews.saveReviewConclusion, {
+    id,
+    revision: edited.revision,
+    conclusion: 'Texto ajustado após despublicação.',
+  });
+  expect(afterUnpublish.revision).toBe(edited.revision + 1);
+
+  // A base change that makes the parecer stale in `revisado` blocks conclusion edits until reopened.
+  await f.admin.mutation(api.catalogue.saveCatalogue, {
+    body: {
+      revision: 1,
+      name: 'Feriado em revisado',
+      active: true,
+      start: '2027-04-21',
+      end: '2027-04-21',
+      effect: 'exclude',
+      category: 'feriado',
+      evidence: 'Lei',
+      modalities: ['integrado'],
+    },
+  });
+  await expect(
+    f.reviewer.mutation(api.reviews.saveReviewConclusion, {
+      id,
+      revision: afterUnpublish.revision,
+      conclusion: 'Edição sobre parecer desatualizado.',
+    }),
+  ).rejects.toThrow(/parecer está desatualizado/);
+  await expect(
+    f.reviewer.query(api.reviews.exportReview, {
+      id,
+      revision: afterUnpublish.revision,
+    }),
+  ).rejects.toThrow(/Reabra a revisão e reavalie os critérios antes de exportar/);
+});

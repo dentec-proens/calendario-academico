@@ -1,6 +1,6 @@
 /**
- * What keeps a review from being forwarded for publication. `content` and `unmet` leave returning
- * as the only way out; the others wait for the reviewer to finish the parecer.
+ * What keeps a review from being concluded. `content` and `unmet` leave returning as the only way
+ * out; the others wait for the reviewer to finish the parecer.
  */
 export type ConclusionBlockKind = 'content' | 'reassessment' | 'unsaved' | 'missing' | 'unmet';
 
@@ -20,9 +20,8 @@ export const onlyReturnRemains = (kind: ConclusionBlockKind) =>
   kind === 'content' || kind === 'unmet';
 
 /**
- * Why a review cannot be forwarded for publication yet, or null when it can. The mutation enforces
- * this rule and the review page uses it to state the reason before the click, so both read the
- * same answer.
+ * Why a review cannot be concluded yet, or null when it can. The mutation enforces this rule and
+ * the review page uses it to state the reason before the click, so both read the same answer.
  */
 export function conclusionBlock({
   contentIssues = [],
@@ -69,9 +68,9 @@ export function conclusionBlock({
           'reassessment',
           `O parecer salvo é de uma situação anterior do calendário: ${
             holder ? 'confirme a reavaliação' : 'assuma o parecer e confirme a reavaliação'
-          } antes de encaminhar para publicação.`,
+          } antes de concluir a revisão.`,
         )
-      : block('unsaved', 'Salve o parecer deste envio antes de encaminhar para publicação.');
+      : block('unsaved', 'Salve o parecer deste envio antes de concluir a revisão.');
   const missing = criteria.filter((criterion) => {
     const entry = entries.find((item) => item.id === criterion.id);
     return !entry?.reviewed || entry.status === 'PENDENTE';
@@ -79,7 +78,7 @@ export function conclusionBlock({
   if (missing)
     return block(
       'missing',
-      `${missing === 1 ? 'Falta 1 critério' : `Faltam ${missing} critérios`}: avalie todos antes de encaminhar para publicação.`,
+      `${missing === 1 ? 'Falta 1 critério' : `Faltam ${missing} critérios`}: avalie todos antes de concluir a revisão.`,
     );
   if (entries.some((entry) => entry.status === 'NAO_ATENDIDO'))
     return block(

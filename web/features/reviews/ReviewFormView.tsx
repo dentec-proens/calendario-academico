@@ -41,9 +41,15 @@ interface Props {
   /** A save or a confirmation in flight: the actions wait, the fields stay open while saving. */
   busy: boolean;
   saveState: ReviewSaveState;
-  /** The review is saved only while the calendar is submitted or under review. */
+  /** Criteria are editable only while the calendar is submitted or under review. */
   locked: boolean;
-  /** Locked, or not held by the reviewer: without a holder or with someone else. */
+  /** Why nothing in the parecer can be changed due to status or staleness, derived from live state. */
+  lockedMessage: string | null;
+  /** Criteria cannot be edited: locked, or not held by this reviewer. */
+  criteriaReadOnly: boolean;
+  /** Conclusion cannot be edited: published/stale/returned, or not held while under review. */
+  conclusionReadOnly: boolean;
+  /** Nothing in the parecer can be saved now. */
   readOnly: boolean;
   /** Who holds the parecer, when it is someone else. */
   heldBy?: string;
@@ -85,6 +91,9 @@ export default function ReviewFormView({
   busy,
   saveState,
   locked,
+  lockedMessage,
+  criteriaReadOnly,
+  conclusionReadOnly,
   readOnly,
   heldBy,
   pending,
@@ -101,7 +110,8 @@ export default function ReviewFormView({
   const opened = draft.opened;
   // Saving leaves the fields open, so typing never stops while an autosave is in flight.
   // A confirmation takes in a new revision, so nothing is typed over it meanwhile.
-  const fieldsDisabled = pending === 'confirm' || readOnly;
+  const criteriaDisabled = pending === 'confirm' || criteriaReadOnly;
+  const conclusionDisabled = pending === 'confirm' || conclusionReadOnly;
   const reviewed = draft.entries.filter((entry) => entry.reviewed).length;
   const total = opened.criteria.length;
   const tabs = [
@@ -115,7 +125,11 @@ export default function ReviewFormView({
   // The bench knows which criterion comes next; the foot lends it the place for the way there.
   const [shortcut, setShortcut] = useState<HTMLElement | null>(null);
   const save =
-    locked || readOnly ? 'locked' : saveState === 'saved' && !opened.review ? 'unsaved' : saveState;
+    lockedMessage || readOnly
+      ? 'locked'
+      : saveState === 'saved' && !opened.review
+        ? 'unsaved'
+        : saveState;
   const SaveIcon = saveIcons[save];
   useLayoutEffect(() => {
     const element = decisions.current;
@@ -169,7 +183,7 @@ export default function ReviewFormView({
               criterion={asked}
               onCriterion={onCriterion}
               locked={locked}
-              fieldsDisabled={fieldsDisabled}
+              fieldsDisabled={criteriaDisabled}
               changeEntry={changeEntry}
             />
             {rounds ? (
@@ -183,9 +197,11 @@ export default function ReviewFormView({
                   <div>
                     <h3 id="review-conclusion-title">Conclusão</h3>
                     <p className="help" id="review-conclusion-help">
-                      {conclusionEditable
-                        ? 'Edite o texto; o encaminhamento ao fim continua acompanhando as avaliações.'
-                        : 'Texto proposto; o encaminhamento ao fim acompanha cada avaliação.'}
+                      {conclusionDisabled
+                        ? 'Conclusão em consulta.'
+                        : conclusionEditable
+                          ? 'Edite o texto; o encaminhamento ao fim continua acompanhando as avaliações.'
+                          : 'Texto proposto; o encaminhamento ao fim acompanha cada avaliação.'}
                     </p>
                   </div>
                   {conclusionEditable ? null : (
@@ -193,7 +209,7 @@ export default function ReviewFormView({
                       type="button"
                       id="edit-conclusion"
                       variant="secondary"
-                      disabled={fieldsDisabled}
+                      disabled={conclusionDisabled}
                       onClick={onEditConclusion}
                     >
                       <Pencil size={16} aria-hidden="true" /> Editar texto
@@ -206,7 +222,7 @@ export default function ReviewFormView({
                     id="review-conclusion"
                     ref={conclusionRef}
                     aria-describedby="review-conclusion-help"
-                    disabled={!conclusionEditable || fieldsDisabled}
+                    disabled={!conclusionEditable || conclusionDisabled}
                     maxLength={8000}
                     rows={5}
                     value={draft.conclusion}
@@ -304,8 +320,8 @@ export default function ReviewFormView({
            * cannot see the mark. Every other state asks for attention and keeps them in view.
            */}
           <span className={save === 'saved' ? 'visually-hidden' : undefined}>
-            {locked
-              ? 'Parecer em consulta: só pode ser alterado com o calendário enviado ou em revisão.'
+            {lockedMessage
+              ? lockedMessage
               : readOnly
                 ? // What was typed before a colleague assumed the parecer is kept, and saved on assuming.
                   `${heldBy ? `Parecer com ${heldBy}` : 'Parecer sem responsável'}: assuma-o para ${

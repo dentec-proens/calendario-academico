@@ -20,6 +20,7 @@ import {
   type ReviewSupport,
 } from './review-values.ts';
 import { useFormDrafts } from '../../shared/forms/drafts.tsx';
+import { Button } from '../../components/ui/Button.tsx';
 import { Notice, type NoticeTone } from '../../components/ui/Notice.tsx';
 import { useAppSession } from '../../app/session.tsx';
 import LifecycleActions, { CalendarStatusBadge } from '../lifecycle/LifecycleActions.tsx';
@@ -131,6 +132,15 @@ function OpenedReview({
   const { info } = useAppSession();
   const now = useNow();
   const [reviewWork, setReviewWork] = useState<ReviewWork>('');
+  // Transitions initiated here (such as concluding with `reassessed: true` or unpublishing) can
+  // bump `review.revision` or unfreeze the base on the same round; consume the flag once when the
+  // editor syncs so it never overwrites the outcome message with a false "other session" notice.
+  const ownTransition = useRef(false);
+  const consumeOwnTransition = useCallback(() => {
+    if (!ownTransition.current) return false;
+    ownTransition.current = false;
+    return true;
+  }, []);
   const comparison = useSubmissionComparison(opened.calendar.id, opened.submission?.id);
   // The submissions get a tab only with something to compare or a history to tell.
   const rounds = !!opened.submission && roundsHaveDetails(comparison);
@@ -180,7 +190,7 @@ function OpenedReview({
         }
       : undefined;
   }, [answered, opened.criteria]);
-  const workReason = reviewWorkReason(reviewWork, 'encaminhar para publicação');
+  const workReason = reviewWorkReason(reviewWork, 'concluir a revisão');
   const block = conclusionBlock({
     contentIssues: opened.contentIssues,
     reviewCurrent: !!opened.review && (!opened.stale || toConfirm),
@@ -253,14 +263,36 @@ function OpenedReview({
           Calendário em rascunho: o parecer só pode ser registrado depois do envio pelo campus.
         </Notice>
       ) : opened.status !== 'enviado' && opened.status !== 'em_revisao' ? (
-        <Notice tone="info" id="review-locked-notice">
-          Calendário {statusLabels[opened.status].toLowerCase()}: o parecer está disponível para
-          consulta e exportação.
+        <Notice
+          tone="info"
+          id="review-locked-notice"
+          actions={
+            tab !== 'exportar' &&
+            opened.review &&
+            !opened.stale &&
+            (opened.status === 'revisado' ||
+              opened.status === 'vigente' ||
+              opened.status === 'arquivado') ? (
+              <Button
+                type="button"
+                id="review-go-export"
+                variant="secondary"
+                onClick={() => selectTab('exportar')}
+              >
+                Ver parecer para o SEI
+              </Button>
+            ) : undefined
+          }
+        >
           {opened.status === 'revisado'
-            ? ' Reabra a revisão para alterá-lo.'
-            : opened.status === 'devolvido'
-              ? ' Ele volta a ser editável quando o campus reenviar o calendário.'
-              : ''}
+            ? opened.stale
+              ? 'Calendário revisado: o parecer está desatualizado. Reabra a revisão para reavaliar os critérios antes de exportar ou publicar.'
+              : 'Calendário revisado: os critérios estão fechados (reabra a revisão para alterá-los). Você ainda pode ajustar a conclusão, informar o processo SEI e exportar o parecer antes da publicação.'
+            : `Calendário ${statusLabels[opened.status].toLowerCase()}: o parecer está disponível para consulta e exportação.${
+                opened.status === 'devolvido'
+                  ? ' Ele volta a ser editável quando o campus reenviar o calendário.'
+                  : ''
+              }`}
         </Notice>
       ) : null}
     </>
@@ -272,6 +304,7 @@ function OpenedReview({
       userId={info.user.id}
       onMessage={onMessage}
       onWorkChange={setReviewWork}
+      consumeOwnTransition={consumeOwnTransition}
       returned={returned}
       tab={tab}
       onTab={selectTab}
@@ -307,6 +340,17 @@ function OpenedReview({
           }}
           role={info.user.role}
           notify={(text, error) => onMessage(text, error ? 'danger' : 'success')}
+          onTransition={(phase) => {
+            ownTransition.current = phase === 'start';
+          }}
+          onCompleted={(action) => {
+            if (action !== 'conclude') return;
+            selectTab('exportar');
+            onMessage(
+              'Revisão concluída. Ajuste a conclusão e o processo SEI abaixo, se necessário, e copie ou baixe o parecer para inserir no SEI.',
+            );
+            window.scrollTo?.({ top: 0 });
+          }}
           // Concluding or returning always acts on the saved review, never on unsaved edits.
           guard={() => reviewWorkReason(reviewWork, 'mudar a situação do calendário') || undefined}
           unavailable={{ conclude: workReason || block?.brief || undefined }}

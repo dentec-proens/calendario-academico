@@ -10,6 +10,16 @@ export const reviews = {
     request(() =>
       convex.mutation(functions.reviews.saveReview, { id: id as Id<'calendars'>, body }),
     ),
+  saveConclusion: (
+    id: string,
+    args: Omit<FunctionArgs<typeof functions.reviews.saveReviewConclusion>, 'id'>,
+  ) =>
+    request(() =>
+      convex.mutation(functions.reviews.saveReviewConclusion, {
+        id: id as Id<'calendars'>,
+        ...args,
+      }),
+    ),
   confirmReassessment: (
     id: string,
     args: Omit<FunctionArgs<typeof functions.reviews.confirmReviewReassessment>, 'id'>,

@@ -41,7 +41,7 @@ A qualquer momento é possível visualizar o calendário formatado no padrão in
 
 ### Revisão técnico-pedagógica e parecer
 
-Quando o campus conclui o preenchimento e envia o calendário, ele entra na fila de **Revisões e pareceres** da PROENS. O parecerista avalia cada critério da norma vigente com o apoio dos dados já levantados pelo sistema, conclui a revisão devolvendo o calendário com apontamentos objetivos para ajuste ou encaminhando-o para publicação, e copia o parecer formatado para o SEI.
+Quando o campus conclui o preenchimento e envia o calendário, ele entra na fila de **Revisões e pareceres** da PROENS. O parecerista avalia cada critério da norma vigente com o apoio dos dados já levantados pelo sistema, conclui a revisão devolvendo o calendário com apontamentos objetivos para ajuste ou fechando os critérios para preparar a conclusão e copiar o parecer formatado para o SEI antes da publicação.
 
 ![Tela de parecer do calendário com resumo da análise, processo SEI e critérios da norma vigente](docs/imagens/revisao-parecer.png)
 
@@ -53,7 +53,7 @@ Quando o campus conclui o preenchimento e envia o calendário, ele entra na fila
 2. **Enviado para análise** — Com as pendências resolvidas, o calendário segue para a fila de análise da PROENS.
 3. **Em revisão** — Um parecerista assume a análise e avalia os critérios da norma do ano.
 4. **Devolvido ao campus** _(quando há ajustes)_ — O campus recebe a nota de devolução com os critérios apontados, faz as correções e reenvia.
-5. **Revisado** — Todos os critérios estão atendidos e o calendário aguarda publicação.
+5. **Revisado** — Todos os critérios estão atendidos; o parecerista prepara e exporta o parecer para o SEI e o calendário aguarda publicação.
 6. **Vigente** — Publicado pela administração com o número do processo SEI. Se precisar de mudanças futuras, uma nova versão é aberta sem alterar o calendário vigente até a nova publicação.
 7. **Arquivado** — Calendários substituídos ou encerrados permanecem disponíveis para consulta.
 

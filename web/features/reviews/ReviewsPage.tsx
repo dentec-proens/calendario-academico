@@ -41,13 +41,15 @@ const activeStages = [
   },
   {
     status: 'revisado',
-    label: 'Aguardando publicação',
-    subtitle: 'Parecer concluído · pronto p/ publicar',
+    label: 'Revisados',
+    singular: 'revisado',
+    subtitle: 'Revisão concluída · SEI e publicação',
     tone: 'success',
   },
 ] as const satisfies readonly {
   status: ActiveStatus;
   label: string;
+  singular?: string;
   subtitle: string;
   tone: StageTone;
 }[];
@@ -69,9 +71,10 @@ function isClosedStatus(status: QueueStatus): status is ClosedStatus {
 
 /** The selected stage as the empty queue names it: "Nenhum calendário aguardando análise". */
 function emptyStageLabel(status: QueueStatus) {
-  return isClosedStatus(status)
-    ? closedStages.find((stage) => stage.status === status)?.singular
-    : activeStages.find((stage) => stage.status === status)?.label.toLowerCase();
+  if (isClosedStatus(status))
+    return closedStages.find((stage) => stage.status === status)?.singular;
+  const stage = activeStages.find((item) => item.status === status);
+  return stage ? ('singular' in stage ? stage.singular : stage.label.toLowerCase()) : undefined;
 }
 
 function formatCount(entry: { count: number; more: boolean } | undefined) {

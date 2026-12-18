@@ -26,7 +26,7 @@ type Submission = Listing['page'][number];
 const decisionLabels: Record<string, string> = {
   withdrawn: 'Recolhido',
   returned: 'Devolvido',
-  concluded: 'Encaminhado para publicação',
+  concluded: 'Revisão concluída',
   reopened: 'Revisão reaberta',
   published: 'Publicado',
   unpublished: 'Despublicado',
