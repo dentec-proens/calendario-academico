@@ -299,7 +299,7 @@ export const reviewSections = frozenSections([
   {
     id: 'assessment',
     title: 'Avaliação e resultados',
-    criteria: ['IX', 'XIII', 'X', 'XI', 'XIV', 'XV'],
+    criteria: ['IX', 'XIII', 'X', 'XIV', 'XV', 'XI'],
   },
   {
     id: 'teaching',

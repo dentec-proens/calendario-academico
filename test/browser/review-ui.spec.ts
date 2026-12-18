@@ -1681,7 +1681,7 @@ test('the parecer groups criteria into semantic sections and hides empty section
   const assessmentIds = await page
     .locator('[data-review-section="assessment"] [data-fields]')
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-fields')));
-  expect(assessmentIds).toEqual(['IX', 'XIII', 'X', 'XI', 'XIV', 'XV']);
+  expect(assessmentIds).toEqual(['IX', 'XIII', 'X', 'XIV', 'XV', 'XI']);
 
   const assessmentCount = page.locator('[data-review-section="assessment"] [data-section-count]');
   await expect(assessmentCount).toContainText('6 critérios');

@@ -35,9 +35,9 @@ export const activityDisplayOrder: Readonly<Record<ActivityGroup, readonly strin
     'council',
     'pedagogical-meeting',
     'final',
-    'diary',
     'final-appeal',
     'extraordinary-council',
+    'diary',
   ],
   teaching: ['teaching-plan', 'pit', 'rit', 'pedagogical-training', 'collective-planning'],
   campus: [

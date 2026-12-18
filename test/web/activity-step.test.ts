@@ -262,8 +262,8 @@ test('semantic grouping keeps multi-offer semester stages grouped by offer with 
     'results-2:subsequente',
     'council-2:subsequente',
     'final-1',
-    'diary-1',
     'final-appeal-1',
+    'diary-1',
     'results-3:graduacao',
     'council-3:graduacao',
     'results-4:graduacao',
@@ -273,9 +273,9 @@ test('semantic grouping keeps multi-offer semester stages grouped by offer with 
     'results-4:subsequente',
     'council-4:subsequente',
     'final-2',
-    'diary-2',
     'final-appeal-2',
     'extraordinary-council',
+    'diary-2',
   ]);
   // Reversing the input order still keeps every offer's stages grouped together and ordered 1 -> 2.
   const reversedIds = linesInGroup([...activities].reverse(), 'assessment').map(
@@ -291,6 +291,52 @@ test('semantic grouping keeps multi-offer semester stages grouped by offer with 
     'results-2:graduacao',
     'council-2:graduacao',
   ]);
+});
+
+test('class diaries close the assessment block of an annual calendar, after the extraordinary council', () => {
+  const assessmentIds = linesInGroup(step(ivaiporaDraft).activities, 'assessment').map(
+    (line) => line.item.id,
+  );
+  expect(assessmentIds.slice(-4)).toEqual([
+    'final-0',
+    'final-appeal-0',
+    'extraordinary-council',
+    'diary-0',
+  ]);
+});
+
+test('with annual and semester offers, the class diaries of the last cycle close the assessment block', () => {
+  const mixed = (): ReturnType<typeof ivaiporaDraft> => {
+    const state = ivaiporaDraft();
+    state.offers = [
+      state.offers[0]!,
+      {
+        id: 'graduacao',
+        kind: 'graduacao',
+        delivery: 'presencial',
+        organization: 'semestral',
+        stages: { status: 'defined', perTerm: 2 },
+        scope: { status: 'covered' },
+      },
+    ];
+    return state;
+  };
+  const assessmentIds = linesInGroup(step(mixed).activities, 'assessment').map(
+    (line) => line.item.id,
+  );
+  expect(assessmentIds.filter((id) => !id.includes(':'))).toEqual([
+    'final-0',
+    'final-appeal-0',
+    'diary-0',
+    'final-1',
+    'final-appeal-1',
+    'diary-1',
+    'final-2',
+    'final-appeal-2',
+    'extraordinary-council',
+    'diary-2',
+  ]);
+  expect(assessmentIds.at(-1)).toBe('diary-2');
 });
 
 test('semantic grouping orders admission notices first and groups assessment chronologically by term', () => {
@@ -328,16 +374,16 @@ test('semantic grouping orders admission notices first and groups assessment chr
     'results-2:graduacao',
     'council-2:graduacao',
     'final-1',
-    'diary-1',
     'final-appeal-1',
+    'diary-1',
     'results-3:graduacao',
     'council-3:graduacao',
     'results-4:graduacao',
     'council-4:graduacao',
     'final-2',
-    'diary-2',
     'final-appeal-2',
     'extraordinary-council',
+    'diary-2',
   ]);
 
   const teachingIds = linesInGroup(activities, 'teaching').map((line) => line.item.id);

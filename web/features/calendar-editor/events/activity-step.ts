@@ -283,12 +283,24 @@ export function activityStepFor(input: {
 
 const termRank = { annual: 0, first: 1, second: 2 } as const;
 
-function lineTermRank(group: ActivityGroup, ref: ActivityLine['item']['activity']) {
+/** Rank of the cycle an activity repeats in; calendar-wide (`once`) activities have none. */
+function cycleRank(ref: ActivityLine['item']['activity']) {
   if ('position' in ref) return termRank[ref.position.term];
   if ('term' in ref) return termRank[ref.term];
   if ('semester' in ref) return termRank[ref.semester];
-  // In admission, the calendar-wide notice precedes every cycle's enrolment deadlines.
-  return group === 'admission' ? -1 : 3;
+  return undefined;
+}
+
+/**
+ * Rank given to the calendar-wide activities of a group, among the `cycleRanks` of its other
+ * lines. In admission the notice precedes every cycle's enrolment deadlines. In assessment the
+ * extraordinary council joins the last cycle present, so that within it the display order keeps
+ * the class diaries after the council and they close the block. Elsewhere they follow every cycle.
+ */
+function calendarWideRank(group: ActivityGroup, cycleRanks: readonly number[]) {
+  if (group === 'admission') return -1;
+  if (group === 'assessment' && cycleRanks.length) return Math.max(...cycleRanks);
+  return 3;
 }
 
 function activityOrderRank(group: ActivityGroup, activityId: string) {
@@ -299,9 +311,11 @@ function activityOrderRank(group: ActivityGroup, activityId: string) {
 
 /**
  * Activities belonging to one subject group, in display order: by cycle/term (`annual`, then
- * `first` and `second`, with admission notices first and calendar-wide closing councils last),
- * stages grouped by offer before cycle closings within each term, and semantic activity order
- * inside each slot.
+ * `first` and `second`), stages grouped by offer before cycle closings within each term, and
+ * semantic activity order (`activityDisplayOrder`) inside each slot. Calendar-wide activities take
+ * the slot `calendarWideRank` gives them: before every cycle in admission, inside the last cycle in
+ * assessment (so the class diaries end the block, after the extraordinary council, in annual and
+ * semester calendars alike) and after every cycle elsewhere.
  */
 export function linesInGroup<T extends Pick<ActivityLine, 'item'>>(
   lines: readonly T[],
@@ -314,10 +328,13 @@ export function linesInGroup<T extends Pick<ActivityLine, 'item'>>(
     if ('position' in ref && !offerRank.has(ref.offerId))
       offerRank.set(ref.offerId, offerRank.size);
   }
+  const cycleRanks = filtered.flatMap((line) => cycleRank(line.item.activity) ?? []);
+  const calendarWide = calendarWideRank(group, cycleRanks);
+  const rankOf = (ref: ActivityLine['item']['activity']) => cycleRank(ref) ?? calendarWide;
   return filtered.toSorted((a, b) => {
     const refA = a.item.activity;
     const refB = b.item.activity;
-    const byTerm = lineTermRank(group, refA) - lineTermRank(group, refB);
+    const byTerm = rankOf(refA) - rankOf(refB);
     if (byTerm !== 0) return byTerm;
     const stageA = 'position' in refA;
     const stageB = 'position' in refB;
