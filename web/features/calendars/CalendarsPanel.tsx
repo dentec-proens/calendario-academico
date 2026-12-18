@@ -186,7 +186,7 @@ export default function CalendarsPanel({
     },
     {
       label: 'Situação',
-      width: '8rem',
+      width: '10rem',
       render: (c) => (
         <div className="calendar-list-status">
           <span className="visually-hidden">Situação: </span>

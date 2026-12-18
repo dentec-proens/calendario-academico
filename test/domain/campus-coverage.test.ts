@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import type { Id } from '../../convex/_generated/dataModel.js';
 import {
+  calendarBreakdownLabel,
   campusCoverageOf,
   countByCoverage,
   filterCampusOverview,
@@ -118,5 +119,24 @@ test('filterCampusOverview filters by coverage and searches campus, SEI process 
   assert.deepEqual(
     filterCampusOverview(sample, { search: '000202/2026' }).map((item) => item.name),
     ['Londrina'],
+  );
+});
+
+test('calendarBreakdownLabel counts each status with its plural', () => {
+  const calendar = (id: string, status: CampusOverviewItem['calendars'][number]['status']) => ({
+    id: id as Id<'calendars'>,
+    name: `Calendário ${id}`,
+    status,
+    offerKinds: ['integrado' as const],
+    updatedAt: '2026-10-23T12:00:00Z',
+    statusAt: '2026-10-23T12:00:00Z',
+  });
+  assert.equal(
+    calendarBreakdownLabel([
+      calendar('a', 'enviado'),
+      calendar('b', 'enviado'),
+      calendar('c', 'devolvido'),
+    ]),
+    '2 enviados para análise · 1 devolvido ao campus',
   );
 });

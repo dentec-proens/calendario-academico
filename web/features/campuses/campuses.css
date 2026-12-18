@@ -285,7 +285,7 @@
 
 .campus-subitem {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 8.5rem minmax(9rem, 13rem) 11.5rem;
+  grid-template-columns: minmax(0, 1fr) 10rem minmax(9rem, 13rem) 11.5rem;
   gap: var(--ui-space-3);
   align-items: center;
   padding: var(--ui-space-2) var(--ui-space-3);

@@ -76,6 +76,25 @@ test('admin manages campus SEI and manual flow independently and expands multipl
   await expect(page.locator('[data-campus-row="campus-c"]')).toContainText('23411.005555/2026-22');
 });
 
+for (const width of [1440, 390]) {
+  test(`a campus calendar shows its situation inside its column at ${width}px`, async ({
+    page,
+    fixtureServer,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    const origin = new URL(await fixtureServer('portal')).origin;
+    await page.goto(origin + '/campi?campus-overview=1');
+    await page.locator('[data-expand-all]').click();
+    const item = page.locator('[data-campus-calendar="calendar-b"]');
+    // The status column is the item's second grid cell.
+    const cell = item.locator(':scope > div').nth(1);
+    const badge = cell.locator('.status-badge');
+    await expect(badge).toHaveText('Enviado para análise');
+    const [cellBox, badgeBox] = await Promise.all([cell.boundingBox(), badge.boundingBox()]);
+    expect(badgeBox!.x + badgeBox!.width).toBeLessThanOrEqual(cellBox!.x + cellBox!.width);
+  });
+}
+
 test('reviewer edits SEI for unpublished campuses but sees no manual-flow controls', async ({
   page,
   fixtureServer,

@@ -50,9 +50,9 @@ Quando o campus conclui o preenchimento e envia o calendário, ele entra na fila
 ## Como funciona o fluxo do calendário
 
 1. **Rascunho** — O campus cria e edita livremente o calendário, acompanhando dias letivos e pendências.
-2. **Enviado** — Com as pendências resolvidas, o calendário segue para a fila de análise da PROENS.
+2. **Enviado para análise** — Com as pendências resolvidas, o calendário segue para a fila de análise da PROENS.
 3. **Em revisão** — Um parecerista assume a análise e avalia os critérios da norma do ano.
-4. **Devolvido** _(quando há ajustes)_ — O campus recebe a nota de devolução com os critérios apontados, faz as correções e reenvia.
+4. **Devolvido ao campus** _(quando há ajustes)_ — O campus recebe a nota de devolução com os critérios apontados, faz as correções e reenvia.
 5. **Revisado** — Todos os critérios estão atendidos e o calendário aguarda publicação.
 6. **Vigente** — Publicado pela administração com o número do processo SEI. Se precisar de mudanças futuras, uma nova versão é aberta sem alterar o calendário vigente até a nova publicação.
 7. **Arquivado** — Calendários substituídos ou encerrados permanecem disponíveis para consulta.

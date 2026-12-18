@@ -51,15 +51,35 @@ function allowed(actor: LifecycleActor, role: LifecycleRole) {
   return actor === 'campus' ? role === 'CAMPUS' : actor === 'reviewer' && role === 'PARECERISTA';
 }
 
+/**
+ * Messages interpolate these labels with `.toLowerCase()` ("um calendário enviado para análise"),
+ * so a label must read well in lower case: no acronyms or proper nouns.
+ */
 export const statusLabels: Record<CalendarStatus, string> = {
   rascunho: 'Rascunho',
-  enviado: 'Enviado',
+  enviado: 'Enviado para análise',
   em_revisao: 'Em revisão',
-  devolvido: 'Devolvido',
+  devolvido: 'Devolvido ao campus',
   revisado: 'Revisado',
   vigente: 'Vigente',
   arquivado: 'Arquivado',
 };
+
+/** Lower-case plural of each label, next to it so counts follow any change of wording. */
+const pluralStatusLabels: Record<CalendarStatus, string> = {
+  rascunho: 'rascunhos',
+  enviado: 'enviados para análise',
+  em_revisao: 'em revisão',
+  devolvido: 'devolvidos ao campus',
+  revisado: 'revisados',
+  vigente: 'vigentes',
+  arquivado: 'arquivados',
+};
+
+/** A count of calendars in one status, such as "2 devolvidos ao campus". */
+export function statusCountLabel(status: CalendarStatus, count: number) {
+  return `${count} ${count === 1 ? statusLabels[status].toLowerCase() : pluralStatusLabels[status]}`;
+}
 
 export const actionLabels: Record<LifecycleAction, string> = {
   submit: 'Enviar para análise',

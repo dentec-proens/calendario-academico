@@ -13,7 +13,6 @@ import {
   Plus,
 } from 'lucide-react';
 import { editorUrl } from '#src/app/routes.ts';
-import { statusLabels } from '#src/domain/calendar/lifecycle.ts';
 import { modalityLabels } from '#src/domain/calendar/modalities.ts';
 import type { Id } from '../../../convex/_generated/dataModel.js';
 import { Button } from '../../components/ui/Button.tsx';
@@ -30,9 +29,9 @@ import { FormActions } from '../../shared/forms/FormActions.tsx';
 import { FormFeedback } from '../../shared/forms/FormFeedback.tsx';
 import { SearchField } from '../../shared/forms/SearchField.tsx';
 import { useDraftForm } from '../../shared/forms/useDraftForm.ts';
+import { CalendarStatusBadge } from '../lifecycle/LifecycleActions.tsx';
 import {
   calendarBreakdownLabel,
-  calendarStatusTone,
   campusCoverageOf,
   countByCoverage,
   coverageBadge,
@@ -677,9 +676,7 @@ export default function CampusesPanel({
                                     </small>
                                   </div>
                                   <div>
-                                    <StatusBadge tone={calendarStatusTone(calendar.status)}>
-                                      {statusLabels[calendar.status]}
-                                    </StatusBadge>
+                                    <CalendarStatusBadge status={calendar.status} />
                                   </div>
                                   <div>
                                     {calendar.status === 'rascunho' ? (

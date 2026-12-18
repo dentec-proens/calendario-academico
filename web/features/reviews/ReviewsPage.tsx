@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { usePaginatedQuery, useQuery } from 'convex/react';
-import { statusLabels, type CalendarStatus } from '#src/domain/calendar/lifecycle.ts';
+import type { CalendarStatus } from '#src/domain/calendar/lifecycle.ts';
 import { useFeatureRoute } from '../../app/navigation.ts';
 import { useAppSession } from '../../app/session.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
@@ -52,10 +52,11 @@ const activeStages = [
   tone: StageTone;
 }[];
 
+/** `singular` names the stage after "Nenhum calendário", where the plural tab label does not fit. */
 const closedStages = [
-  { status: 'vigente', label: 'Vigentes' },
-  { status: 'arquivado', label: 'Arquivados' },
-] as const satisfies readonly { status: ClosedStatus; label: string }[];
+  { status: 'vigente', label: 'Vigentes', singular: 'vigente' },
+  { status: 'arquivado', label: 'Arquivados', singular: 'arquivado' },
+] as const satisfies readonly { status: ClosedStatus; label: string; singular: string }[];
 
 const allQueueStatuses: readonly QueueStatus[] = [
   ...activeStages.map((stage) => stage.status),
@@ -64,6 +65,13 @@ const allQueueStatuses: readonly QueueStatus[] = [
 
 function isClosedStatus(status: QueueStatus): status is ClosedStatus {
   return status === 'vigente' || status === 'arquivado';
+}
+
+/** The selected stage as the empty queue names it: "Nenhum calendário aguardando análise". */
+function emptyStageLabel(status: QueueStatus) {
+  return isClosedStatus(status)
+    ? closedStages.find((stage) => stage.status === status)?.singular
+    : activeStages.find((stage) => stage.status === status)?.label.toLowerCase();
 }
 
 function formatCount(entry: { count: number; more: boolean } | undefined) {
@@ -197,9 +205,6 @@ export default function ReviewsPage() {
     selectStatus(next);
     document.getElementById(`review-tab-${next}`)?.focus();
   }
-
-  const emptyStageLabel =
-    status === 'devolvido' ? 'aguardando retorno do campus' : statusLabels[status].toLowerCase();
 
   return (
     <section id="review-panel" className="page">
@@ -407,7 +412,7 @@ export default function ReviewsPage() {
             {error ? <Notice tone="danger">{error}</Notice> : null}
             {!pagination.results.length && listPagination.status === 'Exhausted' ? (
               <Notice tone="info">
-                Nenhum calendário {emptyStageLabel}
+                Nenhum calendário {emptyStageLabel(status)}
                 {campus ? ' neste campus' : ''}
                 {responsavel ? ' para este parecerista' : ''}
                 {search ? ` para “${search}”` : ''} no momento.

@@ -228,3 +228,26 @@ test('filters survive a visit to the trash', async ({ page, fixtureServer }) => 
   await expect(page.locator('#status-filter')).toHaveValue('rascunho');
   await expect(page.getByRole('searchbox', { name: 'Buscar' })).toHaveValue('teste');
 });
+
+for (const width of [1440, 390]) {
+  test(`the situation column holds the longest situations at ${width}px`, async ({
+    page,
+    fixtureServer,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    const origin = new URL(await fixtureServer('portal')).origin;
+    for (const [status, label] of [
+      ['enviado', 'Enviado para análise'],
+      ['devolvido', 'Devolvido ao campus'],
+    ] as const) {
+      await page.goto(`${origin}/calendarios?calendar-status=${status}`);
+      const cell = page.locator('#calendar-list .calendar-list-status').first();
+      const badge = cell.locator('.status-badge');
+      await expect(badge).toHaveText(label);
+      // The badge does not wrap, so a narrow column would push it over the next one.
+      const [cellBox, badgeBox] = await Promise.all([cell.boundingBox(), badge.boundingBox()]);
+      expect(badgeBox!.x + badgeBox!.width).toBeLessThanOrEqual(cellBox!.x + cellBox!.width);
+    }
+    expect(await noHorizontalScroll(page)).toBe(true);
+  });
+}

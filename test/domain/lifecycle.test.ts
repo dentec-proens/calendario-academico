@@ -10,6 +10,7 @@ import {
   officialApproval,
   printFileName,
   printMark,
+  statusCountLabel,
   transition,
   validSei,
   type CalendarStatus,
@@ -102,4 +103,12 @@ test('the suggested PDF name tells the campus apart', () => {
 test('the SEI process follows the institutional format', () => {
   expect(validSei(' 23411.000001/2027-11 ')).toBe('23411.000001/2027-11');
   expect(() => validSei('23411.1/2027')).toThrow(/00000\.000000\/0000-00/);
+});
+
+test('status counts agree in number with the destination-oriented labels', () => {
+  expect(statusCountLabel('enviado', 1)).toBe('1 enviado para análise');
+  expect(statusCountLabel('enviado', 2)).toBe('2 enviados para análise');
+  expect(statusCountLabel('devolvido', 1)).toBe('1 devolvido ao campus');
+  expect(statusCountLabel('devolvido', 3)).toBe('3 devolvidos ao campus');
+  expect(statusCountLabel('em_revisao', 2)).toBe('2 em revisão');
 });

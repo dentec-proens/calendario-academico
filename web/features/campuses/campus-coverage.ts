@@ -1,5 +1,5 @@
 import type { FunctionReturnType } from 'convex/server';
-import { statusLabels, type CalendarStatus } from '#src/domain/calendar/lifecycle.ts';
+import { statusCountLabel, type CalendarStatus } from '#src/domain/calendar/lifecycle.ts';
 import { matchesSearch } from '#src/shared/search-text.ts';
 import type { functions } from '../../shared/convex/client.ts';
 
@@ -43,33 +43,6 @@ export function coverageBadge(campus: CampusOverviewItem): {
   }
 }
 
-export function calendarStatusTone(
-  status: CalendarStatus,
-): 'neutral' | 'info' | 'success' | 'warning' {
-  switch (status) {
-    case 'vigente':
-    case 'revisado':
-      return 'success';
-    case 'enviado':
-    case 'em_revisao':
-      return 'info';
-    case 'devolvido':
-      return 'warning';
-    default:
-      return 'neutral';
-  }
-}
-
-const pluralStatusLabels: Record<CalendarStatus, readonly [string, string]> = {
-  rascunho: ['rascunho', 'rascunhos'],
-  enviado: ['enviado', 'enviados'],
-  em_revisao: ['em revisão', 'em revisão'],
-  devolvido: ['devolvido', 'devolvidos'],
-  revisado: ['revisado', 'revisados'],
-  vigente: ['vigente', 'vigentes'],
-  arquivado: ['arquivado', 'arquivados'],
-};
-
 export function calendarBreakdownLabel(
   calendars: readonly CampusOverviewCalendar[],
   { manual = false }: { manual?: boolean } = {},
@@ -84,13 +57,7 @@ export function calendarBreakdownLabel(
     counts.set(calendar.status, (counts.get(calendar.status) ?? 0) + 1);
   }
   return [...counts.entries()]
-    .map(([status, count]) => {
-      const [singular, plural] = pluralStatusLabels[status] ?? [
-        statusLabels[status].toLowerCase(),
-        statusLabels[status].toLowerCase(),
-      ];
-      return `${count} ${count === 1 ? singular : plural}`;
-    })
+    .map(([status, count]) => statusCountLabel(status, count))
     .join(' · ');
 }
 

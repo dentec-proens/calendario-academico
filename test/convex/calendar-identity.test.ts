@@ -96,7 +96,7 @@ test('identity follows the calendar locks and the campus scope', async () => {
   await f.identify(f.campus, id, { courses: 'Curso' });
   await act(f.campus, id, 'submit');
   await expect(f.identify(f.campus, id, { courses: 'Outro curso' })).rejects.toThrow(
-    /enviado e não pode ser alterado/,
+    /enviado para análise e não pode ser alterado/,
   );
   expect((await calendarStatus(f.campus, id)).record.courses).toBe('Curso');
 });
@@ -265,7 +265,7 @@ test('the campus renames only while it edits; the administration in any state', 
   await f.identify(f.campus, id, { courses: 'Curso' });
   await act(f.campus, id, 'submit');
   await expect(f.rename(f.campus, id, 'Proposta B')).rejects.toThrow(
-    /enviado e não pode ser alterado/,
+    /enviado para análise e não pode ser alterado/,
   );
   expect((await calendarStatus(f.campus, id)).record.name).toBe(
     'Calendário 2027 - Campus A — Proposta A',

@@ -16,15 +16,15 @@ Este guia registra as regras de negócio e as decisões que o código sozinho n�
 
 ## Ciclo de vida
 
-| Situação   | Quem edita | Regra                                                                                    |
-| ---------- | ---------- | ---------------------------------------------------------------------------------------- |
-| Rascunho   | campus     | Ilimitados; um rascunho nunca enviado não tem validade.                                  |
-| Enviado    | ninguém    | O campus pode recolher o envio.                                                          |
-| Em revisão | ninguém    | O primeiro parecer salvo do envio move para esta situação.                               |
-| Devolvido  | campus     | Mostra adequações necessárias, solicitações de esclarecimento e mensagem do parecerista. |
-| Revisado   | ninguém    | Aguarda publicação.                                                                      |
-| Vigente    | ninguém    | Publicado pela ADMIN com processo SEI (00000.000000/0000-00).                            |
-| Arquivado  | ninguém    | Substituído ou arquivado pela ADMIN; só consulta.                                        |
+| Situação             | Quem edita | Regra                                                                                    |
+| -------------------- | ---------- | ---------------------------------------------------------------------------------------- |
+| Rascunho             | campus     | Ilimitados; um rascunho nunca enviado não tem validade.                                  |
+| Enviado para análise | ninguém    | O campus pode recolher o envio.                                                          |
+| Em revisão           | ninguém    | O primeiro parecer salvo do envio move para esta situação.                               |
+| Devolvido ao campus  | campus     | Mostra adequações necessárias, solicitações de esclarecimento e mensagem do parecerista. |
+| Revisado             | ninguém    | Aguarda publicação.                                                                      |
+| Vigente              | ninguém    | Publicado pela ADMIN com processo SEI (00000.000000/0000-00).                            |
+| Arquivado            | ninguém    | Substituído ou arquivado pela ADMIN; só consulta.                                        |
 
 - **Envio bloqueado** enquanto houver qualquer pendência de conteúdo (decisão de 12/11/2026), inclusive no reenvio de um devolvido, e quando há campos não aplicados. O servidor confere sobre a base e as regras vigentes, que o envio grava como registro; uma mudança na base que não deixa pendência não impede o envio.
 - Cada verificação declara quem a resolve (`src/domain/calendar/checks.ts`): o **campus** corrige ou declara; a **base** (base institucional ou erro do sistema) pede a administração; a **DENTEC/PROENS** julga no critério do parecer, sem impedir o envio (instrução de revisão, ano letivo fora da referência); o resto só informa. Só o que o campus ou a base resolvem impede o envio; a publicação espera, além disso, todos os critérios avaliados.
