@@ -24,7 +24,7 @@ import { removeEvent, restoreEvents } from '#src/domain/calendar/commands/events
 import { applyObservances } from '#src/domain/calendar/observances.ts';
 import { evaluateCalendar } from '#src/domain/calendar/counting/evaluation.ts';
 import { projectDates } from '#src/domain/calendar/model.ts';
-import { createEditorSession } from './editor-session.ts';
+import { createEditorSession, hasNewerServerRules } from './editor-session.ts';
 import { reportClientError } from '../../../shared/convex/report-error.ts';
 import type { CalendarRecord, CalendarState, EditorEvent } from '../types.ts';
 import EditorAccessNotice from './EditorAccessNotice.tsx';
@@ -49,8 +49,13 @@ function useSession(record: CalendarRecord) {
     ),
   );
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
+  const latestRecord = snapshot.remote ?? snapshot.record;
+  const rulesOutdated = hasNewerServerRules(latestRecord);
   const connection = useConvexConnectionState();
   const suspended = Boolean(editorRecovery || maintenance);
+  useEffect(() => {
+    if (rulesOutdated) window.dispatchEvent(new Event('portal:version-check'));
+  }, [rulesOutdated, latestRecord.state.rulesetVersion]);
   useEffect(() => {
     session.setAccessSuspended(suspended);
   }, [session, suspended]);
@@ -215,6 +220,7 @@ function useSession(record: CalendarRecord) {
     readOnly: readOnly || suspended,
     locked,
     foreign,
+    rulesOutdated,
     role: info.user.role,
     isAdmin: info.user.role === 'ADMIN',
     connected: connection.isWebSocketConnected,

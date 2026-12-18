@@ -211,7 +211,7 @@ export const identityInput = v.object({
 });
 export const saveState = v.object({
   ...contentState.fields,
-  /** The rules the editor applied, which must be those in force. */
+  /** Ignored: sent by tabs opened before a save stopped checking the ruleset stamp. */
   rulesetVersion: v.optional(v.string()),
   year: v.number(),
   campus: v.string(),

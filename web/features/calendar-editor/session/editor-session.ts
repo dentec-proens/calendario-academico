@@ -3,7 +3,8 @@ import { equalValues } from '#src/shared/equal.ts';
 import { createAutosaver } from '../../../autosave.ts';
 import type { AutosaveStatus } from '../../../autosave.ts';
 import { kinds } from '#src/domain/calendar/offers.ts';
-import { rulesetVersion } from '#src/domain/policies/registry.ts';
+import { isPublished } from '#src/domain/calendar/lifecycle.ts';
+import { policyFor, rulesetVersion } from '#src/domain/policies/registry.ts';
 
 export interface EditorSnapshot {
   record: CalendarRecord;
@@ -14,10 +15,40 @@ export interface EditorSnapshot {
   unappliedForms: readonly string[];
   status: AutosaveStatus | 'idle';
   error: string;
+  errorCode?: string;
   remote: CalendarRecord | null;
   formEpoch: number;
   /** Counts the changes to the state, not its confirmation, which an offer to undo depends on. */
   edits: number;
+}
+
+/**
+ * Indica se o servidor está avaliando o calendário sob uma versão de regras posterior à que este
+ * bundle conhece. Calendários publicados congelam a versão da publicação e versões anteriores à do
+ * bundle local não são consideradas defasadas.
+ */
+export function hasNewerServerRules(record: CalendarRecord): boolean {
+  if (isPublished(record.status)) return false;
+  const server = record.state.rulesetVersion;
+  if (!server) return false;
+  try {
+    const policy = policyFor(record.state.year);
+    const local = policy.rulesetVersion(record.state);
+    if (server === local) return false;
+    const changes = policy.rulesetChanges;
+    const serverIndex = changes.findIndex((change) => change.version === server);
+    if (serverIndex < 0) return true;
+    const localIndex = changes.findIndex((change) => change.version === local);
+    return localIndex >= 0 && serverIndex > localIndex;
+  } catch {
+    return true;
+  }
+}
+
+function failureCode(detail: unknown) {
+  return detail && typeof detail === 'object' && 'code' in detail && typeof detail.code === 'string'
+    ? detail.code
+    : undefined;
 }
 
 /** An expired session is the one refusal that clears by itself, so it says what to do instead. */
@@ -48,6 +79,7 @@ export function createEditorSession(
     unappliedForms: [],
     status: 'idle',
     error: '',
+    errorCode: undefined,
     remote: null,
     formEpoch: 0,
     edits: 0,
@@ -55,7 +87,7 @@ export function createEditorSession(
   let active = true;
   let abandoned = false;
   let accessSuspended = false;
-  let suspendedStatus: Pick<EditorSnapshot, 'status' | 'error'> | null = null;
+  let suspendedStatus: Pick<EditorSnapshot, 'status' | 'error' | 'errorCode'> | null = null;
   const listeners = new Set<() => void>();
   const forms = new Set<string>();
   function publish(update: Partial<EditorSnapshot>) {
@@ -103,9 +135,11 @@ export function createEditorSession(
       });
     },
     onStatus: (status, detail) => {
+      const failed = status === 'error' || status === 'blocked';
       const update = {
         status,
-        error: status === 'error' || status === 'blocked' ? failureMessage(detail) : '',
+        error: failed ? failureMessage(detail) : '',
+        errorCode: failed ? failureCode(detail) : undefined,
       };
       if (accessSuspended) suspendedStatus = update;
       else publish(update);
@@ -167,7 +201,11 @@ export function createEditorSession(
       if (fresh.version < current.record.version) return;
       // A new catalogue reaches the open editor as it is: only another person's version waits.
       if (fresh.version === current.record.version) {
-        publish({ record: { ...fresh, state: current.record.state }, remote: null });
+        const syncedState =
+          fresh.state.rulesetVersion === current.record.state.rulesetVersion
+            ? current.record.state
+            : { ...current.record.state, rulesetVersion: fresh.state.rulesetVersion };
+        publish({ record: { ...fresh, state: syncedState }, remote: null });
       } else if (current.dirty || current.unapplied || current.status === 'saving')
         publish({ remote: fresh });
       else {
@@ -208,6 +246,7 @@ export function createEditorSession(
         unappliedForms: [],
         status: 'idle',
         error: '',
+        errorCode: undefined,
         remote: null,
         formEpoch: current.formEpoch + 1,
         edits: current.edits + 1,
@@ -217,13 +256,18 @@ export function createEditorSession(
       if (accessSuspended === value) return;
       accessSuspended = value;
       if (value) {
-        suspendedStatus = { status: current.status, error: current.error };
+        suspendedStatus = {
+          status: current.status,
+          error: current.error,
+          errorCode: current.errorCode,
+        };
         publish({
           status: 'blocked',
           error: 'Edição pausada. Aguarde a liberação do acesso para continuar.',
+          errorCode: undefined,
         });
       } else {
-        publish(suspendedStatus ?? { status: 'idle', error: '' });
+        publish(suspendedStatus ?? { status: 'idle', error: '', errorCode: undefined });
         suspendedStatus = null;
       }
       saver.setSuspended(value);
@@ -239,6 +283,7 @@ export function createEditorSession(
         unappliedForms: [],
         status: 'idle',
         error: '',
+        errorCode: undefined,
         formEpoch: current.formEpoch + 1,
         edits: current.edits + 1,
       });

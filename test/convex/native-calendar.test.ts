@@ -139,23 +139,34 @@ test('the round-trip preserves independent organization, intake and dates of oth
   expect((await submitted()).state).toEqual(submittableState(record.state));
 });
 
-test('a save cannot silently adopt another ruleset or change history', async () => {
+test('a save ignores the client ruleset stamp and evaluates under the rules in force', async () => {
   const { actor, client, record } = await setup();
-  for (const rulesetVersion of [undefined, 'forged'])
-    await expect(
-      actor
-        .mutation(api.calendars.saveCalendar, {
-          id: record.id,
-          body: {
-            version: record.version,
-            state: { ...record.state, rulesetVersion },
+  const current = record.state.rulesetVersion;
+  let version = record.version;
+  for (const [index, stamp] of ([undefined, 'consup-292-2027-v19', 'forged'] as const).entries()) {
+    const saved = await actor
+      .mutation(api.calendars.saveCalendar, {
+        id: record.id,
+        body: {
+          version,
+          state: {
+            ...record.state,
+            rulesetVersion: stamp,
+            weekdays: index === 0 ? [1, 2, 3] : index === 1 ? [1, 2, 3, 4] : [1, 2, 3, 4, 5],
           },
-        })
-        .then(calendarSaveDates),
-    ).rejects.toThrow('conjunto de regras');
-  expect(
-    (await actor.query(api.calendars.calendar, { id: record.id }).then(calendarRecordDates)).state,
-  ).toEqual(record.state);
+        },
+      })
+      .then(calendarSaveDates);
+    expect(saved.state.rulesetVersion).toBe(current);
+    version = saved.version;
+  }
+  const stored = await client.run((ctx) =>
+    ctx.db
+      .query('calendarContents')
+      .withIndex('by_calendarId', (q) => q.eq('calendarId', record.id))
+      .unique(),
+  );
+  expect(stored?.state).not.toHaveProperty('rulesetVersion');
   expect(await client.run((ctx) => ctx.db.query('calendarSubmissions').take(10))).toEqual([]);
 });
 

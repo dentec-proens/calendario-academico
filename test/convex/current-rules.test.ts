@@ -413,3 +413,52 @@ test('a returned calendar can be submitted again from the review page', async ()
   const fresh = await account.query(api.calendars.calendar, { id: record.id });
   expect(fresh.status).toBe('enviado');
 });
+
+test('a returned calendar edited in a tab with an older ruleset saves under the rules in force', async () => {
+  const fixture = await newDraft();
+  const { account, record, current, client } = fixture;
+  const id = record.id as Id<'calendars'>;
+  await act(account, id, 'submit');
+  await act(account, id, 'return', { note: 'Ajustar dias.' });
+  const submissionsBefore = await client.run((ctx) =>
+    ctx.db.query('calendarSubmissions').collect(),
+  );
+  const returned = await account.query(api.calendars.calendar, { id }).then(calendarRecordDates);
+  const saved = await account
+    .mutation(api.calendars.saveCalendar, {
+      id,
+      body: {
+        version: returned.version,
+        state: {
+          ...returned.state,
+          rulesetVersion: 'consup-292-2027-v19',
+          weekdays: [1, 2, 3, 4],
+        },
+      },
+    })
+    .then(calendarSaveDates);
+  expect(saved.version).toBe(returned.version + 1);
+  expect(saved.state.rulesetVersion).toBe(current);
+  const stored = (await storedContent(fixture, id))!;
+  expect(stored.state).not.toHaveProperty('rulesetVersion');
+  const submissionsAfter = await client.run((ctx) => ctx.db.query('calendarSubmissions').collect());
+  expect(submissionsAfter).toEqual(submissionsBefore);
+});
+
+test('saveCalendar reports structured codes on remaining 409 conflicts', async () => {
+  const { account, record } = await newDraft();
+  const id = record.id as Id<'calendars'>;
+  await expect(
+    account.mutation(api.calendars.saveCalendar, {
+      id,
+      body: { version: record.version + 1, state: record.state },
+    }),
+  ).rejects.toMatchObject({ data: { status: 409, code: 'VERSION_CONFLICT' } });
+  await act(account, id, 'submit');
+  await expect(
+    account.mutation(api.calendars.saveCalendar, {
+      id,
+      body: { version: record.version, state: record.state },
+    }),
+  ).rejects.toMatchObject({ data: { status: 409, code: 'STATUS_LOCKED' } });
+});

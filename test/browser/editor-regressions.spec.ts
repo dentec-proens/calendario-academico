@@ -326,3 +326,76 @@ test('stage editing and activity changes always reveal the same draft in its des
   await expect(page.locator('#event-form')).toBeVisible();
   await expect(page.locator('#event-name')).toHaveValue('Novo preenchimento');
 });
+
+test('a newer server ruleset warns before editing, lets local edits save, and offers refresh once clean', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.goto(await fixtureServer('editor', { autosave: 'real' }));
+  await expect(page.locator('#weekdays')).toBeVisible();
+  await page.evaluate(() => {
+    (window as unknown as { versionChecks?: number }).versionChecks = 0;
+    window.addEventListener('portal:version-check', () => {
+      const target = window as unknown as { versionChecks: number };
+      target.versionChecks += 1;
+    });
+    window.editorTest.record.state.rulesetVersion = 'consup-292-2027-v99';
+    return window.publishReviewerCalendar();
+  });
+  const notice = page.locator('#editor-rules-outdated');
+  const refreshButton = notice.getByRole('button', { name: 'Atualizar aplicação' });
+  await expect(notice).toBeVisible();
+  await expect(refreshButton).toBeVisible();
+  expect(
+    await page.evaluate(() => (window as unknown as { versionChecks: number }).versionChecks),
+  ).toBeGreaterThan(0);
+
+  // While an edit is pending confirmation, the refresh action stays hidden and guidance updates.
+  await page.locator('#weekdays input[value="5"]').uncheck();
+  await expect(refreshButton).toHaveCount(0);
+  await expect(notice).toContainText('Aguarde a confirmação do salvamento');
+
+  // Once autosave confirms, the refresh button returns and reloads the page cleanly.
+  await expect
+    .poll(() => page.evaluate(() => window.editorTest.calls.saves), { timeout: 5000 })
+    .toBe(1);
+  await expect(refreshButton).toBeVisible();
+  const reloaded = page.waitForEvent('load');
+  await refreshButton.click();
+  await reloaded;
+  await expect(page.locator('#weekdays')).toBeVisible();
+});
+
+test('a structured version conflict offers reloading the calendar directly', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.goto(await fixtureServer('editor'));
+  await expect(page.locator('#weekdays')).toBeVisible();
+  await page.evaluate(async () => {
+    const modulePath = '/test/fixtures/editor-event-drafts-client.ts';
+    const { convex } = (await import(modulePath)) as {
+      convex: { mutation: () => Promise<unknown> };
+    };
+    convex.mutation = () =>
+      Promise.reject(
+        Object.assign(new Error('Há versão mais recente. Reabra o calendário.'), {
+          status: 409,
+          code: 'VERSION_CONFLICT',
+        }),
+      );
+  });
+
+  await page.locator('#weekdays input[value="5"]').uncheck();
+  await expect(page.locator('#autosave-status')).toHaveAttribute('data-state', 'blocked');
+  const reloadButton = page.getByRole('button', { name: 'Recarregar calendário', exact: true });
+  await expect(reloadButton).toBeVisible();
+  await reloadButton.click();
+  await expect(page.locator('dialog[open]')).toContainText(
+    'O que já foi salvo anteriormente permanece no calendário.',
+  );
+  const reloaded = page.waitForEvent('load');
+  await page.locator('.confirmation-dialog__confirm').click();
+  await reloaded;
+  await expect(page.locator('#weekdays')).toBeVisible();
+});

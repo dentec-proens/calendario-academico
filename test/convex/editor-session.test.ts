@@ -4,7 +4,10 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { definedStage } from '../helpers/activity-links.ts';
 import { api } from '../../convex/_generated/api.js';
 import { createNativeFixture } from '../helpers/native-database.ts';
-import { createEditorSession } from '../../web/features/calendar-editor/session/editor-session.ts';
+import {
+  createEditorSession,
+  hasNewerServerRules,
+} from '../../web/features/calendar-editor/session/editor-session.ts';
 import { applyWeek } from '../../src/domain/calendar/commands/periods.ts';
 import { linksToReview } from '../../src/domain/calendar/activities/links.ts';
 import type {
@@ -587,5 +590,67 @@ test('explicitly reopening remote data preserves the active session and accepts 
     dirty: false,
     state: { periods: [{ name: 'Nova decisão local' }] },
   });
+  session.dispose();
+});
+
+test('hasNewerServerRules detects a newer server ruleset on active calendars and ignores published ones', async () => {
+  const record = await opened();
+  expect(hasNewerServerRules(record)).toBe(false);
+  const newer = {
+    ...record,
+    state: { ...record.state, rulesetVersion: 'consup-292-2027-v99' },
+  };
+  expect(hasNewerServerRules(newer)).toBe(true);
+  expect(hasNewerServerRules({ ...newer, status: 'devolvido' })).toBe(true);
+  // A local bundle ahead of the server is not outdated.
+  expect(
+    hasNewerServerRules({
+      ...record,
+      state: { ...record.state, rulesetVersion: 'consup-292-2027-v19' },
+    }),
+  ).toBe(false);
+  expect(
+    hasNewerServerRules({
+      ...record,
+      status: 'vigente',
+      state: { ...record.state, rulesetVersion: 'consup-292-2027-v10' },
+    }),
+  ).toBe(false);
+  expect(
+    hasNewerServerRules({
+      ...record,
+      status: 'arquivado',
+      state: { ...record.state, rulesetVersion: 'consup-292-2027-v10' },
+    }),
+  ).toBe(false);
+});
+
+test('editor session records conflict error codes and preserves server ruleset updates across catalogue changes', async () => {
+  const record = await opened();
+  vi.useFakeTimers();
+  const conflict = Object.assign(new Error('Há versão mais recente. Reabra o calendário.'), {
+    status: 409,
+    code: 'VERSION_CONFLICT',
+  });
+  const write = vi.fn().mockRejectedValueOnce(conflict);
+  const session = createEditorSession(record, write);
+  session.receive({
+    ...record,
+    currentCatalogueRevision: record.currentCatalogueRevision + 1,
+    state: { ...record.state, rulesetVersion: 'consup-292-2027-v99' },
+  });
+  expect(hasNewerServerRules(session.getSnapshot().record)).toBe(true);
+  session.apply((state) => editPeriodName(state, 'Edição com conflito'));
+  await expect(session.flush()).rejects.toBe(conflict);
+  expect(session.getSnapshot()).toMatchObject({
+    status: 'blocked',
+    errorCode: 'VERSION_CONFLICT',
+  });
+  session.setAccessSuspended(true);
+  expect(session.getSnapshot().errorCode).toBeUndefined();
+  session.setAccessSuspended(false);
+  expect(session.getSnapshot().errorCode).toBe('VERSION_CONFLICT');
+  session.reopenRemote();
+  expect(session.getSnapshot().errorCode).toBeUndefined();
   session.dispose();
 });

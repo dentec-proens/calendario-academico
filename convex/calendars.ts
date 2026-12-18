@@ -9,12 +9,7 @@ import { calendarSchemaVersion, type CalendarOffer } from '../src/domain/calenda
 import { equalValues } from '../src/shared/equal';
 import { assertWritesOpen } from './lib/maintenance';
 import { hasPublishedCalendar, resolveCampusYearSei, writeCampusYearSei } from './lib/campusYears';
-import {
-  assertCalendarYear,
-  equivalentRulesets,
-  policyFor,
-  rulesetVersion,
-} from '../src/domain/policies/registry';
+import { assertCalendarYear, policyFor } from '../src/domain/policies/registry';
 import { withPedagogicalMeetingsMerged } from '../src/domain/calendar/normalization/pedagogical-meetings';
 import { withRetiredActivitiesDropped } from '../src/domain/calendar/normalization/retired-activities';
 import { withUnreachedOffersDropped } from '../src/domain/calendar/normalization/offer-kinds';
@@ -68,6 +63,7 @@ function assertEditableStatus(status: Doc<'calendars'>['status']) {
     fail(
       `O calendário está ${statusLabels[status].toLowerCase()} e não pode ser alterado. ${status === 'enviado' ? 'Recolha o envio para editar.' : status === 'vigente' ? 'Crie uma nova versão para alterá-lo.' : status === 'arquivado' ? 'Um calendário arquivado fica apenas para consulta.' : 'Aguarde a devolução para editar.'}`,
       409,
+      'STATUS_LOCKED',
     );
 }
 
@@ -244,19 +240,12 @@ export const saveCalendar = mutation({
     const { user } = await requireNativeUser(ctx);
     calendarEditor(user);
     const { row, status, content, record, base } = await baseRecord(ctx, user, id);
-    if (row.version !== body.version) fail('Há versão mais recente. Reabra o calendário.', 409);
+    if (row.version !== body.version)
+      fail('Há versão mais recente. Reabra o calendário.', 409, 'VERSION_CONFLICT');
     assertEditableStatus(status);
-    // The rules are checked as the client applied them; they are not stored until publication.
-    if (
-      !equivalentRulesets(
-        body.state.rulesetVersion,
-        rulesetVersion({ year: row.year, offers: body.state.offers }),
-      )
-    )
-      fail(
-        'O conjunto de regras mudou. Atualize a aplicação e confira o preenchimento antes de salvar.',
-        409,
-      );
+    // O conteúdo do campus não guarda versão de regras antes da publicação; `prepareOfferCalendarSave`
+    // normaliza abas abertas antes de mudanças no catálogo de atividades, e a resposta devolve o
+    // estado avaliado sob as regras vigentes. `body.state.rulesetVersion` é aceito e ignorado.
     const proposedState = domainRule(() => readCalendarOfferInput(body.state));
     const prepared = domainRule(() =>
       prepareOfferCalendarSave(record.state, proposedState, {

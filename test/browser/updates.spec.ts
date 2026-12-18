@@ -864,3 +864,33 @@ test('choosing Google with local credentials filled preserves the existing depar
   await expect(page.locator('#google-login')).toBeEnabled();
   await expect(page.locator('#email')).toHaveValue('acesso-local@ifpr.edu.br');
 });
+
+test('a newer server ruleset triggers an immediate version check and updates the clean editor through UpdateProvider', async ({
+  page,
+  cleanup,
+}) => {
+  const server = await startUpdateServer(cleanup);
+  await page.goto(server.origin + '/calendarios/synthetic-calendar/editar');
+  await expect(page.locator('#weekdays')).toBeVisible();
+  await page.evaluate(() => {
+    document.documentElement.dataset.oldDocument = 'yes';
+  });
+
+  // Switch to build B immediately after mount (inside the 15s passive check throttle).
+  server.select('b');
+  const observed = page.waitForResponse((response) => response.url().endsWith('/version.json'));
+  await page.evaluate(() => {
+    window.editorTest.record.state.rulesetVersion = 'consup-292-2027-v99';
+    return window.publishReviewerCalendar();
+  });
+  expect((await observed).status()).toBe(200);
+
+  const notice = page.locator('#editor-rules-outdated');
+  const refresh = notice.getByRole('button', { name: 'Atualizar aplicação' });
+  await expect(refresh).toBeEnabled();
+  const reloaded = page.waitForEvent('load');
+  await refresh.click();
+  await reloaded;
+  await expect(page.locator('#weekdays')).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-old-document', 'yes');
+});

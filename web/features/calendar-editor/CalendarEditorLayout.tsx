@@ -40,9 +40,11 @@ import BaseChangesNotice from './BaseChangesNotice.tsx';
 import { useCalendarSummaryTool } from '../../shared/integrations/webmcp.ts';
 import './calendar-editor.css';
 import { useAppSession, useSessionState } from '../../app/session.tsx';
+import { usePortalUpdate } from '../../app/updates/UpdateProvider.tsx';
 import { scrollIntoView, trackScrollInset } from '../../scroll.ts';
 import { useFormDrafts } from '../../shared/forms/drafts.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
+import { Button } from '../../components/ui/Button.tsx';
 import { IdentityPanelProvider, IdentitySummary } from './identity/CalendarIdentity.tsx';
 import { CalendarTitle, NamePanelProvider } from './identity/CalendarName.tsx';
 import { SeiProcess } from '../lifecycle/SeiProcess.tsx';
@@ -58,6 +60,7 @@ function EditorFrame() {
     unappliedForms,
     status,
     error,
+    errorCode,
     remote,
     connected,
     baseEvents,
@@ -66,11 +69,13 @@ function EditorFrame() {
     readOnly,
     locked,
     foreign,
+    rulesOutdated,
     role,
     notify,
     formEpoch,
     undoable,
   } = useCalendarEditor();
+  const portalUpdate = usePortalUpdate();
   const { context, resume, open: eventEditorOpen } = useEventEditor();
   const { message } = useSessionState();
   const pageNotices = usePageNotices(message, undoable, useEventPanelOpen());
@@ -153,6 +158,9 @@ function EditorFrame() {
     Boolean(error || remote || unapplied) ||
     status === 'error' ||
     status === 'blocked';
+  const editorClean =
+    !dirty && !unapplied && (status === 'idle' || status === 'saved') && !error && !remote;
+  const canRefreshNow = editorClean && portalUpdate.canUpdate;
   // A change from another session or a lost connection needs attention even in read-only mode.
   const autosaveTone =
     !readOnly && (error || status === 'error' || status === 'blocked')
@@ -390,6 +398,33 @@ function EditorFrame() {
                   Tentar novamente
                 </button>
               )}
+              {status === 'blocked' &&
+                !remote &&
+                (errorCode === 'VERSION_CONFLICT' || errorCode === 'STATUS_LOCKED') && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      void confirmAction({
+                        title: 'Recarregar calendário atualizado?',
+                        description:
+                          'As alterações aplicadas nesta aba não puderam ser salvas por causa do conflito acima.',
+                        consequence:
+                          'Os campos não aplicados e as alterações feitas depois do último salvamento confirmado serão descartados. O que já foi salvo anteriormente permanece no calendário.',
+                        confirmLabel: 'Recarregar calendário',
+                        intent: 'warning',
+                        onConfirm: async () => {
+                          session.abandon();
+                          drafts?.clearScope(`calendar:${record.id}:`);
+                        },
+                      }).then((confirmed) => {
+                        if (confirmed) window.location.reload();
+                      });
+                    }}
+                  >
+                    Recarregar calendário
+                  </button>
+                )}
               <button
                 type="button"
                 className="secondary"
@@ -399,7 +434,7 @@ function EditorFrame() {
                     description:
                       'As alterações aplicadas nesta aba ainda não foram salvas no servidor.',
                     consequence:
-                      'Os campos não aplicados e as alterações ainda não confirmadas serão descartados. Uma gravação já enviada pode concluir no servidor.',
+                      'Os campos não aplicados e as alterações feitas depois do último salvamento confirmado serão descartados. O que já foi salvo anteriormente permanece no calendário.',
                     confirmLabel: 'Sair sem salvar',
                     intent: 'warning',
                     onConfirm: async () => {
@@ -462,6 +497,36 @@ function EditorFrame() {
         </Notice>
         <TeachingDaySummary key={currentSection} />
       </div>
+      {rulesOutdated && (
+        <Notice
+          id="editor-rules-outdated"
+          tone="warning"
+          title="As regras do calendário mudaram no servidor."
+          actions={
+            canRefreshNow ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={portalUpdate.checking}
+                onClick={() => portalUpdate.requestUpdate()}
+              >
+                {portalUpdate.checking ? 'Verificando versão…' : 'Atualizar aplicação'}
+              </Button>
+            ) : undefined
+          }
+        >
+          <p>
+            {canRefreshNow
+              ? 'Atualize a aplicação para conferir as regras e pendências atuais.'
+              : !editorClean
+                ? dirty || status === 'saving'
+                  ? 'Aguarde a confirmação do salvamento e atualize a aplicação para conferir as regras e pendências atuais.'
+                  : 'Conclua os preenchimentos ou conflitos pendentes e atualize a aplicação para conferir as regras e pendências atuais.'
+                : portalUpdate.blockedMessage ||
+                  'Conclua os preenchimentos pendentes para atualizar a aplicação.'}
+          </p>
+        </Notice>
+      )}
       <BaseChangesNotice />
       {context && !eventEditorOpen && (
         <button

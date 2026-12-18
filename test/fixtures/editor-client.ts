@@ -175,10 +175,12 @@ export const convex = {
           return Promise.reject(
             Object.assign(new Error('Há versão mais recente. Reabra o calendário.'), {
               status: 409,
+              code: 'VERSION_CONFLICT',
             }),
           );
         calls.saves++;
-        record.state = structuredClone(body.state);
+        const serverRuleset = record.state.rulesetVersion;
+        record.state = { ...structuredClone(body.state), rulesetVersion: serverRuleset };
         record.offerKinds = kinds(body.state);
         record.version++;
         publish();

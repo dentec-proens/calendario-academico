@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -34,6 +35,19 @@ import './updates.css';
 const ownBuild = typeof __PORTAL_BUILD_ID__ === 'string' ? __PORTAL_BUILD_ID__ : '';
 const attemptPolicy = createAttemptPolicy(ownBuild, () => sessionStorage);
 const UpdateContext = createContext<((event: MouseEvent<HTMLAnchorElement>) => void) | null>(null);
+interface PortalUpdate {
+  /** Aciona a atualização protegida quando há build controlado, ou recarrega a aba se limpa. */
+  requestUpdate: () => void;
+  checking: boolean;
+  canUpdate: boolean;
+  blockedMessage: string;
+}
+const PortalUpdateContext = createContext<PortalUpdate>({
+  requestUpdate: () => window.location.reload(),
+  checking: false,
+  canUpdate: true,
+  blockedMessage: '',
+});
 
 // The most pressing risk names what the person must finish before the update can run.
 const blockedReasons: [WorkRisk['kind'][], string][] = [
@@ -51,6 +65,10 @@ function blockedReason(risks: readonly WorkRisk[]) {
 
 export function useUpdateNavigation() {
   return useContext(UpdateContext);
+}
+
+export function usePortalUpdate() {
+  return useContext(PortalUpdateContext);
 }
 
 export default function UpdateProvider({ children }: PropsWithChildren) {
@@ -86,7 +104,15 @@ export default function UpdateProvider({ children }: PropsWithChildren) {
   const [handleMenu] = useState(
     () => (event: MouseEvent<HTMLAnchorElement>) => menuHandler.current(event),
   );
+  const manualHandler = useRef<() => void>(() => {});
+  const [requestUpdate] = useState(() => () => manualHandler.current());
   const risks = work.getSnapshot();
+  const canUpdate = !work.locked && risks.length === 0;
+  const blockedMessage = risks.length > 0 ? blockedReason(risks) : '';
+  const portalUpdate = useMemo(
+    () => ({ requestUpdate, checking, canUpdate, blockedMessage }),
+    [requestUpdate, checking, canUpdate, blockedMessage],
+  );
   const changed = Boolean(detection.observed && detection.observed.buildId !== detection.own);
   // Drafts record their pathname; on that page itself the link would lead nowhere.
   const pending = risks.find((risk) => risk.href && risk.href !== location.pathname)?.href;
@@ -154,6 +180,9 @@ export default function UpdateProvider({ children }: PropsWithChildren) {
     const check = () => {
       if (document.visibilityState === 'visible' && navigator.onLine) void detector.check();
     };
+    const forceCheck = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) void detector.check(true);
+    };
     const show = (event: PageTransitionEvent) => {
       const active = documentTransition.getSnapshot();
       if (event.isTrusted && event.persisted && active) {
@@ -167,6 +196,7 @@ export default function UpdateProvider({ children }: PropsWithChildren) {
     window.addEventListener('online', check);
     window.addEventListener('pageshow', show);
     window.addEventListener('portal:chunk-error', check);
+    window.addEventListener('portal:version-check', forceCheck);
     document.addEventListener('visibilitychange', check);
     return () => {
       detector.dispose();
@@ -174,6 +204,7 @@ export default function UpdateProvider({ children }: PropsWithChildren) {
       window.removeEventListener('online', check);
       window.removeEventListener('pageshow', show);
       window.removeEventListener('portal:chunk-error', check);
+      window.removeEventListener('portal:version-check', forceCheck);
       document.removeEventListener('visibilitychange', check);
     };
   }, [detector, work]);
@@ -238,6 +269,10 @@ export default function UpdateProvider({ children }: PropsWithChildren) {
 
   useLayoutEffect(() => {
     menuHandler.current = menuClick;
+    manualHandler.current = () => {
+      if (ownBuild) void manual();
+      else if (!work.locked && !work.getSnapshot().length) window.location.reload();
+    };
   });
 
   async function manual() {
@@ -289,105 +324,107 @@ export default function UpdateProvider({ children }: PropsWithChildren) {
   }
   return (
     <UpdateContext.Provider value={handleMenu}>
-      <div role="status" aria-live="polite" className="portal-update-region" ref={region}>
-        {transition ? (
-          <Notice
-            className="portal-update"
-            tone="info"
-            icon={LoaderCircle}
-            data-busy
-            actions={
-              transition.delayed && (
-                <Button type="button" variant="secondary" onClick={() => cancel(transition.id)}>
-                  Cancelar atualização
-                </Button>
-              )
-            }
-          >
-            <p>
-              <strong>Atualizando portal…</strong>
-              {transition.delayed &&
-                ' A atualização está demorando. Você pode cancelar para continuar nesta aba.'}
-            </p>
-          </Notice>
-        ) : changed || message || detection.failure ? (
-          <Notice
-            className="portal-update"
-            tone="info"
-            icon={changed ? RefreshCw : undefined}
-            actions={
-              changed ? (
-                // A blocked update offers the way back to the pending work, never a dead button.
-                risks.length > 0 ? (
-                  pending && <Link to={pending}>Voltar ao preenchimento pendente</Link>
+      <PortalUpdateContext.Provider value={portalUpdate}>
+        <div role="status" aria-live="polite" className="portal-update-region" ref={region}>
+          {transition ? (
+            <Notice
+              className="portal-update"
+              tone="info"
+              icon={LoaderCircle}
+              data-busy
+              actions={
+                transition.delayed && (
+                  <Button type="button" variant="secondary" onClick={() => cancel(transition.id)}>
+                    Cancelar atualização
+                  </Button>
+                )
+              }
+            >
+              <p>
+                <strong>Atualizando portal…</strong>
+                {transition.delayed &&
+                  ' A atualização está demorando. Você pode cancelar para continuar nesta aba.'}
+              </p>
+            </Notice>
+          ) : changed || message || detection.failure ? (
+            <Notice
+              className="portal-update"
+              tone="info"
+              icon={changed ? RefreshCw : undefined}
+              actions={
+                changed ? (
+                  // A blocked update offers the way back to the pending work, never a dead button.
+                  risks.length > 0 ? (
+                    pending && <Link to={pending}>Voltar ao preenchimento pendente</Link>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={checking}
+                      onClick={() => {
+                        void manual();
+                      }}
+                    >
+                      {checking ? 'Verificando versão…' : 'Atualizar agora'}
+                    </Button>
+                  )
                 ) : (
                   <Button
                     type="button"
                     variant="secondary"
-                    disabled={checking}
+                    disabled={detection.checking}
                     onClick={() => {
-                      void manual();
+                      void detector.check(true).then(() => {
+                        const value = detector.getSnapshot();
+                        setMessage(
+                          value.observed?.buildId === value.own && !value.failure
+                            ? 'Este portal já está na versão pública.'
+                            : '',
+                        );
+                      });
                     }}
                   >
-                    {checking ? 'Verificando versão…' : 'Atualizar agora'}
+                    Verificar versão
                   </Button>
                 )
-              ) : (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={detection.checking}
-                  onClick={() => {
-                    void detector.check(true).then(() => {
-                      const value = detector.getSnapshot();
-                      setMessage(
-                        value.observed?.buildId === value.own && !value.failure
-                          ? 'Este portal já está na versão pública.'
-                          : '',
-                      );
-                    });
-                  }}
-                >
-                  Verificar versão
-                </Button>
-              )
+              }
+            >
+              {changed && (
+                <p>
+                  <strong>Uma nova versão do portal está disponível.</strong>
+                  {risks.length > 0 && ` ${blockedReason(risks)}`}
+                </p>
+              )}
+              {detection.failure && (
+                <p>Não foi possível verificar a versão pública nesta consulta.</p>
+              )}
+              {message && <p>{message}</p>}
+            </Notice>
+          ) : null}
+        </div>
+        <div
+          ref={scope}
+          inert={Boolean(transition)}
+          className="portal-update-scope"
+          onInputCapture={() => {
+            request.current++;
+          }}
+          onClickCapture={(event) => {
+            if (work.locked) {
+              event.preventDefault();
+              event.stopPropagation();
+            } else request.current++;
+          }}
+          onSubmitCapture={(event) => {
+            if (work.locked) {
+              event.preventDefault();
+              event.stopPropagation();
             }
-          >
-            {changed && (
-              <p>
-                <strong>Uma nova versão do portal está disponível.</strong>
-                {risks.length > 0 && ` ${blockedReason(risks)}`}
-              </p>
-            )}
-            {detection.failure && (
-              <p>Não foi possível verificar a versão pública nesta consulta.</p>
-            )}
-            {message && <p>{message}</p>}
-          </Notice>
-        ) : null}
-      </div>
-      <div
-        ref={scope}
-        inert={Boolean(transition)}
-        className="portal-update-scope"
-        onInputCapture={() => {
-          request.current++;
-        }}
-        onClickCapture={(event) => {
-          if (work.locked) {
-            event.preventDefault();
-            event.stopPropagation();
-          } else request.current++;
-        }}
-        onSubmitCapture={(event) => {
-          if (work.locked) {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-        }}
-      >
-        {children}
-      </div>
+          }}
+        >
+          {children}
+        </div>
+      </PortalUpdateContext.Provider>
     </UpdateContext.Provider>
   );
 }
