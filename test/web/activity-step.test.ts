@@ -321,9 +321,8 @@ test('with annual and semester offers, the class diaries of the last cycle close
     ];
     return state;
   };
-  const assessmentIds = linesInGroup(step(mixed).activities, 'assessment').map(
-    (line) => line.item.id,
-  );
+  const assessment = step(mixed).activities;
+  const assessmentIds = linesInGroup(assessment, 'assessment').map((line) => line.item.id);
   expect(assessmentIds.filter((id) => !id.includes(':'))).toEqual([
     'final-0',
     'final-appeal-0',
@@ -337,6 +336,27 @@ test('with annual and semester offers, the class diaries of the last cycle close
     'diary-2',
   ]);
   expect(assessmentIds.at(-1)).toBe('diary-2');
+
+  // Filtering the mixed calendar down to the annual offer recalculates the highest cycle rank so
+  // the extraordinary council still precedes the annual class diaries.
+  const annualOnly = assessment.filter((line) => {
+    const ref = line.item.activity;
+    if ('position' in ref) return ref.position.term === 'annual';
+    if ('term' in ref) return ref.term === 'annual';
+    return true;
+  });
+  expect(
+    linesInGroup(annualOnly, 'assessment')
+      .map((line) => line.item.id)
+      .filter((id) => !id.includes(':')),
+  ).toEqual(['final-0', 'final-appeal-0', 'extraordinary-council', 'diary-0']);
+
+  // Without any cycle-scoped rows in the assessment group, the calendar-wide council still sorts
+  // cleanly through the fallback rank.
+  const councilOnly = assessment.filter((line) => line.item.id === 'extraordinary-council');
+  expect(linesInGroup(councilOnly, 'assessment').map((line) => line.item.id)).toEqual([
+    'extraordinary-council',
+  ]);
 });
 
 test('semantic grouping orders admission notices first and groups assessment chronologically by term', () => {

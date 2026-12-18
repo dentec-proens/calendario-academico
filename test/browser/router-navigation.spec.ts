@@ -192,7 +192,15 @@ test('the review queue keeps its tab in the URL and falls back from a situation 
   await expect(page.locator('#review-message')).toContainText(
     'Nenhum calendário aguardando retorno do campus',
   );
-  await first.click();
+  await page.locator('#review-tab-revisado').click();
+  await expect(page).toHaveURL(origin + '/revisoes?situacao=revisado');
+  await expect(page.locator('#review-message')).toContainText(
+    'Nenhum calendário aguardando publicação',
+  );
+  await page.locator('[data-review-mode="closed"]').click();
+  await expect(page).toHaveURL(origin + '/revisoes?situacao=vigente');
+  await expect(page.locator('#review-message')).toContainText('Nenhum calendário vigente');
+  await page.locator('[data-review-mode="active"]').click();
   await expect(page).toHaveURL(origin + '/revisoes');
 });
 

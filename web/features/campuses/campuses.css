@@ -285,7 +285,7 @@
 
 .campus-subitem {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 10rem minmax(9rem, 13rem) 11.5rem;
+  grid-template-columns: minmax(0, 1fr) 11rem minmax(9rem, 13rem) 11.5rem;
   gap: var(--ui-space-3);
   align-items: center;
   padding: var(--ui-space-2) var(--ui-space-3);
@@ -331,7 +331,7 @@
   text-decoration: underline;
 }
 
-@media (max-width: 1020px) {
+@media (max-width: 1060px) {
   .campus-coverage-summary {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
