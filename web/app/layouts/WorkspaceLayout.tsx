@@ -152,6 +152,11 @@ export default function WorkspaceLayout() {
   }
   return (
     <section id="workspace" className="portal-workspace">
+      <AppBar region="skip">
+        <a className="skip-navigation" href="#panel-title">
+          Ir para o conteúdo
+        </a>
+      </AppBar>
       <AppBar region="title">
         {back ? (
           // A page under another leads back to it, with the list as it was left.

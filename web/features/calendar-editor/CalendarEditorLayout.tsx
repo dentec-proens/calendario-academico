@@ -46,7 +46,8 @@ import { useFormDrafts } from '../../shared/forms/drafts.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { IdentityPanelProvider, IdentitySummary } from './identity/CalendarIdentity.tsx';
-import { CalendarTitle, NamePanelProvider } from './identity/CalendarName.tsx';
+import { NamePanelProvider, RenameAction } from './identity/CalendarName.tsx';
+import { AppBar } from '../../app/AppBar.tsx';
 import { SeiProcess } from '../lifecycle/SeiProcess.tsx';
 import { missingCoursesIssue } from '#src/domain/calendar/identity.ts';
 import { missingLabelIssue } from '#src/domain/calendar/label.ts';
@@ -229,100 +230,124 @@ function EditorFrame() {
       return session.prepareSubmission();
     },
   };
-  const saveLabel = readOnly
-    ? 'Somente leitura'
-    : !connected
-      ? 'Sem conexão'
-      : unapplied
-        ? 'Alterações ainda não incluídas'
-        : {
-            idle: '',
-            scheduled: 'Alterações ainda não salvas',
-            saving: 'Salvando…',
-            pending: 'Alterações ainda não salvas',
-            saved: 'Alterações salvas',
-            blocked: 'Alterações não salvas',
-            error: 'Alterações não salvas',
-          }[status];
+  // The bar says how the save goes; what goes wrong with it is the notice's to say, and so is
+  // what waits to be included, once there is nothing left to save.
+  const saveFailing =
+    readOnly || !connected || Boolean(error) || status === 'error' || status === 'blocked';
+  const saveLabel =
+    saveFailing || ((unapplied || remote) && (status === 'idle' || status === 'saved'))
+      ? ''
+      : {
+          idle: '',
+          scheduled: 'Alterações ainda não salvas',
+          saving: 'Salvando…',
+          pending: 'Alterações ainda não salvas',
+          saved: 'Alterações salvas',
+          blocked: '',
+          error: '',
+        }[status];
   return (
     <div className="calendar-editor-content">
-      <a className="skip-navigation" href="#editor-section-title">
-        Ir para o conteúdo
-      </a>
-      {permissions.editCalendars ? (
-        <BackLink
-          to="/calendarios"
-          // Another campus's calendar returns to that campus's list.
-          search={foreign ? { campus: record.campusId } : {}}
-          className="editor-back"
-        >
-          Calendários
-        </BackLink>
-      ) : (
-        <BackLink
-          to="/revisoes/$calendarId"
-          params={{ calendarId: record.id }}
-          className="editor-back"
-        >
-          Revisões e pareceres
-        </BackLink>
-      )}
-      <div className="editor-intro">
-        <div className="editor-heading-group">
-          <CalendarTitle />
-          <div id="record-heading" className="editor-meta">
-            <CalendarStatusBadge status={record.status} />
-            <SeiProcess
-              calendarId={record.id}
-              status={record.status}
-              seiProcess={record.seiProcess}
-              foreign={foreign}
-            />
-            {record.supersededByName ? (
-              <span>Substituído por {record.supersededByName}</span>
-            ) : null}
-            <ul
-              id="selected-modalities"
-              className="editor-offer-list"
-              aria-label="Formas de oferta e níveis"
-            >
-              {offerIds(state).map((item) => (
-                <li key={item}>
-                  <OfferName state={state} id={item} />
-                </li>
-              ))}
-            </ul>
-            {/* Rarely needed, so it sits with the record's data; it stays with the own campus. */}
-            {foreign ? null : (
-              <Link
-                className="editor-inline-action"
-                to={editorPages.operations.path}
-                params={{ calendarId: record.id }}
-                search={(previous) => previous}
-                aria-label="Histórico do calendário"
-                title="Consulte as operações registradas neste calendário e quem as fez."
-              >
-                <History aria-hidden="true" size={14} /> Histórico
-              </Link>
-            )}
-          </div>
-          <IdentitySummary />
+      <AppBar region="skip">
+        <a className="skip-navigation" href="#editor-section-title">
+          Ir para o conteúdo
+        </a>
+      </AppBar>
+      <AppBar region="title">
+        {permissions.editCalendars ? (
+          <BackLink
+            to="/calendarios"
+            // Another campus's calendar returns to that campus's list.
+            search={foreign ? { campus: record.campusId } : {}}
+          >
+            Calendários
+          </BackLink>
+        ) : (
+          <BackLink to="/revisoes/$calendarId" params={{ calendarId: record.id }}>
+            Revisões e pareceres
+          </BackLink>
+        )}
+      </AppBar>
+      {/*
+       * The bar of the window is the bar of the calendar: which one, in which situation and how
+       * its save goes, in reach wherever the step has scrolled to.
+       */}
+      <AppBar>
+        <div className="bar-identity">
+          <p id="record-name" className="bar-identity__name" title={record.name}>
+            {record.name}
+          </p>
+          <CalendarStatusBadge status={record.status} />
         </div>
-        <div className="editor-header-actions">
+        <p
+          id="autosave-status"
+          className="editor-save-state"
+          role="status"
+          aria-live="polite"
+          data-state={status}
+        >
+          {saveLabel === 'Alterações salvas' && <Check aria-hidden="true" size={14} />}
+          {saveLabel}
+        </p>
+      </AppBar>
+      <AppBar region="actions">
+        <Link
+          className="ui-button ui-button--secondary"
+          to={editorPages.calendar.path}
+          params={{ calendarId: record.id }}
+          search={(previous) => previous}
+          data-view="calendar"
+          title={editorPages.calendar.title}
+        >
+          <Eye aria-hidden="true" size={18} /> Visualizar
+        </Link>
+        {acts ? (
+          <LifecycleActions
+            className="editor-lifecycle"
+            visibleReasons={false}
+            formsIn="dialog"
+            {...lifecycle}
+          />
+        ) : null}
+      </AppBar>
+      {/* The title of the page, for who arrives and for who cannot see the bar. */}
+      <h1 id="record-title" className="visually-hidden" tabIndex={-1}>
+        {record.name}
+      </h1>
+      <div id="record-heading" className="editor-meta">
+        <RenameAction />
+        <SeiProcess
+          calendarId={record.id}
+          status={record.status}
+          seiProcess={record.seiProcess}
+          foreign={foreign}
+        />
+        {record.supersededByName ? <span>Substituído por {record.supersededByName}</span> : null}
+        <ul
+          id="selected-modalities"
+          className="editor-offer-list"
+          aria-label="Formas de oferta e níveis"
+        >
+          {offerIds(state).map((item) => (
+            <li key={item}>
+              <OfferName state={state} id={item} />
+            </li>
+          ))}
+        </ul>
+        <IdentitySummary />
+        {/* Rarely needed, so it sits with the record's data; it stays with the own campus. */}
+        {foreign ? null : (
           <Link
-            className="editor-action secondary"
-            to={editorPages.calendar.path}
+            className="editor-inline-action"
+            to={editorPages.operations.path}
             params={{ calendarId: record.id }}
             search={(previous) => previous}
-            data-view="calendar"
-            title={editorPages.calendar.title}
+            aria-label="Histórico do calendário"
+            title="Consulte as operações registradas neste calendário e quem as fez."
           >
-            <Eye aria-hidden="true" /> <span>Visualizar</span>
+            <History aria-hidden="true" size={14} /> Histórico
           </Link>
-        </div>
-        {acts ? (
-          <LifecycleActions className="editor-lifecycle" visibleReasons={false} {...lifecycle} />
-        ) : null}
+        )}
       </div>
       {locked && acts ? (
         <p className="help" id="editor-locked">
@@ -361,11 +386,10 @@ function EditorFrame() {
           hidden={!needsAttention && !readOnly}
         >
           <p
-            id="autosave-status"
+            id="autosave-notice"
             role="status"
             aria-live="polite"
-            data-state={status}
-            hidden={!readOnly && connected && !error && (status === 'idle' || status === 'saved')}
+            hidden={!readOnly && connected && !error && status !== 'error' && status !== 'blocked'}
           >
             {foreign
               ? `Calendário de outro campus (${record.campusName}), aberto somente para consulta.`
@@ -374,15 +398,9 @@ function EditorFrame() {
                 : !connected
                   ? 'Conexão interrompida. Mantenha a página aberta até confirmar o salvamento.'
                   : error ||
-                    {
-                      idle: '',
-                      scheduled: 'As alterações ainda não foram salvas.',
-                      saving: 'Salvando calendário…',
-                      pending: 'Há alterações aplicadas aguardando salvamento.',
-                      saved: 'Calendário salvo e confirmado.',
-                      blocked: 'Salvamento bloqueado. Confira o conflito.',
-                      error: 'Não foi possível salvar.',
-                    }[status]}
+                    (status === 'blocked'
+                      ? 'Salvamento bloqueado. Confira o conflito.'
+                      : 'Não foi possível salvar.')}
           </p>
           {!readOnly && (status === 'error' || status === 'blocked') && (
             <div className="actions">
@@ -595,12 +613,6 @@ function EditorFrame() {
                   <ArrowLeft aria-hidden="true" /> Voltar
                 </Link>
               )}
-              <span className="editor-save-indicator" role="status" aria-live="polite">
-                {status === 'saved' && connected && !readOnly && !unapplied && (
-                  <Check aria-hidden="true" />
-                )}
-                {saveLabel}
-              </span>
             </div>
             {currentSection === 'vacations' &&
             !readOnly &&

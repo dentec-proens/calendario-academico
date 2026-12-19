@@ -27,16 +27,20 @@ export default function RootLayout() {
   const accessDenied = useRouterState({
     select: (state) => state.location.search.aviso === 'acesso-negado',
   });
-  // The pages of the portal share the bar of an application, which they fill with what they work
-  // with; the pages before it, and the ones that stand alone, keep the institution's header.
+  // The pages one signs in to share the bar of an application, which they fill with what they work
+  // with; the pages before them, and the ones that stand alone, keep the institution's header.
   const app = useRouterState({
-    select: (state) =>
-      state.matches.some((match) => match.routeId === '/_authenticated/_workspace'),
+    select: (state) => state.matches.some((match) => match.routeId === '/_authenticated'),
   });
   const bar = useRef<HTMLElement>(null);
+  const [skip, setSkip] = useState<HTMLElement | null>(null);
   const [title, setTitle] = useState<HTMLElement | null>(null);
   const [page, setPage] = useState<HTMLElement | null>(null);
-  const regions = useMemo(() => (app ? { title, page } : {}), [app, title, page]);
+  const [actions, setActions] = useState<HTMLElement | null>(null);
+  const regions = useMemo(
+    () => (app ? { skip, title, page, actions } : {}),
+    [app, skip, title, page, actions],
+  );
   // The bar stays at the top of a window with room for it, and what else sticks there stacks
   // below it; the same condition as the stylesheet, so both always agree.
   const sticks = useMediaQuery('(min-width: 900px) and (min-height: 561px)');
@@ -55,6 +59,14 @@ export default function RootLayout() {
   const checkingSession = session.isLoading || session.editorRecovery?.checkingIdentity;
   // A tab opened while the bootstrap is unavailable has no portal to show until maintenance ends.
   const paused = session.maintenance && session.isAuthenticated && !session.info;
+  // What a page shows in the bar is outside the page, so the bar holds it back as the page is held:
+  // nothing to work with while the portal is in maintenance or the session of an open calendar is
+  // being recovered, and nothing of that calendar until its owner is known to be the one signing in.
+  const held = Boolean(session.maintenance || session.editorRecovery);
+  const concealed = session.editorRecovery?.checkingIdentity || undefined;
+  const working = { inert: held, hidden: concealed };
+  // The other pages stay in reach during maintenance; an open calendar is not left that way.
+  const leaving = { inert: held && Boolean(editorPath), hidden: concealed };
   const main = useRef<HTMLElement>(null);
   const { setArrivalPending } = session;
   useEffect(() => clearPrivateLinkWhenLeaving(pathname), [pathname]);
@@ -67,12 +79,8 @@ export default function RootLayout() {
     <FormDraftProvider key={identity} identity={identity}>
       <UpdateProvider>
         <FeedbackProvider>
-          {/* Before the bar, so that it skips the navigation the bar holds, once there is a page. */}
-          {app && session.info && !session.isLoading && !paused ? (
-            <a className="skip-navigation" href="#panel-title">
-              Ir para o conteúdo
-            </a>
-          ) : null}
+          {/* Before the bar, so that the link in it skips the navigation the bar holds. */}
+          {app ? <div className="app-bar-skip" ref={setSkip} {...leaving} /> : null}
           <header ref={bar} className={app ? 'app-bar' : 'site-header'}>
             {app ? (
               <>
@@ -83,8 +91,15 @@ export default function RootLayout() {
                 >
                   <img src={ifprSymbol} width={19} height={26} alt="Instituto Federal do Paraná" />
                 </Link>
-                <div className="app-bar__title" ref={setTitle} />
-                <div className="app-bar__page" ref={setPage} />
+                <div className="app-bar__title" ref={setTitle} {...leaving} />
+                <div className="app-bar__page" ref={setPage} {...working} />
+                <div
+                  className="app-bar__actions"
+                  role="group"
+                  aria-label="Ações da página"
+                  ref={setActions}
+                  {...working}
+                />
               </>
             ) : (
               <Link to="/" className="brand" aria-label="Calendários Acadêmicos — página inicial">

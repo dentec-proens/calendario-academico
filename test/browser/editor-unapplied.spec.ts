@@ -60,7 +60,7 @@ test('leaving with unapplied fields says they are discarded, and going back is t
   await page.locator('#vacation-add-teacher').click();
   const start = page.locator('#vacation-form input[type="date"]').nth(0);
   await start.fill('2027-02-10');
-  await page.locator('.editor-back a').click();
+  await page.getByRole('link', { name: 'Calendários', exact: true }).click();
   const dialog = page.getByRole('alertdialog');
   await expect(dialog).toContainText('Sair sem os campos em preenchimento?');
   await expect(dialog.getByRole('button', { name: 'Salvar e sair' })).toHaveCount(0);

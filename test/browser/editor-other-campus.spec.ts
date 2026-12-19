@@ -37,7 +37,7 @@ test('a campus follows the calendar of another campus without changing it or rea
 
   await page.goto(origin + '/calendarios/synthetic-calendar/editar');
   await expect(page.locator('#record-title')).toHaveText('2027 — Campus de teste');
-  await expect(page.locator('#autosave-status')).toHaveText(
+  await expect(page.locator('#autosave-notice')).toHaveText(
     'Calendário de outro campus (Campus de teste), aberto somente para consulta.',
   );
   await expect(page.locator('#weekdays input').first()).toBeDisabled();
@@ -45,7 +45,10 @@ test('a campus follows the calendar of another campus without changing it or rea
   await expect(sei).toHaveCount(0);
   await expect(history).toHaveCount(0);
   // Going back lands on the list of that campus.
-  await expect(page.locator('.editor-back a')).toHaveAttribute('href', /campus=campus-a/);
+  await expect(page.getByRole('link', { name: 'Calendários', exact: true })).toHaveAttribute(
+    'href',
+    /campus=campus-a/,
+  );
 
   await page.locator('[data-view="events"]').click();
   await expect(page.locator('#event-list')).toBeVisible();

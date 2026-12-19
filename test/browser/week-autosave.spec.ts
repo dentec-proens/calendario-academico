@@ -16,13 +16,13 @@ for (const width of [1440, 390]) {
     // This test measures the application's own 1.5 s wait.
     await page.goto(await fixtureServer('editor', { autosave: 'real' }));
     await expect(page.locator('#weekdays input[value="5"]')).toBeVisible();
-    await expect(page.locator('#record-heading')).toHaveText(/Rascunho/);
+    await expect(page.locator('.app-bar .status-badge')).toHaveText('Rascunho');
     await page.clock.pauseAt(new Date(clockStart.getTime() + 60_000));
     await page.clock.runFor(2000);
     expect(await page.evaluate(() => window.editorTest.calls.saves)).toBe(0);
     await page.locator('#weekdays input[value="5"]').focus();
     await page.keyboard.press('Space');
-    await expect(page.locator('.editor-save-indicator')).toHaveText('Alterações ainda não salvas');
+    await expect(page.locator('#autosave-status')).toHaveText('Alterações ainda não salvas');
     await page.clock.runFor(1000);
     await page.locator('#weekdays input[value="4"]').uncheck();
 
@@ -31,7 +31,7 @@ for (const width of [1440, 390]) {
     await page.clock.runFor(1);
     const saved = await savedState(page);
     expect(saved.saves).toBe(1);
-    await expect(page.locator('#record-heading')).toHaveText(/Rascunho/);
+    await expect(page.locator('.app-bar .status-badge')).toHaveText('Rascunho');
     expect(saved.state).toMatchObject({
       weekdays: [1, 2, 3],
       weekConfirmed: true,
@@ -133,6 +133,6 @@ test('reverting a valid change before the debounce clears the pending save indic
   await friday.check();
   await page.clock.runFor(2000);
   expect(await page.evaluate(() => window.editorTest.calls.saves)).toBe(0);
-  await expect(page.locator('.editor-save-indicator')).toHaveText('Alterações salvas');
+  await expect(page.locator('#autosave-status')).toHaveText('Alterações salvas');
   await expect(page.locator('#unapplied-status')).toBeHidden();
 });

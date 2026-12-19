@@ -101,16 +101,11 @@ for (const width of [1440, 390]) {
     expect(await page.evaluate(() => window.editorTest.calls.transitions)).toBe(0);
     await selectEditorSection(page, 'edit');
     // Autosave from the earlier steps may still be scheduled or in flight; count from rest.
-    await expect(page.locator('.editor-save-indicator')).not.toHaveText(
-      /Salvando|ainda não salvas/,
-    );
+    await expect(page.locator('#autosave-status')).not.toHaveText(/Salvando|ainda não salvas/);
     const saves = await page.evaluate(() => window.editorTest.calls.saves);
     // The completed calendar has the whole week: an empty one is still never saved.
     for (const checkbox of await weekdays.all()) await checkbox.uncheck();
 
-    await expect(page.locator('.editor-save-indicator')).toHaveText(
-      'Alterações ainda não incluídas',
-    );
     await expect(page.locator('#unapplied-status')).toBeVisible();
     expect(await page.evaluate(() => window.editorTest.calls.saves)).toBe(saves);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

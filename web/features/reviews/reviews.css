@@ -299,41 +299,6 @@
  * the parts of the parecer; below it, a line of context (who holds the parecer, what concerns it
  * as a whole) and the part selected; at the foot, the state of the save and the decisions.
  */
-.review-identity {
-  display: grid;
-  flex: 1 1 17rem;
-  grid-template-columns: minmax(0, auto) auto minmax(0, 1fr);
-  align-content: center;
-  align-items: center;
-  gap: 1px var(--ui-space-2);
-  min-width: 0;
-}
-.review-identity :is(h2, .review-identity__title) {
-  margin: 0;
-  overflow: hidden;
-  font-size: 0.97rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The situation reads beside the name, and the submission under both. */
-#review-status {
-  display: contents;
-}
-#review-status > .status-badge {
-  grid-area: 1 / 2;
-}
-#review-status > span:not(.status-badge) {
-  grid-area: 2 / 1 / auto / -1;
-  overflow: hidden;
-  color: var(--ui-muted);
-  font-size: 0.78rem;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* The parts of the parecer, as one control in the bar rather than a row of tabs over a card. */
 .app-bar__page > .ui-tabs {
   flex-wrap: nowrap;
@@ -465,23 +430,6 @@
  * Without room for one line, the parts go under the name.
  */
 @media (max-width: 899.98px) {
-  /* The name takes the line it needs; the situation and the submission go under it. */
-  .review-identity {
-    flex-basis: 8rem;
-    grid-template-columns: minmax(0, 1fr);
-    padding-block: var(--ui-space-2);
-  }
-  .review-identity :is(h2, .review-identity__title) {
-    white-space: normal;
-  }
-  #review-status > .status-badge {
-    grid-area: 2 / 1;
-    justify-self: start;
-  }
-  #review-status > span:not(.status-badge) {
-    grid-area: 3 / 1;
-    white-space: normal;
-  }
   .app-bar__page > .ui-tabs {
     order: 3;
     flex: 1 0 100%;

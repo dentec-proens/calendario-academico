@@ -60,28 +60,20 @@ export function NamePanelProvider({ children }: PropsWithChildren) {
   );
 }
 
-/** The calendar name as the page title, with the way to change its label while editable. */
-export function CalendarTitle() {
-  const { record } = useCalendarEditor();
+/** The way to change the label of the calendar, while it may change. */
+export function RenameAction() {
   const { show, renames } = useNamePanel();
-  return (
-    <div className="editor-title-row">
-      <h1 id="record-title" tabIndex={-1}>
-        {record.name}
-      </h1>
-      {renames ? (
-        <button
-          id="calendar-rename"
-          type="button"
-          className="editor-inline-action"
-          aria-label="Renomear calendário"
-          onClick={show}
-        >
-          <Pencil aria-hidden="true" size={14} /> Renomear
-        </button>
-      ) : null}
-    </div>
-  );
+  return renames ? (
+    <button
+      id="calendar-rename"
+      type="button"
+      className="editor-inline-action"
+      aria-label="Renomear calendário"
+      onClick={show}
+    >
+      <Pencil aria-hidden="true" size={14} /> Renomear
+    </button>
+  ) : null;
 }
 
 function NameForm({ onSaved }: { onSaved: () => void }) {

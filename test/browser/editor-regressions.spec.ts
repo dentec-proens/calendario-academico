@@ -27,9 +27,11 @@ for (const [status, retries] of [
         Promise.reject(Object.assign(new Error('Recusa sintética.'), { status }));
     }, status);
     await page.locator('#weekdays input[value="5"]').uncheck();
-    await expect(page.locator('#autosave-status')).toContainText('Recusa sintética.', {
+    await expect(page.locator('#autosave-notice')).toContainText('Recusa sintética.', {
       timeout: 5000,
     });
+    // What goes wrong with the save is said in one place: the bar leaves it to the notice.
+    await expect(page.locator('.app-bar #autosave-status')).toHaveText('');
     await expect(page.getByRole('button', { name: 'Tentar novamente', exact: true })).toHaveCount(
       retries,
     );

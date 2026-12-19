@@ -12,7 +12,7 @@ test('reviewer consults the complete calendar and live changes without editing o
   await page.goto(new URL('/calendarios/synthetic-calendar/visualizar', fixtureUrl).href);
   await expect(page.locator('#record-title')).toHaveText('2027 — Campus de teste');
   await expect(page).toHaveURL(/\/calendarios\/synthetic-calendar\/visualizar/);
-  await expect(page.locator('#autosave-status')).toContainText(/somente leitura/i);
+  await expect(page.locator('#autosave-notice')).toContainText(/somente leitura/i);
   await page.locator('[data-view="edit"]').click();
   await expect(page.locator('#weekdays input').first()).toBeDisabled();
   await expect(page.locator('[data-lifecycle-action]')).toHaveCount(0);
@@ -46,7 +46,7 @@ test('reviewer consults the complete calendar and live changes without editing o
   });
   await page.locator('#print').click();
   await expect(page.locator('body')).toHaveAttribute('data-printed', 'true');
-  await expect(page.locator('#autosave-status')).toContainText(/somente leitura/i);
+  await expect(page.locator('#autosave-notice')).toContainText(/somente leitura/i);
   await page.evaluate(async () => {
     window.editorTest.record.state.events[0].name = 'Evento atualizado pelo campus';
     window.editorTest.record.version++;
@@ -80,7 +80,7 @@ test('reviewer direct section URLs and reload keep the requested read-only secti
     await expect(page.locator('#edit')).toBeVisible();
     await expect(page.locator('[data-view="edit"]')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#weekdays input').first()).toBeDisabled();
-    await expect(page.locator('#autosave-status')).toContainText(/somente leitura/i);
+    await expect(page.locator('#autosave-notice')).toContainText(/somente leitura/i);
   }
   expect(await page.evaluate(() => window.editorTest.calls.saves)).toBe(0);
 });
@@ -91,7 +91,7 @@ test('reviewer reads a registered Saturday without selecting, editing or removin
 }) => {
   const origin = new URL(await fixtureServer('editor-reviewer-saturdays')).origin;
   await page.goto(origin + '/calendarios/synthetic-calendar/dias');
-  await expect(page.locator('#autosave-status')).toContainText(/somente leitura/i);
+  await expect(page.locator('#autosave-notice')).toContainText(/somente leitura/i);
   const available = page.locator('#saturday-dates input');
   await expect(available).not.toHaveCount(0);
   for (const control of await available.all()) await expect(control).toBeDisabled();

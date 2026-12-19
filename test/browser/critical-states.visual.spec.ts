@@ -177,7 +177,7 @@ test('missing courses in the header and the identity panel', async ({ page, fixt
   });
   await expect(page.locator('#calendar-identity')).toContainText('Cursos não informados');
   await assertNoOverflow(page);
-  await expect(page.locator('.editor-intro')).toHaveScreenshot('identity-missing.png');
+  await expect(page.locator('#record-heading')).toHaveScreenshot('identity-missing.png');
   await page.locator('#calendar-identity-edit').click();
   await page.locator('#calendar-courses').fill('Técnico em Informática');
   await assertNoOverflow(page);

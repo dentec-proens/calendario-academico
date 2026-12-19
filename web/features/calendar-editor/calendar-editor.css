@@ -46,36 +46,6 @@
   height: 18px;
   flex-shrink: 0;
 }
-.calendar-editor-content .editor-back {
-  margin: 0;
-}
-/* Title and its data on the left; actions on the right, the lifecycle action last. A lifecycle
-   form (return, publish) or the reason an action is unavailable opens below, at full width. */
-.editor-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  row-gap: 12px;
-  margin: 0 0 16px;
-  padding: 4px 0 18px;
-  border-bottom: 1px solid var(--line);
-}
-.editor-heading-group {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  padding-right: 24px;
-}
-.editor-title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  min-width: 0;
-}
-.editor-title-row h1 {
-  min-width: 0;
-}
 .editor-name-preview {
   margin: 0;
   color: var(--ui-muted);
@@ -85,17 +55,13 @@
 .editor-name-preview strong {
   color: var(--ui-text);
 }
-.editor-heading-group h1 {
-  font-size: 1.65rem;
-  line-height: 1.25;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
+/* What the bar does not say of the calendar, in one line over the steps. */
 .editor-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: 2px 12px;
+  margin: 0 0 var(--ui-space-3);
   color: var(--ui-muted);
   font-size: 0.875rem;
 }
@@ -144,30 +110,39 @@
   color: var(--ui-action-hover);
   background: var(--ui-action-soft);
 }
-.editor-header-actions {
-  grid-column: 2;
-  grid-row: 1;
+/* In the bar of the window: how the save goes, said whole beside the name of the calendar. */
+.editor-save-state {
   display: flex;
-  gap: 8px;
+  flex: 0 0 auto;
   align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  white-space: nowrap;
 }
-.calendar-editor-content .editor-header-actions > .editor-action {
-  min-height: 44px;
+.editor-save-state > svg {
+  flex: none;
+  color: var(--ui-action);
 }
-.editor-header-actions > .editor-action[data-status='active'] {
-  background: var(--ui-action-soft);
-}
-.editor-lifecycle {
+.editor-lifecycle,
+.editor-lifecycle > .actions {
   display: contents;
 }
-.editor-lifecycle > .actions {
-  grid-column: 3;
-  grid-row: 1;
-  justify-content: flex-end;
-  margin-left: 8px;
-}
-.editor-lifecycle > :not(.actions) {
-  grid-column: 1 / -1;
+/*
+ * With room for one line, the name gives way before the save does: the two stay on it, with room
+ * kept for both, and what one does with the calendar goes to a line of its own when it does not
+ * fit beside them. The actions never move as the save changes: only the name gives it room.
+ */
+@media (min-width: 900px) {
+  .app-bar__page:has(.editor-save-state) {
+    flex: 1 1 22rem;
+    flex-wrap: nowrap;
+  }
+  .app-bar__page:has(.editor-save-state) > .bar-identity {
+    flex-basis: 0;
+  }
 }
 .calendar-editor-content .editor-action,
 .editor-step-footer button,
@@ -441,17 +416,6 @@
   align-items: center;
   gap: 12px;
 }
-.editor-save-indicator {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.75rem;
-  color: var(--ui-muted);
-}
-.editor-save-indicator svg {
-  width: 14px;
-  height: 14px;
-}
 .editor-previous {
   display: inline-flex;
   align-items: center;
@@ -474,24 +438,6 @@
   grid-template-columns: 190px minmax(0, 1fr);
 }
 @media (max-width: 850px) {
-  .editor-intro {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .editor-heading-group {
-    grid-column: 1 / -1;
-    padding-right: 0;
-  }
-  .editor-heading-group h1 {
-    font-size: 1.4rem;
-  }
-  .editor-header-actions {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .editor-lifecycle > .actions {
-    grid-column: 2;
-    grid-row: 2;
-  }
   .calendar-editor-content .editor-sections-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
@@ -547,12 +493,6 @@
   }
 }
 @media (max-width: 480px) {
-  .calendar-editor-content .editor-header-actions > .editor-action {
-    padding: 11px;
-  }
-  .editor-header-actions > .editor-action span {
-    display: none;
-  }
   .editor-review-metrics {
     grid-template-columns: minmax(0, 1fr);
   }

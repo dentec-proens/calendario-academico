@@ -98,8 +98,8 @@ export default function ReviewPage() {
         {/* Until the parecer names its calendar, the bar says which page this is. */}
         {opened ? null : (
           <AppBar>
-            <div className="review-identity" aria-hidden="true">
-              <span className="review-identity__title">Parecer do calendário</span>
+            <div className="bar-identity" aria-hidden="true">
+              <span className="bar-identity__name">Parecer do calendário</span>
             </div>
           </AppBar>
         )}
@@ -204,14 +204,14 @@ function OpenedReview({
   const returnOnly = !workReason && !!block && onlyReturnRemains(block.kind);
   // Which calendar and which submission: what the bar at the top says of the parecer.
   const identity = (
-    <div className="review-identity">
-      <h2 id="review-heading" title={reviewTitle(opened.calendar)}>
+    <div className="bar-identity">
+      <h2 id="review-heading" className="bar-identity__name" title={reviewTitle(opened.calendar)}>
         {reviewTitle(opened.calendar)}
       </h2>
-      <p id="review-status">
+      <p id="review-status" className="bar-identity__status">
         <CalendarStatusBadge status={opened.status} />
         {submission ? (
-          <span>
+          <span className="bar-identity__detail">
             Envio {submission.sequence} · {updatedLabel(submission.submittedAt)} · por{' '}
             {submission.submittedBy}
             {opened.status === 'enviado' ? ` · ${waitingLabel(submission.submittedAt, now)}` : ''}
