@@ -1,4 +1,4 @@
-/* Filters above a list that share the row of its creation action. */
+/* Filters above a list. */
 .list-tools {
   display: flex;
   flex: 1 1 24rem;

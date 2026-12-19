@@ -243,7 +243,7 @@ test('portal shares each subject across roles while preserving drafts, scoped co
   await expect(page.locator('[data-page="manage-events"]')).toHaveCount(0);
   await expect(page.locator('#portal-sections')).not.toContainText(/Todos os campi/);
   await expect(page.locator('#create-calendar')).toBeHidden();
-  await page.locator('#calendars .collection-heading button').click();
+  await page.getByRole('button', { name: 'Novo calendário' }).click();
   await expect(page.locator('#create-calendar')).toBeVisible();
   expect(
     await page
@@ -394,7 +394,7 @@ test('portal shares each subject across roles while preserving drafts, scoped co
   await expect(page.locator(`${ownRoleForm} select`)).toHaveCount(1);
   await expect(page.locator(`${ownRoleForm} button`)).toBeDisabled();
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.locator('#accounts .collection-heading button').click();
+  await page.getByRole('button', { name: 'Nova conta' }).click();
   await expect(page.locator('#user-role option')).toHaveText([
     'Campus · Apenas sua unidade',
     'Admin · Acesso completo',
@@ -492,11 +492,15 @@ for (const width of [1440, 390]) {
     await expect(page.locator('#catalogue-list')).toBeVisible();
     const toggle = page.getByRole('navigation', { name: 'Seções do portal' }).getByRole('button');
     const sections = page.locator('#portal-sections');
-    // The longest name still leaves the bar at its height, with the account in reach.
+    // The longest name still leaves its line of the bar at its height, with the account in reach;
+    // narrow, what the page offers to do takes a line of its own under it.
     await expect(toggle).toHaveText('Feriados e eventos institucionais');
     await expect(page.locator('#account')).toBeInViewport({ ratio: 1 });
     const bar = page.getByRole('banner');
-    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(57);
+    const barBox = (await bar.boundingBox())!;
+    const accountBox = (await page.locator('#account').boundingBox())!;
+    expect(accountBox.y + accountBox.height - barBox.y).toBeLessThanOrEqual(57);
+    if (width === 1440) expect(barBox.height).toBeLessThanOrEqual(57);
     expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     // It stays at the top of a window with room for it, and what scrolls stops below it.
     const inset = () =>

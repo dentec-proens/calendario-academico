@@ -49,7 +49,7 @@ test('portal calendar gallery of a campus profile', async ({ page, fixtureServer
 test('calendar creation form', async ({ page, fixtureServer }) => {
   await page.goto(await fixtureServer('portal'));
   await expect(page.locator('#calendar-list')).toBeVisible();
-  await page.locator('#calendars .collection-heading button').click();
+  await page.getByRole('button', { name: 'Novo calendário' }).click();
   await expect(page.locator('#calendars .collection-form > h2')).toBeFocused();
   await page.locator('#calendar-create-label').fill('Cursos integrados e subsequentes');
   await page.locator('#calendar-offer-integrado').check();

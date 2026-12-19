@@ -3,7 +3,11 @@ import './calendar-list.css';
 
 export interface CalendarColumn<T> {
   label: string;
-  /** A grid track, such as `13rem`; the first column usually takes the remaining width. */
+  /**
+   * A grid track. The first column usually takes most of the width, and the ones of data a share
+   * of it over their minimum (`minmax(13rem, 0.5fr)`), so that a wide window spreads the columns
+   * instead of leaving one gap after the name.
+   */
   width: string;
   /** Renders the cell itself, which becomes a direct child of the row grid. */
   render: (item: T) => ReactNode;

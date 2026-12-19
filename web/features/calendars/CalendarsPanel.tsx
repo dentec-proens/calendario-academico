@@ -186,7 +186,7 @@ export default function CalendarsPanel({
     },
     {
       label: 'Situação',
-      width: '11rem',
+      width: 'minmax(11rem, 0.5fr)',
       render: (c) => (
         <div className="calendar-list-status">
           <span className="visually-hidden">Situação: </span>
@@ -210,7 +210,7 @@ export default function CalendarsPanel({
     },
     {
       label: 'Última alteração',
-      width: '13rem',
+      width: 'minmax(13rem, 0.5fr)',
       render: (c) => (
         <div className="calendar-list-authorship">
           <span className="calendar-list-updated">

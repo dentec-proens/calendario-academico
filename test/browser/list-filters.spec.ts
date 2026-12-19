@@ -191,33 +191,31 @@ for (const width of [1440, 390]) {
   });
 }
 
-for (const [width, oneRow] of [
-  [1400, false],
-  [1800, true],
-] as const)
-  test(`calendar filters line up, with the actions ${oneRow ? 'beside' : 'below'} them, at ${width}px`, async ({
-    page,
-    fixtureServer,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
-    const origin = new URL(await fixtureServer('portal')).origin;
-    await page.goto(origin + '/calendarios');
-    const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
-    const search = await box('#calendar-search');
-    for (const selector of ['#status-filter', '#campus-filter']) {
-      const control = await box(selector);
-      expect(control.height).toBe(search.height);
-      expect(control.y).toBe(search.y);
-    }
-    const labels = await box('.search-field');
-    expect((await box('#status-filter-label')).y).toBe(labels.y);
-    expect((await box('#filter-label')).y).toBe(labels.y);
-    const action = await box('.page-action');
-    const actionBottom = action.y + action.height;
-    if (oneRow) expect(Math.abs(actionBottom - search.y - search.height)).toBeLessThan(2);
-    else expect(action.y).toBeGreaterThanOrEqual(search.y + search.height);
-    expect(await noHorizontalScroll(page)).toBe(true);
-  });
+test('calendar filters line up, with the creation actions over them in the bar', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const origin = new URL(await fixtureServer('portal')).origin;
+  await page.goto(origin + '/calendarios');
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  const search = await box('#calendar-search');
+  for (const selector of ['#status-filter', '#campus-filter']) {
+    const control = await box(selector);
+    expect(control.height).toBe(search.height);
+    expect(control.y).toBe(search.y);
+  }
+  const labels = await box('.search-field');
+  expect((await box('#status-filter-label')).y).toBe(labels.y);
+  expect((await box('#filter-label')).y).toBe(labels.y);
+  const bar = await box('.app-bar');
+  for (const selector of ['#new-calendar-from-copy', '.page-action']) {
+    const action = await box(selector);
+    expect(action.y).toBeGreaterThanOrEqual(bar.y);
+    expect(action.y + action.height).toBeLessThanOrEqual(bar.y + bar.height);
+  }
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
 
 test('filters survive a visit to the trash', async ({ page, fixtureServer }) => {
   const origin = new URL(await fixtureServer('portal')).origin;

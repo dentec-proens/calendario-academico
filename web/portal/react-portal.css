@@ -146,7 +146,7 @@
 /* The shared column widths keep profiles and actions aligned across all accounts. */
 .account-list {
   container: account-list / inline-size;
-  --account-columns: minmax(0, 1fr) 16rem 18.5rem 10rem;
+  --account-columns: minmax(0, 1fr) minmax(16rem, 0.5fr) minmax(18.5rem, 0.5fr) 10rem;
 }
 .account-list-heading {
   display: none;
@@ -284,6 +284,7 @@
 }
 #root .online-filters label {
   flex: 1 1 240px;
+  max-width: 30rem;
 }
 #root .online-table-scroll {
   overflow-x: auto;
@@ -673,7 +674,6 @@
 }
 .collection-heading {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
@@ -692,14 +692,6 @@
 }
 #root .collection-back {
   margin-bottom: 24px;
-}
-.page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-.page-action {
-  margin-left: auto;
 }
 .skip-navigation {
   position: absolute;

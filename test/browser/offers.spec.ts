@@ -238,7 +238,7 @@ for (const width of [1440, 390]) {
     await (await sectionLink(page, 'accounts')).click();
     await expect(page.locator('#user-list')).toBeVisible();
     await (await sectionLink(page, 'calendars')).click();
-    await page.locator('#calendars .collection-heading button').click();
+    await page.getByRole('button', { name: 'Novo calendário' }).click();
     await expect(page.locator('#calendar-offer-integrado')).toBeChecked();
     await expect(page.locator('#calendar-offer-graduacao')).toBeChecked();
     await expect(semestral).toHaveAttribute('aria-checked', 'true');

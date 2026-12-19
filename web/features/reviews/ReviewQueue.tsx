@@ -220,7 +220,7 @@ export default function ReviewQueue({
     },
     {
       label: 'Parecerista',
-      width: '10.5rem',
+      width: 'minmax(10.5rem, 0.25fr)',
       render: ({ assignee, status }) => (
         <PersonTag
           name={assignee?.name}
@@ -239,7 +239,7 @@ export default function ReviewQueue({
     },
     {
       label: 'Tempo na etapa',
-      width: '9.5rem',
+      width: 'minmax(9.5rem, 0.2fr)',
       render: ({ submission, status, statusAt }) => {
         if (status === 'devolvido') {
           const elapsed = elapsedLabel(statusAt, now);
@@ -293,7 +293,7 @@ export default function ReviewQueue({
     },
     {
       label: 'Parecer',
-      width: '12.5rem',
+      width: 'minmax(12.5rem, 0.25fr)',
       render: ({ review, status }) => {
         const state = reviewState(review);
         const returnedWaiting =

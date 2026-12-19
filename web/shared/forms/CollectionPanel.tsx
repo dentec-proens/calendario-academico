@@ -1,6 +1,7 @@
 import { scrollIntoView } from '../../scroll.ts';
 import { Button } from '../../components/ui/Button.tsx';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { AppBar } from '../../app/AppBar.tsx';
 import { ArrowLeft, Plus } from 'lucide-react';
 
 interface CollectionPanelProps {
@@ -33,14 +34,8 @@ export default function CollectionPanel({
   toolbar,
   secondaryAction,
 }: CollectionPanelProps) {
-  const id = useId();
-  const listHeading = useRef<HTMLHeadingElement>(null);
   const formHeading = useRef<HTMLHeadingElement>(null);
   const previousOpen = useRef(false);
-
-  function changeView(open: boolean) {
-    onFormOpen(open);
-  }
 
   useEffect(() => {
     if (previousOpen.current === formOpen) return;
@@ -58,39 +53,37 @@ export default function CollectionPanel({
   return (
     <>
       {feedback}
+      {/* Creating is what one does with the list: in the bar, in reach wherever it has scrolled. */}
+      {!formOpen && canCreate ? (
+        <AppBar region="actions">
+          {secondaryAction}
+          <Button
+            variant="secondary"
+            className="page-action"
+            type="button"
+            disabled={busy}
+            onClick={() => onFormOpen(true)}
+          >
+            <Plus size={18} aria-hidden="true" /> {actionLabel}
+          </Button>
+        </AppBar>
+      ) : null}
       {!formOpen ? (
         <div className="panel collection-list">
           <div className="collection-heading">
-            {title ? (
-              <h2 ref={listHeading} tabIndex={-1}>
-                {title}
-              </h2>
-            ) : null}
+            {title ? <h2>{title}</h2> : null}
             {toolbar}
-            {canCreate ? secondaryAction : null}
-            {canCreate ? (
-              <Button
-                variant="secondary"
-                className="page-action"
-                type="button"
-                aria-controls={id}
-                disabled={busy}
-                onClick={() => changeView(true)}
-              >
-                <Plus size={18} aria-hidden="true" /> {actionLabel}
-              </Button>
-            ) : null}
           </div>
           {children}
         </div>
       ) : canCreate ? (
-        <div id={id} className="panel collection-form">
+        <div className="panel collection-form">
           <Button
             type="button"
             variant="secondary"
             className="collection-back"
             disabled={busy}
-            onClick={() => changeView(false)}
+            onClick={() => onFormOpen(false)}
           >
             <ArrowLeft size={18} aria-hidden="true" /> Voltar à lista
           </Button>

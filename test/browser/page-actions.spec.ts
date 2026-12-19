@@ -1,36 +1,41 @@
 import { test, expect } from './test.ts';
 
 for (const width of [1440, 390, 320]) {
-  test(`page actions share their appearance and right alignment at ${width}px`, async ({
+  test(`page actions are in the bar, in reach of the keyboard and of a finger, at ${width}px`, async ({
     page,
     fixtureServer,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
     const origin = new URL(await fixtureServer('portal')).origin;
-    for (const path of [
-      '/calendarios',
-      '/eventos-institucionais',
-      '/contas',
-      // The operations log shows its action only after older pages are loaded.
+    for (const [path, name] of [
+      ['/calendarios', 'Novo calendário'],
+      ['/eventos-institucionais', 'Novo evento institucional'],
+      ['/contas', 'Nova conta'],
     ]) {
       await page.goto(origin + path);
-      const action = page.locator('.page-action');
+      const action = page
+        .locator('.app-bar')
+        .getByRole('group', { name: 'Ações da página' })
+        .getByRole('button', { name });
       await expect(action).toBeVisible();
       await expect(action).toHaveCSS('background-color', 'rgb(255, 255, 255)');
       await expect(action).toHaveCSS('color', 'rgb(12, 80, 58)');
-      const alignment = await action.evaluate((button) => {
-        const parent = button.parentElement!;
-        const style = getComputedStyle(parent);
-        return Math.abs(
-          button.getBoundingClientRect().right -
-            (parent.getBoundingClientRect().right -
-              parseFloat(style.paddingRight) -
-              parseFloat(style.borderRightWidth)),
-        );
+      // With room for one line the action ends it, before who is signed in; narrow, it has a
+      // line of its own under the name of the page.
+      const place = await action.evaluate((button) => {
+        const bounds = button.getBoundingClientRect();
+        const account = document.querySelector('.app-bar .header-actions')!.getBoundingClientRect();
+        const title = document.querySelector('.app-bar__title')!.getBoundingClientRect();
+        return {
+          beside: bounds.right <= account.left && bounds.top < account.bottom,
+          under: bounds.top >= title.bottom,
+        };
       });
-      expect(alignment, path).toBeLessThan(2);
-      await page.locator('#panel-title').focus();
-      for (let tab = 0; tab < 15; tab++) {
+      expect(width === 1440 ? place.beside : place.under, path).toBe(true);
+      // It comes before the content, after the way to the other sections.
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Ir para o conteúdo' })).toBeFocused();
+      for (let tab = 0; tab < 6; tab++) {
         await page.keyboard.press('Tab');
         if (await action.evaluate((button) => button === document.activeElement)) break;
       }
@@ -51,7 +56,29 @@ for (const width of [1440, 390, 320]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
+      // The keyboard opens the form, as a click does.
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.collection-form h2')).toBeFocused();
+      await expect(action).toHaveCount(0);
     }
+  });
+  test(`page actions have the size a finger needs at ${width}px`, async ({
+    browser,
+    fixtureServer,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width, height: 1000 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    const origin = new URL(await fixtureServer('portal')).origin;
+    await page.goto(origin + '/calendarios');
+    const actions = page.locator('.app-bar').getByRole('group', { name: 'Ações da página' });
+    await expect(actions.getByRole('button', { name: 'Novo calendário' })).toBeVisible();
+    for (const action of await actions.locator('a, button').all())
+      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await context.close();
   });
   test(`review row actions remain keyboard accessible and unobstructed at ${width}px`, async ({
     page,

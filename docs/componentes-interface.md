@@ -97,7 +97,7 @@ As regiões são preenchidas por portal com `<AppBar region>` (`web/app/AppBar.t
 - `skip` vem antes da barra e recebe o **Ir para o conteúdo**. Quem desenha o destino fornece o link (`WorkspaceLayout` para `#panel-title`, o editor para `#editor-section-title`), então ele só existe quando o destino existe.
 - `title` diz onde se está: em `WorkspaceLayout`, o botão de seções ou, numa página com `staticData.back`, a volta à página de origem; no editor, a volta à lista (ou ao parecer, para quem não edita). Uma página sob `WorkspaceLayout` não escreve nessa região.
 - `page` (a padrão) é o que a página trabalha. No parecer: o calendário, as abas, o link para o calendário e o progresso. No editor: o nome do calendário com a situação e o estado do salvamento. O nome usa `.bar-identity`, comum aos dois.
-- `actions` é o que se faz com isso: no editor, **Visualizar** e as ações do ciclo de vida. É um grupo rotulado (**Ações da página**).
+- `actions` é o que se faz com isso: no editor, **Visualizar** e as ações do ciclo de vida; nas listas, as ações de criação (`.page-action`, de `CollectionPanel`), que saem da barra enquanto o formulário substitui a lista. É um grupo rotulado (**Ações da página**) e vem antes do conteúdo na ordem do teclado, logo depois do botão de seções. O que age sobre o estado da própria lista, como **Voltar às mais recentes** em Registros, fica no conteúdo.
 
 Abaixo de 900 px, `page` e `actions` ocupam linhas próprias, sob a primeira.
 
@@ -127,7 +127,7 @@ A busca ignora acentos e lê o nome do campus, o que nem índice nem expressão 
 
 `situacao` não conflita com a trilha de `WorkspaceLayout`: nenhuma rota de `/calendarios` tem trilha, a navegação lateral não repassa filtros e **Abrir parecer** define a situação da fila explicitamente.
 
-Com o painel a partir de cerca de 1600 px, filtros e ações de criação dividem a linha; abaixo disso, as duas ações ficam juntas na linha seguinte, porque três campos e dois botões não cabem em 1400 px.
+As ações de criação (**Novo calendário**, **Novo a partir de cópia**) ficam na barra, e os filtros ocupam a linha até 60rem. As colunas de dados das tabelas (`CalendarTable`, Contas) têm um mínimo e uma fração da largura (`minmax(13rem, 0.5fr)`, contra `1fr` do nome): a largura se reparte entre as colunas em vez de ir toda para o nome, que numa janela larga ainda fica com a maior parte. Em Campi, a partir de 1200 px a coluna de ações tem a largura dos botões, numa linha só.
 
 Cada componente importa `calendar-list.css`, porque as rotas são carregadas sob demanda e estilo herdado de outra tela só apareceria depois de visitá-la. Pelo mesmo motivo, as abas da fila têm `reviews.css`.
 

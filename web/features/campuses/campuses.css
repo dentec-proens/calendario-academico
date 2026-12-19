@@ -90,6 +90,7 @@
 .campus-overview-tools .search-field {
   flex: 1 1 16rem;
   min-width: 0;
+  max-width: 40rem;
 }
 
 .campus-table-wrap {
@@ -329,6 +330,20 @@
 
 .campus-inline-link:hover {
   text-decoration: underline;
+}
+
+/* As a table, the actions take the width they need and the campus what the window gives. */
+@media (min-width: 1200px) {
+  .campus-table :is(th, td):last-child {
+    width: 1%;
+  }
+  .campus-table .campus-row-actions {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .campus-table :is(th, td):first-child {
+    width: 34%;
+  }
 }
 
 @media (max-width: 1060px) {
