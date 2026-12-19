@@ -1,6 +1,7 @@
 import { test, expect } from './test.ts';
 import type {} from '../fixtures/review-session-client.ts';
 import { openFirstCriterion } from './review-tabs.ts';
+import { sectionLink } from './portal-sections.ts';
 
 for (const loading of ['bootstrap', 'authentication'] as const) {
   test(`review observations survive calendar campus filters and transient ${loading} loading`, async ({
@@ -19,7 +20,7 @@ for (const loading of ['bootstrap', 'authentication'] as const) {
     await criterion.locator('textarea').fill('Observação ainda não salva após filtrar campus.');
     // The parecer has no portal navigation beside it: the way out is the trail back to the list.
     await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
-    await page.locator('[data-page="calendars"]').click();
+    await (await sectionLink(page, 'calendars')).click();
     await page.locator('#campus-filter').selectOption('other-campus');
     await expect(page.locator('[data-delete-calendar="synthetic-review"]')).toHaveCount(0);
     await page.evaluate((mode) => {
@@ -33,7 +34,7 @@ for (const loading of ['bootstrap', 'authentication'] as const) {
     }, loading);
     await expect(page.locator('#campus-filter')).toHaveValue('other-campus');
     await page.locator('#campus-filter').selectOption('');
-    await page.locator('[data-page="review-panel"]').click();
+    await (await sectionLink(page, 'review-panel')).click();
     await page.locator('[data-open-review="synthetic-review"]').click();
     // Assessed, the criterion is no longer where the parecer starts: the reviewer opens it again.
     const kept = await openFirstCriterion(page);

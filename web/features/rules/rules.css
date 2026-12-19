@@ -117,6 +117,10 @@
 .rules-compact {
   max-width: 720px;
 }
+/* The text is read in a column, whatever the width the tables take. */
+.rules-page :is(p, ol, ul) {
+  max-width: 72ch;
+}
 .rules-history {
   display: grid;
   gap: 12px;

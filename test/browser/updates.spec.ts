@@ -4,6 +4,7 @@ import type { EditorSession } from '../../web/features/calendar-editor/session/e
 import type { FormDrafts } from '../../web/shared/forms/drafts.tsx';
 import { startUpdateServer } from './update-server.ts';
 import { selectEditorSection } from './editor-navigation.ts';
+import { sectionLink } from './portal-sections.ts';
 
 declare global {
   interface Window {
@@ -175,7 +176,7 @@ test('a clean production tab moves from A to B only on a workspace menu click', 
   server.select('b');
   await observeNewVersion(page);
   await expect(page.locator('html')).toHaveAttribute('data-old-document', 'yes');
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(page).toHaveURL(server.origin + '/regras');
   await expect(
     page.getByRole('heading', { name: 'Regras do calendário de 2027', exact: true }),
@@ -204,7 +205,7 @@ test('a detached draft blocks manual and menu updates without submitting or disc
   await page.goto(server.origin + '/calendarios');
   await page.getByRole('button', { name: 'Novo calendário' }).click();
   await page.locator('#calendar-offer-subsequente').check();
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   const warning = page.waitForEvent('dialog');
   const reload = page.reload({ timeout: 1000 }).catch(() => undefined);
   const dialog = await warning;
@@ -218,7 +219,7 @@ test('a detached draft blocks manual and menu updates without submitting or disc
   await observeNewVersion(page);
   await expect(page.locator('.portal-update')).toContainText(/para atualizar\./);
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   await page.getByRole('button', { name: 'Novo calendário' }).click();
   await expect(page.locator('#calendar-offer-subsequente')).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-old-document', 'yes');
@@ -302,8 +303,7 @@ for (const { width, switchIdentity } of [
       predicate: (request) => request.isNavigationRequest() && request.url().endsWith('/regras'),
       timeout: 25_000,
     });
-    if (width === 390) await page.getByRole('button', { name: 'Navegação · Calendários' }).click();
-    await page.locator('[data-page="rules"]').click({ noWaitAfter: true });
+    await (await sectionLink(page, 'rules')).click({ noWaitAfter: true });
     await arrival;
     await expect.poll(() => visible?.text).toContain('Atualizando portal…');
     expect(visible?.inert).toBe(true);
@@ -336,12 +336,12 @@ test('a failed screen chunk preserves detached drafts and the exact draft owner'
     window.updateOwners = { editor: window.updateEditor, drafts: window.updateDrafts };
   });
   await page.route('**/assets/AccountsPage-*.js', (route) => route.abort('failed'));
-  await page.locator('[data-page="accounts"]').click();
+  await (await sectionLink(page, 'accounts')).click();
   await expect(
     page.getByRole('heading', { name: 'Não foi possível abrir esta página' }),
   ).toBeVisible();
   expect(await page.evaluate(() => window.updateOwners?.drafts === window.updateDrafts)).toBe(true);
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   await page.getByRole('button', { name: 'Novo calendário' }).click();
   await expect(page.locator('#calendar-offer-subsequente')).toBeChecked();
 });
@@ -439,7 +439,7 @@ test('private tokens and unavailable storage cannot authorize an update', async 
   await other.evaluate(() => {
     document.documentElement.dataset.oldDocument = 'yes';
   });
-  await other.locator('[data-page="rules"]').click();
+  await (await sectionLink(other, 'rules')).click();
   await expect(
     other.getByRole('heading', { name: 'Regras do calendário de 2027', exact: true }),
   ).toBeVisible();
@@ -457,7 +457,7 @@ test('CSS failure retries the original production URL before displaying the reco
     failed.push(route.request().url());
     return route.abort('failed');
   });
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(
     page.getByRole('heading', { name: 'Não foi possível abrir esta página' }),
   ).toBeVisible();
@@ -495,7 +495,7 @@ test('a private submission remains protected after its form unmounts', async ({
   await page.evaluate(() => {
     document.documentElement.dataset.oldDocument = 'yes';
   });
-  await page.locator('[data-page="campuses"]').click();
+  await (await sectionLink(page, 'campuses')).click();
   await expect(page.locator('html')).toHaveAttribute('data-old-document', 'yes');
   await expect(page.locator('.portal-update')).toContainText(/para atualizar\./);
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);
@@ -529,7 +529,7 @@ test('manual verification is cancelled by editing, and filters alone allow a lat
   await page.locator('#calendar-offer-subsequente').uncheck();
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
   // Modified menu clicks retain native browser behavior and never authorize an update.
-  await page.locator('[data-page="rules"]').click({ modifiers: ['Control'] });
+  await (await sectionLink(page, 'rules')).click({ modifiers: ['Control'] });
   await expect(page.locator('html')).toHaveAttribute('data-old-document', 'yes');
   // Explicit manual action rechecks, then reloads this URL without another form submission.
   server.select('b');
@@ -551,14 +551,14 @@ test('stale evidence follows SPA and only a future gesture may replace the docum
     document.documentElement.dataset.oldDocument = 'yes';
   });
   await page.clock.fastForward(31_000);
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(
     page.getByRole('heading', { name: 'Regras do calendário de 2027', exact: true }),
   ).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-old-document', 'yes');
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
   server.select('b');
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-old-document');
 });
 
@@ -586,13 +586,13 @@ test('back-forward cache restores the old clean document without unlocking a dif
     document.documentElement.dataset.oldDocument = 'yes';
   });
   server.select('b');
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-old-document');
   await page.goBack({ waitUntil: 'commit' });
   await expect(page.locator('html')).toHaveAttribute('data-old-document', 'yes');
   await expect(page.locator('html')).toHaveAttribute('data-persisted', 'true');
   await expect(page.locator('.portal-update-scope')).toHaveJSProperty('inert', false);
-  await page.locator('[data-page="institution-events"]').click();
+  await (await sectionLink(page, 'institution-events')).click();
   await expect(page).toHaveURL(server.origin + '/eventos-institucionais');
   await expect(page.locator('html')).toHaveAttribute('data-old-document', 'yes');
   expect(
@@ -610,18 +610,18 @@ test('going offline after a recent observation never replaces the current docume
   const server = await startUpdateServer(cleanup, 'portal-navigation');
   await page.clock.install();
   await page.goto(server.origin + '/calendarios');
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(
     page.getByRole('heading', { name: 'Regras do calendário de 2027', exact: true }),
   ).toBeVisible();
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   server.selectManifest('b');
   await observeNewVersion(page);
   await page.evaluate(() => {
     document.documentElement.dataset.oldDocument = 'yes';
   });
   await context.setOffline(true);
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(
     page.getByRole('heading', { name: 'Regras do calendário de 2027', exact: true }),
   ).toBeVisible();
@@ -700,13 +700,13 @@ test('a document that loads its origin after an update exposes manual recovery a
   await page.goto(server.origin + '/calendarios');
   await expect(page.getByText('Uma nova versão do portal está disponível.')).toBeVisible();
   // Keep HTML in A to model a stale document response while the public manifest reports B.
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(page.getByText(/A atualização anterior voltou à versão de origem/)).toBeVisible();
   await page.evaluate(() => {
     document.documentElement.dataset.returned = 'yes';
   });
   await page.clock.fastForward(600_001);
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   await expect(page.locator('html')).toHaveAttribute('data-returned', 'yes');
   expect(
     await page.evaluate(() =>
@@ -780,18 +780,18 @@ test('a removed A chunk after serving B keeps drafts editable until protected re
   const missing = page.waitForResponse(
     (response) => response.url().includes('/assets/') && response.status() === 404,
   );
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await missing;
   await expect(
     page.getByRole('heading', { name: 'Não foi possível abrir esta página' }),
   ).toBeVisible();
   expect(await page.evaluate(() => window.updateOwners?.drafts === window.updateDrafts)).toBe(true);
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   await page.getByRole('button', { name: 'Novo calendário' }).click();
   await expect(page.locator('#calendar-offer-subsequente')).toBeChecked();
   await page.locator('#calendar-offer-subsequente').uncheck();
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(
     page.getByRole('heading', { name: 'Regras do calendário de 2027', exact: true }),
   ).toBeVisible();
@@ -813,7 +813,7 @@ test('a successful A to B to A rollback does not report a failed update', async 
   await expect(page.getByText('Uma nova versão do portal está disponível.')).toBeVisible();
   server.select('b');
   const arrivedB = page.waitForResponse((response) => response.url().endsWith('/version.json'));
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await arrivedB;
   await expect(
     page.getByRole('heading', { name: 'Regras do calendário de 2027', exact: true }),
@@ -821,7 +821,7 @@ test('a successful A to B to A rollback does not report a failed update', async 
   server.selectManifest('a');
   await observeNewVersion(page);
   server.select('a');
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   await expect(page.locator('#calendar-list')).toBeVisible();
   await expect(page.getByText(/A atualização anterior voltou à versão de origem/)).toHaveCount(0);
   const attempts = await page.evaluate(() =>

@@ -44,16 +44,13 @@ test('the parecer takes the window, with the way back and its parts in the bar',
   page,
   fixtureServer,
 }) => {
-  const content = page.locator('.portal-content');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(await fixtureServer('review'));
-  await expect(page.locator('[data-open-review]').first()).toBeVisible();
-  const beside = (await content.boundingBox())!;
   await page.locator('[data-open-review]').first().click();
   await expect(page.getByRole('region', { name: 'Calendário' })).toBeVisible();
-  // From one edge of the window to the other, past where the navigation and the margins were.
-  const wide = (await content.boundingBox())!;
-  expect(wide.x).toBeLessThan(beside.x / 4);
+  // From one edge of the window to the other, with only the breathing room of a panel.
+  const wide = (await page.locator('.portal-workspace').boundingBox())!;
+  expect(wide.x).toBeLessThanOrEqual(16);
   expect(1440 - (wide.x + wide.width)).toBeCloseTo(wide.x, 0);
 
   // The bar is the page's: the way back, which calendar it is and its parts.

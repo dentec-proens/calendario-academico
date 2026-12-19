@@ -21,10 +21,8 @@ declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
     title?: string;
     page?: PortalPageId;
-    /** Parent page linked above the heading of a detail page. */
+    /** Parent page a detail page leads back to, in place of the way to the other sections. */
     back?: PortalPageId;
-    /** Work that takes the whole width: the page comes without the portal navigation beside it. */
-    wide?: boolean;
     creating?: boolean;
     fromCopy?: boolean;
   }
@@ -186,7 +184,6 @@ const review = createRoute({
     title: 'Parecer do calendário',
     page: 'review-panel',
     back: 'review-panel',
-    wide: true,
   },
 });
 const campuses = createRoute({

@@ -5,7 +5,7 @@ for (const width of [1440, 390]) {
   test(`audit navigation and responsive records at ${width}px`, async ({ page, fixtureServer }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
     await page.goto(await fixtureServer('portal'));
-    if (width === 390) await page.locator('.sidebar-toggle').click();
+    await page.locator('.sections-toggle').click();
     const navigation = page.locator('#portal-navigation');
     const link = navigation.getByRole('link', {
       name: 'Registros',

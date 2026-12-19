@@ -6,6 +6,7 @@ import {
 import { test, expect } from './test.ts';
 import { configureOffer, savedState, selectEditorSection } from './editor-navigation.ts';
 import type {} from '../fixtures/editor-client.ts';
+import { sectionLink } from './portal-sections.ts';
 
 async function addUndergraduateOffer(
   page: Page,
@@ -234,13 +235,9 @@ for (const width of [1440, 390]) {
       '#calendar-offer-graduacao-organization [data-choice="semestral"]',
     );
     await semestral.click();
-    if (!(await page.locator('[data-page="accounts"]').isVisible()))
-      await page.locator('.sidebar-toggle').click();
-    await page.locator('[data-page="accounts"]').click();
+    await (await sectionLink(page, 'accounts')).click();
     await expect(page.locator('#user-list')).toBeVisible();
-    if (!(await page.locator('[data-page="calendars"]').isVisible()))
-      await page.locator('.sidebar-toggle').click();
-    await page.locator('[data-page="calendars"]').click();
+    await (await sectionLink(page, 'calendars')).click();
     await page.locator('#calendars .collection-heading button').click();
     await expect(page.locator('#calendar-offer-integrado')).toBeChecked();
     await expect(page.locator('#calendar-offer-graduacao')).toBeChecked();

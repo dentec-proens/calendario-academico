@@ -1,4 +1,5 @@
 import { test, expect } from './test.ts';
+import { sectionLink } from './portal-sections.ts';
 
 for (const width of [1440, 390]) {
   test(`page navigation delays its accessible loading bar at ${width}px`, async ({
@@ -19,8 +20,7 @@ for (const width of [1440, 390]) {
     });
     await page.clock.install();
     await page.clock.pauseAt(new Date());
-    if (width === 390) await page.locator('.sidebar-toggle').click();
-    await page.locator('[data-page="rules"]').click();
+    await (await sectionLink(page, 'rules')).click();
     const loading = page.locator('.loading-indicator');
     await expect(loading).toHaveCount(1);
     await page.clock.runFor(199);
@@ -73,7 +73,7 @@ test('a page loaded before 200 ms leaves no loading bar or pending timer', async
   });
   await page.clock.install();
   await page.clock.pauseAt(new Date());
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(page.locator('.loading-indicator')).toHaveCount(1);
   await page.clock.runFor(100);
   await expect(page.locator('.loading-indicator-bar')).toHaveCount(0);

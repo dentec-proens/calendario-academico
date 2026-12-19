@@ -1,4 +1,5 @@
 import { test, expect } from './test.ts';
+import { sectionLink } from './portal-sections.ts';
 
 test('admin manages campus SEI and manual flow independently and expands multiple calendars', async ({
   page,
@@ -103,7 +104,8 @@ test('reviewer edits SEI for unpublished campuses but sees no manual-flow contro
   await page.goto(origin + '/campi?campus-overview=1&role=PARECERISTA');
 
   await expect(page.locator('#campus-list')).toBeVisible();
-  await expect(page.locator('[data-page="campuses"]')).toBeVisible();
+  await expect(await sectionLink(page, 'campuses')).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.locator('[data-manual-flow]')).toHaveCount(0);
 
   // Published campus (Londrina) hides SEI editing for reviewers; unpublished campus (Palmas) allows it.

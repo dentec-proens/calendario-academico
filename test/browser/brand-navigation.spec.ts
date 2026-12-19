@@ -86,7 +86,7 @@ for (const width of [1440, 390]) {
     await expect(page).toHaveURL(origin + '/calendarios');
   });
 
-  test(`the institutional header returns home with mouse and keyboard at ${width}px`, async ({
+  test(`the brand in the bar returns home with mouse and keyboard at ${width}px`, async ({
     page,
     fixtureServer,
   }) => {
@@ -96,7 +96,6 @@ for (const width of [1440, 390]) {
     const brand = page.getByRole('link', { name: 'Calendários Acadêmicos — página inicial' });
     const logo = brand.getByRole('img', { name: 'Instituto Federal do Paraná' });
     await expect(brand).toHaveAttribute('href', '/');
-    await expect(brand).toContainText('PROENS');
     await expect(logo).toBeVisible();
     await expect
       .poll(() => logo.evaluate((image) => (image as HTMLImageElement).naturalWidth))
@@ -125,3 +124,17 @@ for (const width of [1440, 390]) {
     expect(documentRequests).toBe(0);
   });
 }
+
+test('the pages before the portal keep the header of the institution', async ({
+  page,
+  fixtureServer,
+}) => {
+  const origin = new URL(await fixtureServer('portal')).origin;
+  await page.goto(origin + '/ativar-conta');
+  const brand = page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Calendários Acadêmicos — página inicial' });
+  await expect(brand).toContainText('Calendários Acadêmicos');
+  await expect(brand).toContainText('PROENS');
+  await expect(page.getByRole('navigation', { name: 'Seções do portal' })).toHaveCount(0);
+});
