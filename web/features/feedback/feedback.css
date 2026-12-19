@@ -14,7 +14,7 @@
 }
 /* The header wraps below the brand on narrow screens: the group spans the second line. */
 @media (max-width: 700px) {
-  .header-actions {
+  .site-header .header-actions {
     width: 100%;
     justify-content: space-between;
   }

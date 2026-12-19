@@ -1,10 +1,11 @@
 import { useUpdateNavigation } from '../updates/UpdateProvider.tsx';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useRouterState, useSearch } from '@tanstack/react-router';
 import {
   Building2,
   CalendarDays,
   CalendarRange,
+  ChevronDown,
   ClipboardCheck,
   ListChecks,
   Menu,
@@ -38,12 +39,6 @@ export default function WorkspaceLayout() {
   const previous = useRef(location.pathname);
   const title = metadata?.title ?? 'Calendários';
   const page = metadata?.page;
-  const administration =
-    page === 'review-panel' ||
-    page === 'campuses' ||
-    page === 'accounts' ||
-    page === 'online-users' ||
-    (page === 'logs' && info.user.role !== 'CAMPUS');
   const navigation: NavigationItem[] = [
     ...(permissions.editCalendars
       ? [{ id: 'calendars', to: portalPaths.calendars, label: 'Calendários', Icon: CalendarDays }]
@@ -113,13 +108,40 @@ export default function WorkspaceLayout() {
     });
     return () => cancelAnimationFrame(frame);
   }, [activePath, metadata?.creating, title]);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const sections = useRef<HTMLElement>(null);
+  // Open only at the page it was opened on: leaving it, also by the browser's own way back,
+  // closes it for good, so that coming back does not find it open.
+  if (openAt !== null && openAt !== location.pathname) setOpenAt(null);
+  const open = openAt === location.pathname;
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!sections.current?.contains(event.target as Node)) setOpenAt(null);
+    };
+    // On the document: a click may open it without giving the button the focus.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpenAt(null);
+      toggle.current?.focus();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
   function links(items: NavigationItem[]) {
     return items.map(({ id, to, label, Icon }) => (
       <Link
-        onClick={updateNavigation ?? undefined}
+        onClick={(event) => {
+          setOpenAt(null);
+          updateNavigation?.(event);
+        }}
         key={id}
         to={to}
-        className={'sidebar-link' + (page === id ? ' active' : '')}
+        className={'section-link' + (page === id ? ' active' : '')}
         data-page={id}
         id={id === 'accounts' ? 'admin-tab' : id === 'review-panel' ? 'review-tab' : undefined}
         aria-current={page === id ? 'page' : undefined}
@@ -128,71 +150,82 @@ export default function WorkspaceLayout() {
       </Link>
     ));
   }
-  const Trail = metadata?.wide ? AppBar : Fragment;
   return (
-    <section
-      id="workspace"
-      className="portal-workspace"
-      data-area={administration ? 'admin' : 'shared'}
-      data-wide={metadata?.wide || undefined}
-    >
-      <a className="skip-navigation" href="#panel-title">
-        Ir para o conteúdo
-      </a>
-      {/* A wide page keeps only the way back: the navigation would take the room its work needs. */}
-      {metadata?.wide ? null : (
-        <>
-          <Button
-            type="button"
-            variant="secondary"
-            className="sidebar-toggle"
-            aria-expanded={openAt === location.pathname}
-            aria-controls="portal-navigation"
-            onClick={() => setOpenAt(openAt === location.pathname ? null : location.pathname)}
+    <section id="workspace" className="portal-workspace">
+      <AppBar region="title">
+        {back ? (
+          // A page under another leads back to it, with the list as it was left.
+          <BackLink to={back.to} search={{ campus, situacao, responsavel, aba, busca }}>
+            {back.label}
+          </BackLink>
+        ) : (
+          <nav
+            id="portal-navigation"
+            className="portal-navigation"
+            aria-label="Seções do portal"
+            ref={sections}
+            onBlur={(event) => {
+              // Focus that leaves for the page closes it; a click that takes focus nowhere does not.
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+                setOpenAt(null);
+            }}
           >
-            <Menu size={18} aria-hidden="true" /> Navegação · {title}
-          </Button>
-          <aside className="portal-sidebar" data-open={openAt === location.pathname}>
-            <nav id="portal-navigation" aria-label="Seções do portal">
-              <div className="navigation-group shared-navigation">
-                <h2>Calendários e referências</h2>
+            {/* The name of the page is the way to the others. */}
+            <Button
+              type="button"
+              variant="secondary"
+              className="sections-toggle"
+              ref={toggle}
+              aria-expanded={open}
+              aria-controls="portal-sections"
+              onClick={() => setOpenAt(open ? null : location.pathname)}
+            >
+              <Menu className="sections-toggle__mark" size={18} aria-hidden="true" />
+              <span className="sections-toggle__label">{title}</span>
+              <ChevronDown className="sections-toggle__chevron" size={16} aria-hidden="true" />
+            </Button>
+            <div id="portal-sections" className="portal-sections" hidden={!open}>
+              <div
+                className="navigation-group shared-navigation"
+                role="group"
+                aria-labelledby="shared-navigation-title"
+              >
+                <p id="shared-navigation-title" className="navigation-group__title">
+                  Calendários e referências
+                </p>
                 {!permissions.selectCampus ? (
-                  <p>{info.campuses.find((campus) => campus.id === info.user.campusId)?.name}</p>
+                  <p className="navigation-group__campus">
+                    {info.campuses.find((campus) => campus.id === info.user.campusId)?.name}
+                  </p>
                 ) : null}
                 {links(navigation)}
               </div>
               {administrative.length ? (
-                <div className="navigation-group admin-navigation">
-                  <h2>Administração</h2>
+                <div
+                  className="navigation-group admin-navigation"
+                  role="group"
+                  aria-labelledby="admin-navigation-title"
+                >
+                  <p id="admin-navigation-title" className="navigation-group__title">
+                    Administração
+                  </p>
                   {links(administrative)}
                 </div>
               ) : null}
-            </nav>
-          </aside>
-        </>
-      )}
-      <div className="portal-content">
-        {back ? (
-          // A wide page has its way back in the bar, with the rest of what it works with.
-          <Trail>
-            <BackLink to={back.to} search={{ campus, situacao, responsavel, aba, busca }}>
-              {back.label}
-            </BackLink>
-          </Trail>
+            </div>
+          </nav>
+        )}
+        {!status.hosted ? (
+          <p id="deployment-note" className="app-bar__note">
+            Desenvolvimento
+          </p>
         ) : null}
-        {/* The bar names a wide page by what it works on; its title stays for who does not see it. */}
-        <div className={metadata?.wide ? 'workspace-heading visually-hidden' : 'workspace-heading'}>
-          <h1 id="panel-title" ref={heading} tabIndex={-1}>
-            {title}
-          </h1>
-          {!status.hosted ? (
-            <p id="deployment-note" className="help">
-              Desenvolvimento
-            </p>
-          ) : null}
-        </div>
-        <Outlet />
-      </div>
+      </AppBar>
+      {/* The bar names the page; its title stays here for who does not see the bar. */}
+      <h1 id="panel-title" className="visually-hidden" ref={heading} tabIndex={-1}>
+        {title}
+      </h1>
+      <Outlet />
     </section>
   );
 }

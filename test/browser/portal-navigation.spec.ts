@@ -1,4 +1,5 @@
 import { test, expect } from './test.ts';
+import { sectionLink } from './portal-sections.ts';
 
 for (const width of [1440, 390]) {
   test(`collection opening preserves a control selected before the deferred heading focus at ${width}px`, async ({
@@ -88,7 +89,7 @@ test('calendar creation asks for year and offers and previews the draft name', a
   await page.getByLabel('Graduação', { exact: true }).uncheck();
   await expect(page.locator('#calendar-offer-graduacao-organization')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Criar rascunho' })).toBeVisible();
-  await page.locator('[data-page="accounts"]').click();
+  await (await sectionLink(page, 'accounts')).click();
 });
 
 test('creation requires the label, which completes the previewed name', async ({
@@ -240,7 +241,7 @@ test('portal shares each subject across roles while preserving drafts, scoped co
     });
   await expect(page.locator('[data-page="institution-events"]')).toHaveCount(1);
   await expect(page.locator('[data-page="manage-events"]')).toHaveCount(0);
-  await expect(page.locator('.portal-sidebar')).not.toContainText(/Todos os campi/);
+  await expect(page.locator('#portal-sections')).not.toContainText(/Todos os campi/);
   await expect(page.locator('#create-calendar')).toBeHidden();
   await page.locator('#calendars .collection-heading button').click();
   await expect(page.locator('#create-calendar')).toBeVisible();
@@ -295,7 +296,7 @@ test('portal shares each subject across roles while preserving drafts, scoped co
       .evaluate((node) => new FormData(node as HTMLFormElement).getAll('calendar-offer')),
     'each marked offer remains a named successful control',
   ).toEqual(['integrado']);
-  await page.locator('[data-page="accounts"]').click();
+  await (await sectionLink(page, 'accounts')).click();
   await expect(page.locator('#user-list')).toBeVisible();
   await expect(page.locator('#campus-list')).toBeHidden();
   await expect(page.locator('#user-form')).toBeHidden();
@@ -406,17 +407,17 @@ test('portal shares each subject across roles while preserving drafts, scoped co
       .evaluate((node) => getComputedStyle(node.closest('label')!).fontWeight),
   ).toBe('600');
   await page.locator('#user-name').fill('Nome ainda não enviado');
-  await page.locator('[data-page="campuses"]').click();
+  await (await sectionLink(page, 'campuses')).click();
   await expect(page.locator('#campus-list')).toBeVisible();
   await expect(page.locator('#user-list')).toBeHidden();
   expect(new URL(page.url()).pathname).toBe('/campi');
   await page.goBack();
   await expect(page.locator('#user-form')).toBeVisible();
   await expect(page.locator('input#user-name')).toHaveValue('Nome ainda não enviado');
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   await page.getByRole('button', { name: 'Novo calendário' }).click();
   await expect(page.locator('#calendar-offer-integrado')).toBeChecked();
-  await page.locator('[data-page="institution-events"]').click();
+  await (await sectionLink(page, 'institution-events')).click();
   await page.locator('[data-edit="synthetic-event"]').click();
   expect(
     await page
@@ -424,24 +425,23 @@ test('portal shares each subject across roles while preserving drafts, scoped co
       .evaluate((node) => getComputedStyle(node.closest('label')!).fontWeight),
   ).toBe('600');
   await page.locator('#catalogue-name').fill('Evento em edição');
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(page.locator('#catalogue-form')).toBeHidden();
-  await page.locator('[data-page="institution-events"]').click();
+  await (await sectionLink(page, 'institution-events')).click();
   await page.locator('[data-edit="synthetic-event"]').click();
   await expect(page.locator('input#catalogue-name')).toHaveValue('Evento em edição');
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('.portal-sidebar')).toBeHidden();
-  await page.locator('.sidebar-toggle').click();
-  await expect(page.locator('.portal-sidebar')).toBeVisible();
-  await page.locator('[data-page="campuses"]').click();
-  await expect(page.locator('.portal-sidebar')).toBeHidden();
+  await expect(page.locator('#portal-sections')).toBeHidden();
+  await page.locator('.sections-toggle').click();
+  await expect(page.locator('#portal-sections')).toBeVisible();
+  await (await sectionLink(page, 'campuses')).click();
+  await expect(page.locator('#portal-sections')).toBeHidden();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBeTruthy();
 
-  await page.locator('.sidebar-toggle').click();
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   await page.getByRole('button', { name: 'Novo calendário' }).click();
   for (const width of [768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
@@ -464,7 +464,7 @@ test('portal shares each subject across roles while preserving drafts, scoped co
   await expect(page.locator('#user-form')).toHaveCount(0);
   await expect(page.locator('#campus-filter')).toHaveCount(0);
   await expect(page.locator('#catalogue-form')).toHaveCount(0);
-  await page.locator('.sidebar-toggle').click();
+  await page.locator('.sections-toggle').click();
   await page.goto(origin + '/eventos-institucionais?role=CAMPUS');
   await expect(page.locator('#catalogue-list')).toBeVisible();
   await expect(page.locator('[data-edit="synthetic-event"]')).toHaveCount(0);
@@ -480,3 +480,98 @@ test('portal shares each subject across roles while preserving drafts, scoped co
   await expect(page.locator('#review-panel')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+for (const width of [1440, 390]) {
+  test(`the name of the page opens the sections of the portal from the bar at ${width}px`, async ({
+    page,
+    fixtureServer,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+    const origin = new URL(await fixtureServer('portal')).origin;
+    await page.goto(origin + '/eventos-institucionais');
+    await expect(page.locator('#catalogue-list')).toBeVisible();
+    const toggle = page.getByRole('navigation', { name: 'Seções do portal' }).getByRole('button');
+    const sections = page.locator('#portal-sections');
+    // The longest name still leaves the bar at its height, with the account in reach.
+    await expect(toggle).toHaveText('Feriados e eventos institucionais');
+    await expect(page.locator('#account')).toBeInViewport({ ratio: 1 });
+    const bar = page.getByRole('banner');
+    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(57);
+    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // It stays at the top of a window with room for it, and what scrolls stops below it.
+    const inset = () =>
+      page.evaluate(() =>
+        parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue('--scroll-inset-top'),
+        ),
+      );
+    if (width === 1440) {
+      await expect(bar).toHaveCSS('position', 'sticky');
+      await expect.poll(inset).toBeGreaterThanOrEqual(56);
+    } else {
+      await expect(bar).toHaveCSS('position', 'relative');
+      await expect.poll(inset).toBe(0);
+    }
+    await expect(sections).toBeHidden();
+
+    // The way past the navigation comes before it, and lands on the title of the page.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Ir para o conteúdo' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#panel-title')).toBeFocused();
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(sections).toBeInViewport({ ratio: 1 });
+    const links = sections.getByRole('link');
+    await expect(links).toHaveText([
+      'Calendários',
+      'Feriados e eventos institucionais',
+      'Regras do calendário',
+      'Revisões e pareceres',
+      'Campi',
+      'Contas e acessos',
+      'Usuários online',
+      'Registros',
+    ]);
+    await expect(sections.locator('[aria-current="page"]')).toHaveText(
+      'Feriados e eventos institucionais',
+    );
+    const heights = await links.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().height),
+    );
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+
+    // Esc closes it and gives the focus back; so does leaving it, without taking the focus.
+    await page.keyboard.press('Tab');
+    await expect(links.first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(sections).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await toggle.click();
+    await page.mouse.click(width - 20, 700);
+    await expect(sections).toBeHidden();
+    await toggle.click();
+    await page.locator('#account').focus();
+    await expect(sections).toBeHidden();
+
+    // The page it is on closes it too, and stays.
+    await toggle.click();
+    await sections.locator('[aria-current="page"]').click();
+    await expect(sections).toBeHidden();
+    await expect(page).toHaveURL(origin + '/eventos-institucionais');
+
+    // Left open, it is closed for who comes back through the browser's history.
+    await page.goto(origin + '/regras');
+    await expect(page.locator('.rules-page')).toBeVisible();
+    await toggle.click();
+    await page.goBack();
+    await expect(page.locator('#catalogue-list')).toBeVisible();
+    await page.goForward();
+    await expect(page.locator('.rules-page')).toBeVisible();
+    await expect(sections).toBeHidden();
+  });
+}

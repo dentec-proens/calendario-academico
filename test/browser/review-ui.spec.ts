@@ -2109,8 +2109,8 @@ test.describe('on a touch screen', () => {
     const marks = await page
       .locator(
         [
-          'header[data-app-bar] .ui-back-link',
-          'header[data-app-bar] .header-suggestions',
+          '.app-bar .ui-back-link',
+          '.app-bar .header-suggestions',
           '#review-editor',
           '.review-bar .ui-button',
         ].join(', '),

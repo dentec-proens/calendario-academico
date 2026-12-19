@@ -1,6 +1,6 @@
 import { roleLabels } from '../../shared/role-labels.ts';
 import UpdateProvider from '../updates/UpdateProvider.tsx';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { LogOut } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
@@ -16,7 +16,8 @@ import { useArrivalFocus } from '../arrival-focus.ts';
 import { FeedbackProvider, SuggestionsButton } from '../../features/feedback/FeedbackProvider.tsx';
 import ReauthDialogHost from '../../components/ReauthDialog.tsx';
 import ifprLogo from '../../assets/ifpr-logo-horizontal.png';
-import { AppBarSlotProvider } from '../AppBar.tsx';
+import ifprSymbol from '../../assets/ifpr-simbolo.png';
+import { AppBarRegionsProvider } from '../AppBar.tsx';
 import { trackScrollInset } from '../../scroll.ts';
 import { useMediaQuery } from '../../media.ts';
 
@@ -26,16 +27,22 @@ export default function RootLayout() {
   const accessDenied = useRouterState({
     select: (state) => state.location.search.aviso === 'acesso-negado',
   });
-  // A page that takes the whole window puts its own work in the bar, in place of the brand.
-  const wide = useRouterState({ select: (state) => !!state.matches.at(-1)?.staticData.wide });
+  // The pages of the portal share the bar of an application, which they fill with what they work
+  // with; the pages before it, and the ones that stand alone, keep the institution's header.
+  const app = useRouterState({
+    select: (state) =>
+      state.matches.some((match) => match.routeId === '/_authenticated/_workspace'),
+  });
   const bar = useRef<HTMLElement>(null);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  // Such a bar stays at the top of a window with room for it, and what else sticks there stacks
+  const [title, setTitle] = useState<HTMLElement | null>(null);
+  const [page, setPage] = useState<HTMLElement | null>(null);
+  const regions = useMemo(() => (app ? { title, page } : {}), [app, title, page]);
+  // The bar stays at the top of a window with room for it, and what else sticks there stacks
   // below it; the same condition as the stylesheet, so both always agree.
   const sticks = useMediaQuery('(min-width: 900px) and (min-height: 561px)');
   useEffect(() => {
-    if (wide && sticks && bar.current) return trackScrollInset(bar.current);
-  }, [wide, sticks]);
+    if (app && sticks && bar.current) return trackScrollInset(bar.current);
+  }, [app, sticks]);
   const editorPath = parseEditorPath(pathname);
   const identity = session.info ? sessionIdentity(session.info.user) : 'public';
   const user = session.info?.user;
@@ -60,9 +67,25 @@ export default function RootLayout() {
     <FormDraftProvider key={identity} identity={identity}>
       <UpdateProvider>
         <FeedbackProvider>
-          <header ref={bar} data-app-bar={wide || undefined}>
-            {wide ? (
-              <div className="app-bar__page" ref={setSlot} />
+          {/* Before the bar, so that it skips the navigation the bar holds, once there is a page. */}
+          {app && session.info && !session.isLoading && !paused ? (
+            <a className="skip-navigation" href="#panel-title">
+              Ir para o conteúdo
+            </a>
+          ) : null}
+          <header ref={bar} className={app ? 'app-bar' : 'site-header'}>
+            {app ? (
+              <>
+                <Link
+                  to="/"
+                  className="app-bar__brand"
+                  aria-label="Calendários Acadêmicos — página inicial"
+                >
+                  <img src={ifprSymbol} width={19} height={26} alt="Instituto Federal do Paraná" />
+                </Link>
+                <div className="app-bar__title" ref={setTitle} />
+                <div className="app-bar__page" ref={setPage} />
+              </>
             ) : (
               <Link to="/" className="brand" aria-label="Calendários Acadêmicos — página inicial">
                 <img src={ifprLogo} width={235} height={54} alt="Instituto Federal do Paraná" />
@@ -106,7 +129,7 @@ export default function RootLayout() {
               </Button>
             ) : null}
           </header>
-          <AppBarSlotProvider value={wide ? slot : null}>
+          <AppBarRegionsProvider value={regions}>
             <main id="app-main" ref={main}>
               {!editorPath && (
                 <div id="message" role="status" aria-live="polite">
@@ -143,7 +166,7 @@ export default function RootLayout() {
                 {session.isLoading || paused ? null : <Outlet />}
               </fieldset>
             </main>
-          </AppBarSlotProvider>
+          </AppBarRegionsProvider>
         </FeedbackProvider>
         <ReauthDialogHost />
         <DevelopmentTools />

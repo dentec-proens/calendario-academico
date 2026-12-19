@@ -2,6 +2,7 @@ import { test, expect } from './test.ts';
 import type {} from '../fixtures/portal-router-client.ts';
 
 import type { Page } from '@playwright/test';
+import { sectionLink } from './portal-sections.ts';
 
 async function remoteCatalogue(page: Page) {
   await page.evaluate(() => {
@@ -26,7 +27,7 @@ test('dirty institutional event keeps its original revision and cannot overwrite
   await page.locator('#catalogue-name').fill('Edição local em andamento');
   await remoteCatalogue(page);
   await expect(page.locator('#catalogue-name')).toHaveValue('Edição local em andamento');
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await page.goBack();
   await expect(page.locator('#catalogue-name')).toHaveValue('Edição local em andamento');
   await page.locator('#catalogue-form button[type="submit"]').click();

@@ -1,17 +1,28 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-const AppBarSlot = createContext<HTMLElement | null>(null);
+/**
+ * The parts of the bar at the top of the window that the pages below fill: `title` says where one
+ * is and leads elsewhere, and belongs to the layout; `page` is what the page works with.
+ */
+export type AppBarRegion = 'title' | 'page';
 
-/** Gives the pages below the place in the bar at the top of the window, once it is there. */
-export const AppBarSlotProvider = AppBarSlot.Provider;
+const AppBarRegions = createContext<Partial<Record<AppBarRegion, HTMLElement | null>>>({});
+
+/** Gives the pages below the parts of the bar, once they are there. */
+export const AppBarRegionsProvider = AppBarRegions.Provider;
 
 /**
- * What a page that takes the whole window works with, shown in the bar at its top: where it is, its
- * parts and its decisions, always in reach while the page scrolls. Nothing is drawn on a page that
- * has no such bar.
+ * Shows its content in the bar at the top of the window, always in reach while the page scrolls.
+ * Nothing is drawn on a page that has no such bar.
  */
-export function AppBar({ children }: { children: ReactNode }) {
-  const slot = useContext(AppBarSlot);
-  return slot ? createPortal(children, slot) : null;
+export function AppBar({
+  region = 'page',
+  children,
+}: {
+  region?: AppBarRegion;
+  children: ReactNode;
+}) {
+  const element = useContext(AppBarRegions)[region];
+  return element ? createPortal(children, element) : null;
 }

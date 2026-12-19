@@ -24,7 +24,8 @@ body {
 a {
   color: var(--ui-link);
 }
-header {
+/* The institution's header, on the pages before the portal and the ones that stand alone. */
+.site-header {
   display: flex;
   align-items: center;
   gap: 15px;
@@ -310,7 +311,7 @@ footer {
   display: none !important;
 }
 @media (max-width: 700px) {
-  header {
+  .site-header {
     padding: 15px;
     flex-wrap: wrap;
   }

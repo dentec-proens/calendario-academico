@@ -1,5 +1,6 @@
 import { rulesetVersion } from '../../src/domain/policies/consup-292-2027/history.ts';
 import { test, expect } from './test.ts';
+import { sectionLink } from './portal-sections.ts';
 
 for (const role of ['ADMIN', 'CAMPUS', 'PARECERISTA'] as const)
   test(`${role} reads the current calendar rules from the shared menu`, async ({
@@ -8,7 +9,7 @@ for (const role of ['ADMIN', 'CAMPUS', 'PARECERISTA'] as const)
   }) => {
     const origin = new URL(await fixtureServer('portal')).origin;
     await page.goto(`${origin}/eventos-institucionais?role=${role}`);
-    const link = page.locator('.shared-navigation [data-page="rules"]');
+    const link = (await sectionLink(page, 'rules')).and(page.locator('.shared-navigation a'));
     await expect(link).toHaveText('Regras do calendário');
     await link.click();
     await expect(page).toHaveURL(/\/regras/);

@@ -29,6 +29,16 @@ test('portal calendar dashboard', async ({ page, fixtureServer }) => {
   await expect(page).toHaveScreenshot('portal-dashboard.png', { fullPage: true });
 });
 
+test('sections of the portal open from the bar', async ({ page, fixtureServer }) => {
+  const origin = new URL(await fixtureServer('portal')).origin;
+  await page.goto(origin + '/eventos-institucionais');
+  await expect(page.locator('#catalogue-list')).toBeVisible();
+  await page.locator('.sections-toggle').click();
+  await expect(page.locator('#portal-sections')).toBeVisible();
+  await assertNoOverflow(page);
+  await expect(page).toHaveScreenshot('portal-sections.png');
+});
+
 test('portal calendar gallery of a campus profile', async ({ page, fixtureServer }) => {
   await page.goto(`${await fixtureServer('portal')}?role=CAMPUS`);
   await expect(page.locator('#calendar-list')).toContainText('Calendário de teste');

@@ -2,6 +2,7 @@ import { test, expect } from './test.ts';
 import type {} from '../fixtures/editor-client.ts';
 import type {} from '../fixtures/portal-router-client.ts';
 import { fillNote, firstNote } from './review-tabs.ts';
+import { sectionLink } from './portal-sections.ts';
 
 test('each collection form supports a direct URL and reload', async ({ page, fixtureServer }) => {
   const origin = new URL(await fixtureServer('portal')).origin;
@@ -47,7 +48,7 @@ test('a delayed calendar creation preserves the section selected during the requ
   await expect
     .poll(() => page.evaluate(() => window.portalRouterTest.pendingMutation))
     .toBe('createCalendar');
-  await page.locator('[data-page="campuses"]').click();
+  await (await sectionLink(page, 'campuses')).click();
   await expect(page.locator('#campus-list')).toBeVisible();
   await page.evaluate(() => window.portalRouterTest.resolvePendingMutation());
   await expect
@@ -73,7 +74,7 @@ test('URL, browser history and collection drafts stay synchronized', async ({
   await page.goForward();
   await expect(page.locator('#create-calendar')).toBeVisible();
   await expect(page.locator('#calendar-offer-subsequente')).toBeChecked();
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(page).toHaveURL(origin + '/regras');
   await page.goBack();
   await expect(page).toHaveURL(origin + '/calendarios/novo');
@@ -99,7 +100,7 @@ test('institutional event editing has a stable record URL and reload restores th
   await expect(page).toHaveURL(origin + editPath);
   await expect(page.locator('#catalogue-name')).toHaveValue('Evento institucional de teste');
   await page.locator('#catalogue-name').fill('Edição ainda não enviada');
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await page.goBack();
   await expect(page.locator('#catalogue-name')).toHaveValue('Edição ainda não enviada');
   await page.locator('#cancel-catalogue').click();
@@ -117,7 +118,7 @@ test('section and record links keep native browser shortcuts and canonical URLs'
 }) => {
   const origin = new URL(await fixtureServer('portal')).origin;
   await page.goto(origin + '/calendarios');
-  const documents = page.locator('[data-page="rules"]');
+  const documents = await sectionLink(page, 'rules');
   await expect(documents).toHaveJSProperty('tagName', 'A');
   await expect(documents).toHaveAttribute('href', '/regras');
   const [newTab] = await Promise.all([
@@ -142,11 +143,10 @@ test('mobile keyboard navigation changes route, closes the menu and focuses the 
   const origin = new URL(await fixtureServer('portal')).origin;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + '/calendarios');
-  await page.locator('.sidebar-toggle').click();
-  await page.locator('[data-page="rules"]').focus();
+  await (await sectionLink(page, 'rules')).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(origin + '/regras');
-  await expect(page.locator('.portal-sidebar')).toBeHidden();
+  await expect(page.locator('#portal-sections')).toBeHidden();
   await expect(page.locator('#panel-title')).toBeFocused();
   await expect(page.locator('.rules-page')).toBeVisible();
   await expect
@@ -254,7 +254,7 @@ test('the review funnel brings its own styles on direct entry and from another p
   await expect(page.locator('.review-funnel')).toHaveCSS('display', 'grid');
   await expect(page.locator('#review-tab-enviado')).toHaveCSS('display', 'grid');
   await page.goto(origin + '/calendarios');
-  await page.getByRole('link', { name: 'Revisões e pareceres' }).click();
+  await (await sectionLink(page, 'review-panel')).click();
   await expect(page.locator('.review-funnel')).toHaveCSS('display', 'grid');
   await expect(page.locator('#review-tab-enviado')).toHaveCSS('display', 'grid');
 });
@@ -364,7 +364,7 @@ test('a delayed review response cannot reopen a section the user already left', 
     .poll(() => page.evaluate(() => window.portalRouterTest.pendingReviewId))
     .toBe('calendar-a');
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
-  await page.locator('[data-page="rules"]').click();
+  await (await sectionLink(page, 'rules')).click();
   await expect(page.locator('.rules-page')).toBeVisible();
   await page.evaluate(() => window.portalRouterTest.resolvePendingReview());
   await expect(page).toHaveURL(origin + '/regras');

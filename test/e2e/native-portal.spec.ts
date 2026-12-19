@@ -12,6 +12,7 @@ import { expect, test } from '../browser/test.ts';
 import { openCriterion } from '../browser/review-tabs.ts';
 import { editorUrl, parseEditorPath, portalPaths } from '../../src/app/routes.ts';
 import { configuredE2ETarget } from '../../scripts/e2e-environment.ts';
+import { sectionLink } from '../browser/portal-sections.ts';
 
 // Native PDF navigation requires Chromium's full browser rather than headless shell.
 test.use({ channel: 'chromium' });
@@ -195,7 +196,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   const memberPassword = 'SyntheticNative!' + Date.now();
 
   await login(page, base, email, password);
-  await page.locator('[data-page="accounts"]').click();
+  await (await sectionLink(page, 'accounts')).click();
   await page.locator('#accounts .collection-heading button').click();
   await page.locator('#user-name').fill(marker);
   await page.locator('#user-email').fill(memberEmail);
@@ -248,7 +249,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   await expect(page.locator('#message')).toContainText('Acesso excluído');
   await guest.close();
 
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   await page.locator('#calendars .collection-heading button').click();
   if (campusId) await page.locator('#calendar-campus').selectOption(campusId);
   await page.locator('#calendar-create-label').fill('Fluxo completo ' + Date.now());
@@ -312,7 +313,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   await expect(page.locator('[data-lifecycle-action="withdraw"]')).toBeVisible();
   await expect(page.locator('#editor-locked')).toContainText('Recolha o envio');
   await page.goto(base);
-  await page.locator('[data-page="review-panel"]').click();
+  await (await sectionLink(page, 'review-panel')).click();
   // Only the holder assesses: assuming from the queue opens the parecer already held.
   await page.locator(`[data-assume-review="${calendarId}"]`).click();
   await expect(page.locator('#review-content')).toBeVisible();
@@ -323,7 +324,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
     .locator(`[data-notes="${criterion}"]`)
     .fill('Observação sintética preservada no Convex.');
   await leaveReview(page);
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   // A submitted calendar has no delete control, so the row is found by its synthetic courses.
   const calendarRow = page.locator('#calendar-list > li').filter({ hasText: marker });
   await expect(calendarRow).toHaveCount(1);
@@ -342,7 +343,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
     await expect(calendarRow).toHaveCount(0);
     await page.locator('#campus-filter').selectOption('');
   }
-  await page.locator('[data-page="review-panel"]').click();
+  await (await sectionLink(page, 'review-panel')).click();
   await page.locator(`[data-open-review="${calendarId}"]`).click();
   // The parecer reopens on the first criterion still to assess, and only the open one has fields.
   await openCriterion(page, criterion);
@@ -369,7 +370,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   await returnForm.getByRole('button', { name: 'Devolver ao campus' }).click();
   await expect(page.locator('#review-status')).toContainText('Devolvido');
   await leaveReview(page);
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   await page.locator(`[data-delete-calendar="${calendarId}"]`).click();
   await page.locator('.confirmation-dialog__confirm').click();
   await expect(page.locator('#message')).toContainText('movido para a lixeira');
@@ -388,7 +389,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
     'restoring a calendar preserves the saved human review',
   ).toHaveValue('Observação sintética preservada no Convex.');
   await leaveReview(page);
-  await page.locator('[data-page="calendars"]').click();
+  await (await sectionLink(page, 'calendars')).click();
   await page.locator(`[data-delete-calendar="${calendarId}"]`).click();
   await page.locator('.confirmation-dialog__confirm').click();
   await expect(page.locator('#message')).toContainText('movido para a lixeira');
