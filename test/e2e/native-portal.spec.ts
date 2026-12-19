@@ -9,6 +9,7 @@ import { api } from '../../convex/_generated/api.js';
 import { submittableState } from '../helpers/required-vacations.ts';
 import { calendarRecordDates } from '../../web/shared/convex/calendar-dates.ts';
 import { expect, test } from '../browser/test.ts';
+import { openCriterion } from '../browser/review-tabs.ts';
 import { editorUrl, parseEditorPath, portalPaths } from '../../src/app/routes.ts';
 import { configuredE2ETarget } from '../../scripts/e2e-environment.ts';
 
@@ -46,6 +47,10 @@ async function completeForSubmission(page: Page, backendUrl: string, id: Id<'cal
   );
   await expect(page.locator('[data-lifecycle-action="submit"]')).toBeEnabled();
 }
+
+/** The parecer takes the whole window, without the portal's menu: the trail leads back to it. */
+const leaveReview = (page: Page) =>
+  page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
 
 async function login(page: Page, base: string, email: string, password: string) {
   await page.goto(base);
@@ -317,6 +322,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   await page
     .locator(`[data-notes="${criterion}"]`)
     .fill('Observação sintética preservada no Convex.');
+  await leaveReview(page);
   await page.locator('[data-page="calendars"]').click();
   // A submitted calendar has no delete control, so the row is found by its synthetic courses.
   const calendarRow = page.locator('#calendar-list > li').filter({ hasText: marker });
@@ -338,12 +344,14 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   }
   await page.locator('[data-page="review-panel"]').click();
   await page.locator(`[data-open-review="${calendarId}"]`).click();
+  // The parecer reopens on the first criterion still to assess, and only the open one has fields.
+  await openCriterion(page, criterion);
   await expect(
     page.locator(`[data-notes="${criterion}"]`),
     'reopening the same calendar preserves the unsaved review after filtering the calendar list',
   ).toHaveValue('Observação sintética preservada no Convex.');
   // The reopened draft is the reviewer's edit, so it saves by itself.
-  await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
+  await expect(page.locator('.review-save-status')).toHaveText('Alterações salvas');
   // A parecer of an earlier version counts, and is exported, once the reassessment is confirmed.
   if (await page.locator('#review-confirm-reassessment').count()) {
     await page.locator('#review-confirm-reassessment').click();
@@ -360,6 +368,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   await returnForm.locator('#lifecycle-return-note').fill('Devolução sintética do E2E.');
   await returnForm.getByRole('button', { name: 'Devolver ao campus' }).click();
   await expect(page.locator('#review-status')).toContainText('Devolvido');
+  await leaveReview(page);
   await page.locator('[data-page="calendars"]').click();
   await page.locator(`[data-delete-calendar="${calendarId}"]`).click();
   await page.locator('.confirmation-dialog__confirm').click();
@@ -373,10 +382,12 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   await page.goto(`${base}${portalPaths['review-panel']}/${calendarId}`);
   await expect(page.locator('#review-draft-notice')).toBeVisible();
   await expect(page.locator('#review-content')).toBeVisible();
+  await openCriterion(page, criterion);
   await expect(
     page.locator(`[data-notes="${criterion}"]`),
     'restoring a calendar preserves the saved human review',
   ).toHaveValue('Observação sintética preservada no Convex.');
+  await leaveReview(page);
   await page.locator('[data-page="calendars"]').click();
   await page.locator(`[data-delete-calendar="${calendarId}"]`).click();
   await page.locator('.confirmation-dialog__confirm').click();

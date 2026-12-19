@@ -46,4 +46,6 @@
   --ui-shadow-sheet: 0 -10px 28px -10px #0c503a4d;
   --ui-shadow-dialog: 0 24px 64px -24px #172b2599;
   --ui-backdrop: #172b2566;
+  /* The lines over what is drawn but does not count, as an internal date on a calendar. */
+  --ui-hatch: #172b251f;
 }

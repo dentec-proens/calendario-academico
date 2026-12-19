@@ -1,5 +1,5 @@
 import { useUpdateNavigation } from '../updates/UpdateProvider.tsx';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useRouterState, useSearch } from '@tanstack/react-router';
 import {
   Building2,
@@ -17,6 +17,7 @@ import { BackLink } from '../../components/ui/BackLink.tsx';
 import { portalPaths, type PortalPageId } from '#src/app/routes.ts';
 import { useAppSession } from '../session.tsx';
 import { scrollIntoView } from '../../scroll.ts';
+import { AppBar } from '../AppBar.tsx';
 
 interface NavigationItem {
   id: string;
@@ -127,49 +128,60 @@ export default function WorkspaceLayout() {
       </Link>
     ));
   }
+  const Trail = metadata?.wide ? AppBar : Fragment;
   return (
     <section
       id="workspace"
       className="portal-workspace"
       data-area={administration ? 'admin' : 'shared'}
+      data-wide={metadata?.wide || undefined}
     >
       <a className="skip-navigation" href="#panel-title">
         Ir para o conteúdo
       </a>
-      <Button
-        type="button"
-        variant="secondary"
-        className="sidebar-toggle"
-        aria-expanded={openAt === location.pathname}
-        aria-controls="portal-navigation"
-        onClick={() => setOpenAt(openAt === location.pathname ? null : location.pathname)}
-      >
-        <Menu size={18} aria-hidden="true" /> Navegação · {title}
-      </Button>
-      <aside className="portal-sidebar" data-open={openAt === location.pathname}>
-        <nav id="portal-navigation" aria-label="Seções do portal">
-          <div className="navigation-group shared-navigation">
-            <h2>Calendários e referências</h2>
-            {!permissions.selectCampus ? (
-              <p>{info.campuses.find((campus) => campus.id === info.user.campusId)?.name}</p>
-            ) : null}
-            {links(navigation)}
-          </div>
-          {administrative.length ? (
-            <div className="navigation-group admin-navigation">
-              <h2>Administração</h2>
-              {links(administrative)}
-            </div>
-          ) : null}
-        </nav>
-      </aside>
+      {/* A wide page keeps only the way back: the navigation would take the room its work needs. */}
+      {metadata?.wide ? null : (
+        <>
+          <Button
+            type="button"
+            variant="secondary"
+            className="sidebar-toggle"
+            aria-expanded={openAt === location.pathname}
+            aria-controls="portal-navigation"
+            onClick={() => setOpenAt(openAt === location.pathname ? null : location.pathname)}
+          >
+            <Menu size={18} aria-hidden="true" /> Navegação · {title}
+          </Button>
+          <aside className="portal-sidebar" data-open={openAt === location.pathname}>
+            <nav id="portal-navigation" aria-label="Seções do portal">
+              <div className="navigation-group shared-navigation">
+                <h2>Calendários e referências</h2>
+                {!permissions.selectCampus ? (
+                  <p>{info.campuses.find((campus) => campus.id === info.user.campusId)?.name}</p>
+                ) : null}
+                {links(navigation)}
+              </div>
+              {administrative.length ? (
+                <div className="navigation-group admin-navigation">
+                  <h2>Administração</h2>
+                  {links(administrative)}
+                </div>
+              ) : null}
+            </nav>
+          </aside>
+        </>
+      )}
       <div className="portal-content">
         {back ? (
-          <BackLink to={back.to} search={{ campus, situacao, responsavel, aba, busca }}>
-            {back.label}
-          </BackLink>
+          // A wide page has its way back in the bar, with the rest of what it works with.
+          <Trail>
+            <BackLink to={back.to} search={{ campus, situacao, responsavel, aba, busca }}>
+              {back.label}
+            </BackLink>
+          </Trail>
         ) : null}
-        <div className="workspace-heading">
+        {/* The bar names a wide page by what it works on; its title stays for who does not see it. */}
+        <div className={metadata?.wide ? 'workspace-heading visually-hidden' : 'workspace-heading'}>
           <h1 id="panel-title" ref={heading} tabIndex={-1}>
             {title}
           </h1>

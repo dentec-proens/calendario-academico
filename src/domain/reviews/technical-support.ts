@@ -18,6 +18,7 @@ import type { ActivityRef } from '../calendar/activities/activity-ref.ts';
 import { evaluateCalendar as calendarResult } from '../calendar/counting/evaluation.ts';
 import { policyFor } from '../policies/registry.ts';
 import { coverageRows, criterionSupport, type EvidenceContext } from './evidence.ts';
+import { reviewDates } from './dates.ts';
 
 export function reviewSupport<
   T extends {
@@ -103,6 +104,10 @@ export function reviewSupport<
     windowPeriods,
   };
   const coverage = coverageRows(record.state, projected);
+  const criteria = policy.review.criteria.map((criterion) => ({
+    criterion,
+    ...criterionSupport(criterion, context, events, coverage),
+  }));
   return {
     source,
     rulesetVersion: policy.rulesetVersion(record.state),
@@ -119,8 +124,7 @@ export function reviewSupport<
       regime: regime,
       version: record.version,
     },
-    criteria: policy.review.criteria.map((criterion) => {
-      const { finding, ...support } = criterionSupport(criterion, context, events, coverage);
+    criteria: criteria.map(({ criterion, finding, dates: _dates, ...support }) => {
       return {
         id: criterion.id,
         title: criterion.title,
@@ -145,6 +149,11 @@ export function reviewSupport<
       byPeriod: r.byPeriod,
       provisional,
     })),
+    dates: reviewDates(
+      record.state,
+      projected,
+      criteria.map(({ criterion, dates }) => ({ id: criterion.id, dates })),
+    ),
     conflicts: result?.conflicts || [],
     countError: error,
   };

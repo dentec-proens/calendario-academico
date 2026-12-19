@@ -77,6 +77,10 @@ export function applicationSearch(input: Record<string, unknown>) {
     input.aba === 'exportar'
       ? { aba: input.aba as 'feedback' | 'falhas' | 'envios' | 'exportar' }
       : {}),
+    // Parecer: the criterion open in the list; the screen falls back when the rules have no such one.
+    ...(typeof input.criterio === 'string' && /^[A-Za-z][A-Za-z0-9-]{0,39}$/.test(input.criterio)
+      ? { criterio: input.criterio }
+      : {}),
     ...(typeof input.atividadeBusca === 'string' && input.atividadeBusca.trim()
       ? { atividadeBusca: input.atividadeBusca.slice(0, 200) }
       : {}),

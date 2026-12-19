@@ -24,7 +24,8 @@ export function BackLink<
   return (
     <nav className={`ui-back-nav ${className}`} aria-label="Trilha de navegação">
       <Link {...(props as LinkComponentProps<'a'>)} className="ui-back-link">
-        <ArrowLeft aria-hidden="true" size={16} /> {children}
+        <ArrowLeft aria-hidden="true" size={16} />{' '}
+        <span className="ui-back-link__label">{children}</span>
       </Link>
     </nav>
   );

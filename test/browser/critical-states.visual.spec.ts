@@ -7,6 +7,7 @@ import {
   selectEditorSection,
   editCampusEvent,
 } from './editor-navigation.ts';
+import { openCriterion } from './review-tabs.ts';
 
 // Each case runs in the desktop and mobile projects. Fixtures import production
 // components and CSS, and keep all content, timestamps and backend data local.
@@ -94,11 +95,9 @@ test('review with an assessment to save', async ({ page, fixtureServer }) => {
   await page.locator('[data-open-review]').first().click();
   const item = page.locator('#review-items .review-item').first();
   await expect(item.locator('textarea')).toBeEnabled();
-  await expect(item.locator('textarea')).toBeHidden();
   await item.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   await expect(item).toHaveScreenshot('review-criterion-collapsed.png');
   await item.locator('[data-choice="ATENDIDO"]').click();
-  await item.locator('.review-item__notes summary').click();
   await item.locator('textarea').fill('Conferência documental registrada.');
   await expect(item.locator('[data-origin]')).toContainText(/por salvar/i);
   await assertNoOverflow(page);
@@ -107,6 +106,25 @@ test('review with an assessment to save', async ({ page, fixtureServer }) => {
   await expect(item).toHaveScreenshot('review-not-attended.png');
   await item.locator('[data-choice="NAO_APLICAVEL"]').click();
   await expect(item).toHaveScreenshot('review-not-applicable.png');
+});
+
+test('review calendar with the dates of the open criterion', async ({ page, fixtureServer }) => {
+  await page.goto(await fixtureServer('review'));
+  await page.evaluate(() => window.reviewUiTest.publishDatedCalendar());
+  await page.locator('[data-open-review]').first().click();
+  const calendar = page.getByRole('region', { name: 'Calendário' });
+  await expect(calendar).toBeVisible();
+  // Narrow, the calendar opens when asked.
+  const toggle = calendar.getByRole('button', { name: 'Mostrar' });
+  if (await toggle.isVisible()) await toggle.click();
+  await openCriterion(page, 'XII');
+  const plan = calendar.getByRole('button', { name: /^19 de fevereiro de 2027: Prazo de entrega/ });
+  await expect(plan).toHaveAttribute('data-emphasis', 'open');
+  await plan.click();
+  await expect(page.locator('.review-date-card')).toContainText('Plano de Ensino');
+  await calendar.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+  await assertNoOverflow(page);
+  await expect(calendar).toHaveScreenshot('review-calendar.png');
 });
 
 test('calendar editor and its event form', async ({ page, fixtureServer }) => {

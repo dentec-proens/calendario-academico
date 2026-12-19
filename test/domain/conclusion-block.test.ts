@@ -24,6 +24,11 @@ test('a content pendency points to returning, before the review, and quotes the 
   expect(message({ ...ready, contentIssues: ['Faltam férias.', 'Outra.'] })).toMatch(
     /^O calendário tem 2 pendências que só o campus corrige\. A primeira: “Faltam férias\.”/,
   );
+  // Beside the decision the reason is one line: the pendencies are counted, not quoted.
+  expect(conclusionBlock({ ...ready, contentIssues: ['Faltam férias.', 'Outra.'] })?.brief).toBe(
+    'Há 2 pendências que só o campus corrige: devolva o calendário.',
+  );
+  expect(conclusionBlock({ ...ready, entries: [] })?.brief).toMatch(/^Faltam 2 critérios/);
 });
 
 test('a review not saved for this submission asks for saving before counting criteria', () => {

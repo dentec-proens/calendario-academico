@@ -1,0 +1,791 @@
+/*
+ * The list of criteria of the bench, dense enough to sit whole beside the calendar: chips that
+ * filter by situation, blocks as cards that open and close, one line per criterion, and the open
+ * criterion marked down its side in the colour of what is selected, with the rule above what the
+ * calendar registers. Lines read at 13.5px, what is secondary at 12–12.5px.
+ */
+
+/* ── Index of situations ── */
+div#review-criteria > .review-criteria-heading {
+  container: review-heading / inline-size;
+  margin-bottom: 6px;
+}
+.review-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* As wide as each other while they fit in a row; narrower, they wrap and share the next one. */
+#root .review-chip {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: max-content;
+  padding: 7px 9px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: none;
+  filter: none;
+  color: var(--ui-text);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  white-space: nowrap;
+}
+#root .review-chip strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* An empty situation recedes; an unmet or returned criterion is the one thing that stands out. */
+#root .review-chip[data-empty] {
+  color: var(--ui-muted);
+}
+#root .review-chip[data-tone='warning'] {
+  border-color: var(--ui-warning-border);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+  font-weight: 600;
+}
+#root .review-chip[aria-pressed='true'] {
+  border-color: var(--ui-info);
+  background: var(--ui-info-soft);
+  box-shadow: inset 0 0 0 1px var(--ui-info);
+}
+/* Six chips, with the returned ones, go in two even rows of three before they would crowd one. */
+@container review-heading (max-width: 40rem) {
+  #root .review-chips:has(> :nth-child(6)) > .review-chip {
+    flex-basis: calc((100% - 12px) / 3);
+  }
+}
+/* Five that do not fit a row go three and two, never four and one left alone. */
+@container review-heading (max-width: 34rem) {
+  #root .review-chips:not(:has(> :nth-child(6))) > .review-chip {
+    flex-basis: calc((100% - 12px) / 3);
+  }
+  #root .review-chips:not(:has(> :nth-child(6))) > .review-chip:nth-child(n + 4) {
+    flex-basis: calc((100% - 6px) / 2);
+  }
+}
+@media (hover: hover) {
+  #root .review-chip:not([aria-pressed='true']):hover {
+    border-color: var(--ui-muted);
+  }
+}
+
+/* ── Blocks ── */
+#review-items {
+  container: review-list / inline-size;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.review-criteria-section {
+  overflow: hidden;
+  border: 1px solid var(--ui-border-soft);
+  border-radius: 10px;
+  background: var(--ui-surface);
+}
+.review-criteria-section[hidden] {
+  display: none;
+}
+.review-criteria-section__heading {
+  margin: 0;
+  font: inherit;
+}
+/* The whole header opens and closes the block; its focus ring stays inside the card. */
+#root .review-criteria-section__toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px 9px;
+  width: 100%;
+  margin: 0;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 0.84375rem;
+  font-weight: 650;
+  line-height: 1.4;
+  text-align: left;
+}
+#root .review-criteria-section__toggle:focus-visible {
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  #root .review-criteria-section__toggle:hover {
+    background: var(--ui-surface-subtle);
+  }
+}
+.review-criteria-section__chevron {
+  color: var(--ui-muted);
+  transition: rotate var(--ui-motion);
+}
+[aria-expanded='true'] > .review-criteria-section__chevron {
+  rotate: 90deg;
+}
+.review-criteria-section__title {
+  min-width: 0;
+}
+.review-criteria-section__count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  margin-left: auto;
+  color: var(--ui-muted);
+  font-size: 0.78125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.review-criteria-section__pill {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ui-surface-muted);
+  color: var(--ui-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.review-criteria-section__pill[data-tone='danger'] {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+.review-criteria-section__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── A criterion's line ── */
+.review-criteria-section__items > .review-item {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--ui-border-soft);
+  font-size: 0.84375rem;
+  line-height: 1.4;
+}
+@media (hover: hover) {
+  .review-criteria-section__items > .review-item:not([data-open]):hover {
+    background: var(--ui-surface-subtle);
+  }
+}
+/* The dates to the right, on the first line of the title however it wraps. */
+.review-item__line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: first baseline;
+  column-gap: 10px;
+}
+/* The mark hangs to the left of the title, so what wraps lines up with the title, not under it. */
+.review-item__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 9px;
+  min-width: 0;
+  padding-left: 25px;
+}
+.review-item__name h5 {
+  min-width: 0;
+  margin: 0 0 0 -25px;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+}
+#root .review-item__toggle {
+  display: grid;
+  grid-template-columns: 16px minmax(0, auto);
+  align-items: start;
+  justify-content: start;
+  column-gap: 9px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+#root .review-item__toggle[aria-disabled] {
+  cursor: default;
+}
+/*
+ * The line aligns on the title's baseline: the mark has no text, and as the first item of the grid
+ * it would lend the button its bottom edge as baseline, pushing the source and the dates down.
+ */
+.review-item__title {
+  align-self: baseline;
+}
+/* The whole line opens the criterion, not only its title. */
+.review-item:not([data-open]) .review-item__toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+/* Filled for a decision, hollow for what is still to assess, slashed for what does not apply. */
+.review-item__mark {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  /* Centred on the first line of the title, whatever it wraps to. */
+  margin-top: calc((1lh - 16px) / 2);
+  border: 1.5px solid var(--ui-muted);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  color: var(--ui-action-text);
+}
+.review-item__mark[data-situation='ATENDIDO'] {
+  border-color: var(--ui-action);
+  background: var(--ui-action);
+}
+.review-item__mark[data-situation='NAO_ATENDIDO'] {
+  border-color: var(--ui-danger);
+  background: var(--ui-danger);
+}
+.review-item__mark[data-situation='NAO_APLICAVEL'] {
+  background: linear-gradient(
+    135deg,
+    transparent calc(50% - 0.75px),
+    var(--ui-muted) calc(50% - 0.75px) calc(50% + 0.75px),
+    transparent calc(50% + 0.75px)
+  );
+}
+/* A short source keeps beside the title; a long one goes under it and wraps there. */
+.review-item__source {
+  min-width: 0;
+  color: var(--ui-muted);
+  font-size: 0.75rem;
+}
+.review-item__dates {
+  color: var(--ui-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.review-item__name .ui-status {
+  padding: 0 6px;
+  font-size: 0.71875rem;
+  line-height: 1.5;
+}
+
+/* ── The open criterion ── */
+/*
+ * The open criterion stands on a wash of the accent, light enough for its dates to read on it.
+ */
+.review-criteria-section__items > .review-item[data-open] {
+  --review-item-wash: color-mix(in srgb, var(--ui-action-soft) 75%, var(--ui-surface));
+  /* What the criterion shows for a moment when the reviewer is taken to it. */
+  --review-item-arrival: color-mix(in srgb, var(--ui-success-border) 55%, var(--ui-surface));
+  padding: 11px 12px 12px;
+  background: var(--review-item-wash);
+  box-shadow: inset 3px 0 0 var(--ui-action);
+}
+.review-item[data-open] .review-item__line {
+  margin-bottom: 10px;
+}
+.review-item[data-open] .review-item__name h5 {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.review-item[data-open] .review-item__source {
+  font-size: 0.78125rem;
+}
+/* The open criterion's mark is ringed in the accent, as its dates are on the calendar. */
+.review-item[data-open] .review-item__mark {
+  border-width: 2px;
+  box-shadow: 0 0 0 3px var(--ui-success-border);
+}
+.review-item[data-open] .review-item__mark[data-situation='PENDENTE'] {
+  border-color: var(--ui-action);
+}
+.review-item__line > .ui-status {
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.review-item__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.review-item__panel h6,
+.review-item__check-title {
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  color: var(--ui-muted);
+  font-size: 0.78125rem;
+  font-weight: 650;
+}
+.review-item__panel p {
+  margin: 0;
+}
+.review-item__rule {
+  min-width: 0;
+  font-size: 0.84375rem;
+  line-height: 1.5;
+}
+.review-item__scope {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  color: var(--ui-muted);
+  font-size: 0.78125rem;
+  list-style: none;
+}
+.review-item__scope small {
+  display: block;
+  font-size: inherit;
+}
+/*
+ * What the calendar registers is what is assessed: the next part of the same sheet, parted from
+ * the rule by a line and named, with no frame of its own inside the criterion.
+ */
+.review-item__registered {
+  min-width: 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--ui-border-soft);
+  font-size: 0.84375rem;
+  line-height: 1.4;
+}
+.review-item__registered > p + p,
+.review-item__registered table + p,
+.review-item__registered div + p,
+.review-item__registered ul + p {
+  margin-top: 6px;
+}
+
+/* Evidence: a caption per group of offers, the name on the left and its dates on the right. */
+.review-item__offer-label {
+  margin: 0 0 2px;
+  color: var(--ui-muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.review-item__offer-group + .review-item__offer-group {
+  margin-top: 6px;
+}
+.review-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.review-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 3px 0;
+}
+.review-line__dates {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 60cqi;
+  font-size: 0.78125rem;
+  font-variant-numeric: tabular-nums;
+}
+.review-line__date {
+  padding: 1px 8px;
+  border: 1px solid var(--ui-success-border);
+  border-radius: 999px;
+  background: var(--ui-action-soft);
+  color: var(--ui-action);
+  white-space: nowrap;
+}
+/*
+ * Beside the calendar a chip leads to its date there, and looks it before the pointer comes: a
+ * firmer edge at rest, the solid colour of the date under the pointer.
+ */
+#root button.review-line__date {
+  position: relative;
+  min-height: 0;
+  margin: 0;
+  border-color: color-mix(in srgb, var(--ui-action) 45%, var(--ui-success-border));
+  box-shadow: none;
+  font: inherit;
+  font-weight: 550;
+  line-height: inherit;
+  cursor: pointer;
+}
+#root button.review-line__date:hover {
+  border-color: var(--ui-action);
+  background: var(--ui-action);
+  color: var(--ui-action-text);
+}
+#root button.review-line__date:focus-visible {
+  outline-offset: 2px;
+}
+/* A finger has the height of a touch target, without making the lines of the list taller. */
+@media (pointer: coarse) {
+  #root button.review-line__date::after {
+    content: '';
+    position: absolute;
+    inset: -11px -2px;
+  }
+}
+.review-line__notes {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 2px;
+  color: var(--ui-muted);
+  font-size: 0.78125rem;
+}
+.review-line__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.review-line__category::after {
+  content: ' ·' / '';
+}
+.review-line__notes .ui-status {
+  justify-self: start;
+  padding: 0 6px;
+  font-size: 0.71875rem;
+}
+.review-lines__title {
+  margin: 0;
+  padding: 3px 0 0;
+}
+.review-lines__activity .review-lines {
+  padding-left: 12px;
+}
+.review-line--slot .review-line__label {
+  color: var(--ui-muted);
+}
+.review-evidence__muted {
+  color: var(--ui-muted);
+  font-size: 0.78125rem;
+}
+.review-evidence__issue,
+.review-line__notes .review-evidence__issue {
+  color: var(--ui-warning);
+}
+.review-evidence__issue strong {
+  display: inline;
+  font-size: inherit;
+  font-weight: 600;
+}
+/* Days counted per offer: the offer on the left, the count and its result in columns. */
+.review-evidence {
+  width: 100%;
+  border-collapse: collapse;
+}
+.review-evidence th,
+.review-evidence td {
+  padding: 3px 10px 3px 0;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: baseline;
+}
+.review-evidence th {
+  overflow-wrap: anywhere;
+}
+.review-evidence td {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.review-evidence td:last-child {
+  padding-right: 0;
+}
+.review-item [data-met='true'] {
+  color: var(--ui-action);
+}
+.review-item [data-met='false'] {
+  color: var(--ui-danger);
+}
+.review-item__records {
+  margin-top: 6px;
+}
+.review-item__records > p {
+  margin-block: 2px 4px;
+}
+.review-item__records summary,
+.review-item__coverage-all summary {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 0;
+  color: var(--ui-action);
+  font-size: 0.78125rem;
+}
+.review-item__check {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-border-soft);
+}
+.review-item__check ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── Assessment ── */
+.review-item__evaluation {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+/* The choices and, beside them while there is room, what the system suggests. */
+.review-item__assessment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.review-item__suggestion {
+  flex: 1 1 10rem;
+  color: var(--ui-muted);
+  font-size: 0.78125rem;
+}
+.review-item__suggestion[data-tone='warning'] {
+  color: var(--ui-warning);
+}
+.review-item__previous {
+  padding-left: 8px;
+  border-left: 2px solid var(--ui-border);
+  color: var(--ui-muted);
+  font-size: 0.78125rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+/* A segmented control: the choices side by side in one frame, the chosen one in its colour. */
+.review-item .ui-choice-field {
+  max-width: 100%;
+  margin: 0;
+}
+.review-item .ui-choice-group {
+  grid-template-columns: repeat(4, auto);
+  gap: 0;
+}
+.review-item .ui-choice {
+  position: relative;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 0;
+  font-size: 0.84375rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+}
+.review-item .ui-choice + .ui-choice {
+  margin-left: -1px;
+}
+.review-item .ui-choice:first-child {
+  border-radius: var(--ui-radius) 0 0 var(--ui-radius);
+}
+.review-item .ui-choice:last-child {
+  border-radius: 0 var(--ui-radius) var(--ui-radius) 0;
+}
+.review-item .ui-choice:has([data-checked]) {
+  z-index: 1;
+  border-color: var(--review-choice-color, var(--ui-info));
+  background: var(--review-choice-background, var(--ui-info-soft));
+  box-shadow: inset 0 0 0 1px var(--review-choice-color, var(--ui-info));
+  color: var(--review-choice-color, var(--ui-info));
+  font-weight: 650;
+}
+.review-item .ui-choice:has([data-choice='ATENDIDO']) {
+  --review-choice-color: var(--ui-action);
+  --review-choice-background: var(--ui-action-soft);
+}
+.review-item .ui-choice:has([data-choice='NAO_ATENDIDO']) {
+  --review-choice-color: var(--ui-danger);
+  --review-choice-background: var(--ui-danger-soft);
+}
+.review-item .ui-choice:has([data-choice='NAO_APLICAVEL']) {
+  --review-choice-color: var(--ui-muted);
+  --review-choice-background: var(--ui-surface-muted);
+}
+.review-item .ui-choice:has(:focus-visible) {
+  z-index: 2;
+}
+.review-item .ui-choice__radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.review-item .ui-choice-field > .ui-field__label,
+.review-item__notes .ui-field > .ui-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* One line tall until the reviewer writes more, then as tall as the text, up to ten lines. */
+.review-item__notes .ui-field {
+  margin: 0;
+}
+.review-item__notes .ui-field textarea.ui-control {
+  display: block;
+  min-height: 0;
+  min-block-size: calc(1lh + 16px);
+  max-block-size: calc(10lh + 16px);
+  padding: 7px 10px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  field-sizing: content;
+  resize: none;
+}
+/* Where the field does not size itself by its content, the reviewer sizes it. */
+@supports not (field-sizing: content) {
+  .review-item__note-field {
+    resize: vertical;
+  }
+}
+/* The hint never makes the empty field taller than one line: it is cut, never wrapped. */
+.review-item__notes textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.review-item__notes textarea:disabled {
+  opacity: 1;
+  background: var(--ui-surface-muted);
+  color: var(--ui-text);
+}
+
+/* ── After the blocks ── */
+div#review-criteria .review-criteria-list > .ui-notice {
+  margin: 0 0 6px;
+}
+div#review-criteria [data-review-empty] {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+}
+div#review-criteria .review-not-evaluated {
+  margin: 6px 0 0;
+  padding: 7px 12px;
+  border: 1px solid var(--ui-border-soft);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  font-size: 0.78125rem;
+}
+div#review-criteria .review-not-evaluated summary {
+  color: var(--ui-muted);
+  font-weight: 650;
+}
+.review-criteria-norm {
+  margin: 8px 2px 0;
+  color: var(--ui-muted);
+  font-size: 0.75rem;
+}
+
+/* ── Narrow list ── */
+@container review-list (max-width: 480px) {
+  .review-item .ui-choice-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .review-item .ui-choice-field {
+    width: 100%;
+  }
+  .review-item .ui-choice {
+    padding-inline: 6px;
+  }
+  .review-item .ui-choice:nth-child(n) {
+    border-radius: 0;
+  }
+  .review-item .ui-choice:nth-child(1) {
+    border-start-start-radius: var(--ui-radius);
+  }
+  .review-item .ui-choice:nth-child(2) {
+    border-start-end-radius: var(--ui-radius);
+  }
+  .review-item .ui-choice:nth-child(3) {
+    margin-left: 0;
+    border-end-start-radius: var(--ui-radius);
+  }
+  .review-item .ui-choice:nth-child(4) {
+    border-end-end-radius: var(--ui-radius);
+  }
+  .review-item .ui-choice:nth-child(n + 3) {
+    margin-top: -1px;
+  }
+  .review-evidence tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 8px;
+    padding-block: 2px;
+  }
+  .review-evidence th {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+  .review-evidence td {
+    padding: 0;
+    text-align: left;
+  }
+}
+
+@media (max-width: 560px) {
+  #review-panel > .panel {
+    padding: var(--ui-space-4);
+  }
+}
+
+/* ── Touch: every control at least 44px tall ── */
+@media (pointer: coarse) {
+  .review-criteria-section__items > .review-item:not([data-open]) {
+    display: grid;
+    align-content: center;
+    min-height: 44px;
+  }
+  #root .review-chip,
+  #root .review-criteria-section__toggle,
+  .review-item .ui-choice {
+    min-height: 44px;
+  }
+  .review-item__records summary,
+  .review-item__coverage-all summary,
+  div#review-criteria .review-not-evaluated summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* At 16px a phone does not zoom in on the field. */
+  .review-item__notes .ui-field textarea.ui-control {
+    min-block-size: 44px;
+    font-size: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .review-criteria-section__chevron {
+    transition: none;
+  }
+}

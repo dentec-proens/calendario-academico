@@ -358,23 +358,12 @@ test('review edits, query preferences and reversion use their real owners', asyn
   await page
     .locator('#review-items .review-item')
     .first()
-    .locator('.review-item__notes summary')
-    .click();
-  await page
-    .locator('#review-items .review-item')
-    .first()
     .locator('textarea')
     .fill('Observações ainda não salvas');
-  await page.locator('[data-page="rules"]').click();
+  await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
   await expect(page.locator('.portal-update')).toContainText(/para atualizar\./);
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);
-  await page.locator('[data-page="review-panel"]').click();
   await page.locator('[data-open-review]').first().click();
-  await page
-    .locator('#review-items .review-item')
-    .first()
-    .locator('.review-item__notes summary')
-    .click();
   await expect(page.locator('#review-items .review-item').first().locator('textarea')).toHaveValue(
     'Observações ainda não salvas',
   );
@@ -396,7 +385,6 @@ test('a parecer blocks updates while editing or saving, then reloads into the ne
   });
   const firstItem = page.locator('#review-items .review-item').first();
   await firstItem.locator('[data-choice="ATENDIDO"]').click();
-  await firstItem.locator('.review-item__notes summary').click();
   await firstItem.locator('textarea').fill('Observação salva antes da atualização');
   await expect(page.locator('.portal-update')).toContainText(/para atualizar\./);
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);
@@ -405,12 +393,13 @@ test('a parecer blocks updates while editing or saving, then reloads into the ne
     .toBe('saveReview');
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);
   await page.evaluate(() => window.portalRouterTest.resolvePendingMutation());
-  await expect(page.locator('.review-save-status')).toHaveText('Todas as alterações foram salvas.');
+  await expect(page.locator('.review-save-status')).toHaveText('Alterações salvas');
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
   server.select('b');
   await page.getByRole('button', { name: 'Atualizar agora' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-old-document');
-  await expect(page).toHaveURL(server.origin + '/revisoes/calendar-a');
+  // The address keeps the criterion being assessed, so the new version opens on it.
+  await expect(page).toHaveURL(/\/revisoes\/calendar-a\?criterio=[\w-]+$/);
   await expect(page.locator('#review-items')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Atualizar agora' })).toHaveCount(0);
   const reloadedFirst = page.locator('#review-items .review-item').first();

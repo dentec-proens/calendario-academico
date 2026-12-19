@@ -16,7 +16,8 @@ const filters = Object.keys(reviewFilterLabels) as (keyof typeof reviewFilterLab
  * How the assessments stand, as the only score of the parecer and the way through a long list:
  * choosing a situation leaves only its criteria, right below. Only what asks for attention stands
  * out: an unmet criterion, and on a resubmission the criteria the return carried. Buttons rather
- * than radios, because arrows would refilter at every step.
+ * than radios, because arrows would refilter at every step. One row of chips of equal width, the
+ * situation on the left and its count on the right, wrapping when the column is narrow.
  */
 export default function ReviewIndex({
   total,
@@ -36,7 +37,7 @@ export default function ReviewIndex({
     <button
       key={value}
       type="button"
-      className="review-index__item"
+      className="review-chip"
       data-review-filter={value}
       data-tone={
         count && (value === 'NAO_ATENDIDO' || value === 'returned') ? 'warning' : undefined
@@ -51,7 +52,7 @@ export default function ReviewIndex({
   return (
     <div
       id="review-index"
-      className="review-index"
+      className="review-chips"
       role="group"
       aria-label="Critérios por situação"
     >

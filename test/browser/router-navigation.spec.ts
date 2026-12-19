@@ -343,9 +343,9 @@ test('an opened analysis names the calendar and links back to the review list', 
   await expect(page).toHaveTitle('Parecer do calendário · PROENS');
   await expect(page.getByRole('heading', { level: 2, name: /Calendário de teste/ })).toBeVisible();
   await expect(page.locator('#review-calendars')).toHaveCount(0);
-  await expect(page.locator('[data-page="review-panel"]')).toHaveAttribute('aria-current', 'page');
   await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
   await expect(page).toHaveURL(origin + '/revisoes');
+  await expect(page.locator('[data-page="review-panel"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#panel-title')).toHaveText('Revisões e pareceres');
   await expect(page.getByRole('navigation', { name: 'Trilha de navegação' })).toHaveCount(0);
   await expect(page.locator('[data-open-review]').first()).toBeVisible();
@@ -365,6 +365,7 @@ test('a delayed review response cannot reopen a section the user already left', 
   await expect
     .poll(() => page.evaluate(() => window.portalRouterTest.pendingReviewId))
     .toBe('calendar-a');
+  await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
   await page.locator('[data-page="rules"]').click();
   await expect(page.locator('.rules-page')).toBeVisible();
   await page.evaluate(() => window.portalRouterTest.resolvePendingReview());

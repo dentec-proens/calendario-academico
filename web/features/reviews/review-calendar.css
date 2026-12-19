@@ -1,0 +1,457 @@
+.review-calendar {
+  /* The height of a lane of strips, and of the row of the day numbers above them: compact, since
+     the weeks of the whole year scroll past. */
+  --lane: 21px;
+  --day-row: 19px;
+  --gutter: 14px;
+  display: flex;
+  flex-direction: column;
+  /* The bench gives the calendar its room; narrow, it takes what it shows. */
+  height: 100%;
+  min-width: 0;
+  border: 1px solid var(--ui-border-soft);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  overflow: hidden;
+}
+/*
+ * The controls of the calendar draw themselves; none takes the look of a page action. Without
+ * weight of its own, so the rules below need no more than their class.
+ */
+#root :where(.review-calendar) button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  filter: none;
+}
+#root :where(.review-calendar) button:disabled {
+  cursor: default;
+}
+
+.review-calendar__header {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-2) var(--gutter);
+}
+.review-calendar__header h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 1rem;
+}
+#root .review-calendar__toggle {
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--ui-space-2);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.review-calendar__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The criterion the calendar follows: the first row of the panel. */
+.review-calendar__follow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--ui-space-2);
+  padding: var(--ui-space-2) var(--gutter);
+  border-bottom: 1px solid var(--ui-border-soft);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+  font-size: 0.78rem;
+}
+.review-calendar__follow p {
+  margin: 0;
+}
+.review-calendar__follow b {
+  color: var(--ui-text);
+  font-weight: 650;
+}
+.review-calendar__legend {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0 var(--gutter) 10px;
+  list-style: none;
+  color: var(--ui-muted);
+  font-size: 0.72rem;
+}
+.review-calendar__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* Sunday to Saturday, the numbers of the days to their right, as in a printed calendar. */
+.review-calendar__weekdays,
+.review-calendar__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.review-calendar__weekdays,
+.review-calendar__weeks {
+  /* The weeks may scroll: their columns keep under the names of the days. */
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+}
+.review-calendar__weekdays {
+  flex: none;
+  border-bottom: 1px solid var(--ui-border-soft);
+  color: var(--ui-muted);
+  font-size: 0.75rem;
+}
+.review-calendar__weekdays span {
+  padding: 4px 8px;
+  text-align: right;
+}
+.review-calendar__weeks {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* A date reached by the keyboard is never left under the name of its month. */
+  scroll-padding-block: 32px 4px;
+}
+/*
+ * The name of the month whose weeks show, stuck at the top of the grid: the title of the calendar
+ * as it scrolls. Opaque, so the strips pass under it and never through it.
+ */
+.review-calendar__month {
+  position: sticky;
+  top: 0;
+  /* Over the strips of the weeks that scroll under it. */
+  z-index: 3;
+  flex: none;
+  margin: 0;
+  padding: 5px var(--gutter);
+  border-bottom: 1px solid var(--ui-border-soft);
+  background: var(--ui-surface);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.review-calendar__week {
+  flex: none;
+  grid-template-rows: var(--day-row) repeat(var(--lanes), var(--lane)) minmax(5px, 1fr);
+  border-bottom: 1px solid var(--ui-border-soft);
+}
+/* A week without dates keeps only its numbers and a little room under them. */
+.review-calendar__week[data-empty] {
+  grid-template-rows: var(--day-row) minmax(12px, 1fr);
+}
+.review-calendar__day {
+  grid-row: 1 / -1;
+  padding: 3px 7px 0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: calc(var(--day-row) - 4px);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+}
+/*
+ * The days stand in their columns by their numbers and the strips over them; no line parts one
+ * from the next. Sunday and Saturday read apart: a teaching Saturday is a date the reviewer looks
+ * for.
+ */
+.review-calendar__day[data-weekend] {
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+}
+/* In the week of a month's 1st, the days of the month before; past the calendar, the days beyond. */
+.review-calendar__day[data-other-month] {
+  background: var(--ui-surface-muted);
+  color: color-mix(in srgb, var(--ui-muted) 60%, var(--ui-surface));
+}
+.review-calendar__day[data-first] {
+  font-weight: 700;
+}
+
+/*
+ * A date on the grid: the strip over its days, with its name. A date of the open criterion is
+ * solid, with white text; one that may serve it, found by its name beside linked dates, keeps the
+ * soft color with a mark at the left; every other date is an outline with grey text, there as
+ * context: one thing stands out on the grid, the criterion being read. The legend shows the same
+ * strips as samples.
+ */
+.review-calendar__date,
+.review-calendar__legend li {
+  --strip-surface: var(--ui-surface);
+  --strip-text: var(--ui-muted);
+  --strip-ink: var(--ui-muted);
+  --strip-mark: inset 0 0 0 1px var(--ui-border-soft);
+  /* What is left of the mark on a piece that comes from the week before: the outline, open there. */
+  --strip-mark-continued:
+    inset 0 1px 0 var(--ui-border-soft), inset 0 -1px 0 var(--ui-border-soft),
+    inset -1px 0 0 var(--ui-border-soft);
+  --strip-weight: 500;
+}
+.review-calendar__date[data-emphasis='maybe'],
+.review-calendar__legend [data-emphasis='maybe'] {
+  --strip-surface: var(--ui-action-soft);
+  --strip-text: var(--ui-action);
+  --strip-ink: var(--ui-action);
+  --strip-mark: inset 3px 0 0 var(--ui-action);
+  --strip-mark-continued: 0 0 transparent;
+  --strip-weight: 550;
+}
+.review-calendar__date[data-emphasis='open'],
+.review-calendar__legend [data-emphasis='open'] {
+  --strip-surface: var(--ui-action);
+  --strip-text: var(--ui-action-text);
+  --strip-ink: var(--ui-action);
+  --strip-mark: 0 0 transparent;
+  --strip-mark-continued: 0 0 transparent;
+  --strip-weight: 700;
+}
+.review-calendar__strip,
+.review-calendar__legend li::before {
+  box-sizing: border-box;
+  border-radius: 4px;
+  background-color: var(--strip-surface);
+  box-shadow: var(--strip-mark, 0 0 transparent), var(--strip-ring, 0 0 transparent);
+  color: var(--strip-text);
+}
+.review-calendar__legend li::before {
+  content: '';
+  width: 14px;
+  height: 9px;
+  border-radius: 2px;
+}
+/* An internal date (art. 18) is not part of the official calendar: hatched, whatever it serves. */
+[data-internal] > .review-calendar__strip,
+.review-calendar__legend [data-internal]::before {
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--ui-hatch) 4px 6px);
+}
+#root .review-calendar__date {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-width: 0;
+  height: calc(var(--lane) - 2px);
+  margin: 1px 3px;
+  border-radius: 4px;
+  color: var(--strip-ink);
+  font-size: 0.72rem;
+  font-weight: var(--strip-weight);
+  line-height: calc(var(--lane) - 2px);
+  text-align: left;
+  cursor: pointer;
+}
+.review-calendar__strip {
+  position: relative;
+  z-index: 1;
+  display: block;
+  /* Its own days out of the cells the control takes, less the gap on each side of a strip. */
+  width: calc((100% + 6px) * var(--days) / var(--cells) - 6px);
+  height: 100%;
+  padding: 0 6px 0 8px;
+  overflow: hidden;
+}
+/*
+ * The colour of a strip says what the date is to the open criterion. Which category it is painted
+ * with on the printed calendar is a mark at its start, in that very colour, so the reviewer
+ * matches the screen with the paper; a date without a colour on paper has no mark.
+ */
+[data-category] > .review-calendar__strip::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--category-color);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 22%);
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  translate: 0 -50%;
+}
+[data-category] > :is(.review-calendar__strip, .review-calendar__beyond) {
+  padding-left: 19px;
+}
+.review-calendar__label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* With room after it, the name is cut by the strip and goes on beside it instead of ending in "…". */
+[data-room] .review-calendar__label {
+  overflow: visible;
+  text-overflow: clip;
+}
+.review-calendar__beyond {
+  position: absolute;
+  inset: 0;
+  padding: 0 6px 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#root .review-calendar__date:hover > .review-calendar__strip {
+  filter: brightness(0.96);
+}
+/* The mark goes around the strip, not around the room its name takes beside it. */
+#root .review-calendar__date:focus-visible {
+  outline: 0;
+}
+/* The chosen date: ringed, apart from what is around it, until another one is chosen. */
+.review-calendar__date[data-chosen] {
+  z-index: 2;
+}
+.review-calendar__date[data-chosen] > .review-calendar__strip {
+  --strip-ring: 0 0 0 1.5px var(--ui-surface), 0 0 0 3.5px var(--ui-text);
+}
+.review-calendar__date:focus-visible > .review-calendar__strip {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+/* A strip that comes from the week before, or goes on to the next, has no end on that side. */
+#root .review-calendar__date[data-before] {
+  margin-left: 0;
+}
+[data-before] > .review-calendar__strip {
+  --strip-mark: var(--strip-mark-continued);
+  /* Without the gap on the side it comes from; the days its lane leaves free stay free. */
+  width: calc((100% + 3px) * var(--days) / var(--cells) - 3px);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+#root .review-calendar__date[data-after] {
+  margin-right: 0;
+}
+[data-after] > .review-calendar__strip {
+  width: 100%;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/*
+ * The year at the foot, a map of the grid: a cell per month, marked where a date may serve the open
+ * criterion and, solid, where the criterion has its own. The months whose weeks the
+ * grid shows are ringed; a cell takes the grid to its month.
+ */
+.review-calendar__year {
+  display: grid;
+  flex: none;
+  grid-auto-columns: minmax(2.5rem, 1fr);
+  grid-auto-flow: column;
+  gap: 3px;
+  margin: 0;
+  padding: 10px var(--gutter) 6px;
+  border-top: 1px solid var(--ui-border-soft);
+  list-style: none;
+  overflow-x: auto;
+}
+#root .review-calendar__year button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  width: 100%;
+  color: var(--ui-muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+#root .review-calendar__year button:hover {
+  color: var(--ui-text);
+}
+#root .review-calendar__year button[aria-current] {
+  color: var(--ui-text);
+  font-weight: 700;
+}
+#root .review-calendar__year button:focus-visible {
+  outline-offset: 2px;
+}
+.review-calendar__marks {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--ui-surface-muted);
+}
+[aria-current] > .review-calendar__marks {
+  box-shadow: 0 0 0 1.5px var(--ui-text);
+}
+.review-calendar__marks span {
+  position: absolute;
+  inset-block: 0;
+  background: var(--ui-success-border);
+}
+.review-calendar__marks [data-kind='open'] {
+  background: var(--ui-action);
+}
+
+/*
+ * By touch, a strip is taller, though not the 44px of a control of its own: a week holds as many
+ * as its dates need, and every criterion is also reached from the list, at full size. Every other
+ * control takes the full 44px, its drawing kept the size of the mockup inside it.
+ */
+@media (pointer: coarse) {
+  .review-calendar {
+    --lane: 30px;
+  }
+  #root .review-calendar__date {
+    font-size: 0.75rem;
+  }
+  #root .review-calendar__toggle,
+  #root .review-calendar__year button {
+    min-height: 44px;
+  }
+  #root .review-calendar__year button {
+    justify-content: center;
+  }
+}
+
+/* Beside the list the calendar is always open: its name is for assistive technology alone. */
+@media (min-width: 1100px) {
+  .review-calendar__header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #root .review-calendar__toggle {
+    display: none;
+  }
+}
+/* Narrow, it comes before the list and opens only when asked, its weeks kept to half the screen. */
+@media (max-width: 1099.98px) {
+  .review-calendar:not([data-shown]) .review-calendar__body {
+    display: none;
+  }
+  .review-calendar__follow {
+    border-top: 1px solid var(--ui-border-soft);
+  }
+  .review-calendar__weekdays span,
+  .review-calendar__day {
+    padding-inline: 4px;
+  }
+  .review-calendar__weeks {
+    max-height: 50dvh;
+  }
+}

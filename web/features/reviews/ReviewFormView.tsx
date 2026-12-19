@@ -1,37 +1,42 @@
-import { useState, type ReactNode, type RefObject } from 'react';
-import { Copy, FileCode2, FileText, Pencil } from 'lucide-react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  Check,
+  Circle,
+  CircleDashed,
+  Copy,
+  FileCode2,
+  FileText,
+  LoaderCircle,
+  Lock,
+  Pencil,
+  TriangleAlert,
+} from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
-import {
-  assessmentCounts,
-  assessmentSituation,
-  groupReviewCriteria,
-} from '#src/domain/reviews/criteria.ts';
-import { Tabs } from '../../components/ui/Tabs.tsx';
-import ReviewCriterion from './ReviewCriterion.tsx';
-import ReviewIndex, { reviewFilterLabel, type ReviewFilter } from './ReviewIndex.tsx';
+import { TabList, TabPanel } from '../../components/ui/Tabs.tsx';
+import { AppBar } from '../../app/AppBar.tsx';
+import ReviewWorkbench from './ReviewWorkbench.tsx';
 import { ReviewPreview } from './review-export.tsx';
-import { FormFeedback } from '../../shared/forms/FormFeedback.tsx';
-import {
-  reassessmentNotice,
-  rulesLabel,
-  type ReturnedRound,
-  type ReviewDraft,
-  type ReviewEntry,
-} from './review-values.ts';
+import type { ReturnedRound, ReviewDraft, ReviewEntry } from './review-values.ts';
 import type { ReviewExport, ReviewSaveState, ReviewTab } from './ReviewEditor.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
 
 interface Props {
-  /** What precedes the card of work: the band and the card of context. */
+  /** What precedes the work, below the bar: who holds the parecer and the notices about it. */
   summary: ReactNode;
+  /** Which calendar and submission, and the way to the calendar: the bar shows them. */
+  identity: ReactNode;
+  calendarLink: ReactNode;
   draft: ReviewDraft;
   /** The return this submission answers, when it carried criteria. */
   returned?: ReturnedRound;
   tab: ReviewTab;
   onTab: (tab: ReviewTab) => void;
+  /** The criterion the address asks to open; the list opens another when it has no such one. */
+  criterion?: string;
+  onCriterion: (id: string) => void;
   /** The comparison and history of the submissions, in a tab of its own when given. */
   rounds?: { label: string; content: ReactNode };
-  /** The decisions about the calendar, in the bar beside the state of the save. */
+  /** The decisions about the calendar, at the foot of the window beside the state of the save. */
   actions?: ReactNode;
   /** A save or a confirmation in flight: the actions wait, the fields stay open while saving. */
   busy: boolean;
@@ -43,7 +48,6 @@ interface Props {
   /** Who holds the parecer, when it is someone else. */
   heldBy?: string;
   pending: string;
-  error: string;
   reviewExport: ReviewExport;
   conclusionRef: RefObject<HTMLTextAreaElement | null>;
   /** Saves again after a failed save; absent when there is nothing to retry. */
@@ -57,13 +61,26 @@ interface Props {
   exportReview: (format: 'copy' | 'html' | 'txt') => Promise<void>;
 }
 
+const saveIcons = {
+  locked: Lock,
+  unsaved: CircleDashed,
+  saved: Check,
+  saving: LoaderCircle,
+  scheduled: Circle,
+  failed: TriangleAlert,
+};
+
 export default function ReviewFormView({
   summary,
   draft,
   returned,
   tab,
   onTab,
+  criterion: asked,
+  onCriterion,
   rounds,
+  identity,
+  calendarLink,
   actions,
   busy,
   saveState,
@@ -71,7 +88,6 @@ export default function ReviewFormView({
   readOnly,
   heldBy,
   pending,
-  error,
   reviewExport,
   conclusionRef,
   retry,
@@ -86,194 +102,82 @@ export default function ReviewFormView({
   // Saving leaves the fields open, so typing never stops while an autosave is in flight.
   // A confirmation takes in a new revision, so nothing is typed over it meanwhile.
   const fieldsDisabled = pending === 'confirm' || readOnly;
-  const returnedNotes = new Map(
-    returned?.criteria.map((criterion) => [criterion.criterionId, criterion.note]),
-  );
-  const idsIn = (situation: ReviewFilter) =>
-    new Set(
-      situation === 'returned'
-        ? returnedNotes.keys()
-        : draft.entries
-            .filter((entry) => assessmentSituation(entry) === situation)
-            .map((entry) => entry.id),
-    );
-  const [filter, setFilter] = useState<ReviewFilter>('all');
-  // The filtered list holds still until the filter changes or the form adopts what another session
-  // changed, so choosing an assessment never takes a criterion away before its observation is
-  // written.
-  const [listed, setListed] = useState<ReadonlySet<string>>(new Set());
-  // Adopting a change from another session starts a new round; a save does not.
-  const [listedFor, setListedFor] = useState(draft.round);
-  if (listedFor !== draft.round) {
-    setListedFor(draft.round);
-    setListed(idsIn(filter));
-  }
-  // The draft keeps what the rules reopened through its saves; a parecer that can no longer
-  // change shows what was saved.
-  const reassessment = locked ? null : draft.reassessment;
-  // Every criterion reopened is told once, above them; only some are marked one by one.
-  const reopened = reassessment?.reopened ?? null;
-  const previousOf = (id: string) => {
-    const entry = reassessment?.previous.find((item) => item.id === id);
-    return entry ? { entry, rules: rulesLabel(entry.rulesetVersion) } : undefined;
-  };
-  const sections = groupReviewCriteria(opened.calendar.year, opened.criteria);
-  const entriesById = new Map(draft.entries.map((entry) => [entry.id, entry]));
-  const renderCriterion = (criterion: (typeof opened.criteria)[number]) => (
-    <ReviewCriterion
-      key={criterion.id}
-      calendarYear={opened.calendar.year}
-      criterion={criterion}
-      entry={draft.entries.find((entry) => entry.id === criterion.id) || criterion.initial}
-      changed={Boolean(draft.changed[criterion.id])}
-      busy={fieldsDisabled}
-      hidden={filter !== 'all' && !listed.has(criterion.id)}
-      reopened={Array.isArray(reopened) && reopened.includes(criterion.id)}
-      returned={
-        returned && returnedNotes.has(criterion.id)
-          ? { sequence: returned.sequence, note: returnedNotes.get(criterion.id) }
-          : undefined
-      }
-      previous={previousOf(criterion.id)}
-      onChange={(field, value) => changeEntry(criterion.id, field, value)}
-    />
-  );
+  const reviewed = draft.entries.filter((entry) => entry.reviewed).length;
+  const total = opened.criteria.length;
+  const tabs = [
+    { value: 'revisao' as const, label: `Revisão ${reviewed}/${total}` },
+    ...(rounds ? [{ value: 'envios' as const, label: rounds.label }] : []),
+    { value: 'exportar' as const, label: 'Parecer para o SEI' },
+  ];
+  // The decisions stay at the foot of the window: the page and the calendar beside the criteria
+  // keep their height free, whatever the state of the save and the reason beside them give it.
+  const decisions = useRef<HTMLDivElement>(null);
+  // The bench knows which criterion comes next; the foot lends it the place for the way there.
+  const [shortcut, setShortcut] = useState<HTMLElement | null>(null);
+  const save =
+    locked || readOnly ? 'locked' : saveState === 'saved' && !opened.review ? 'unsaved' : saveState;
+  const SaveIcon = saveIcons[save];
+  useLayoutEffect(() => {
+    const element = decisions.current;
+    if (!element) return;
+    const root = document.documentElement;
+    const measure = () =>
+      root.style.setProperty('--review-bar-height', `${element.offsetHeight}px`);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--review-bar-height');
+    };
+  }, []);
   return (
     <div id="review-content">
-      {summary}
+      {/*
+       * The bar of the window is the bar of the parecer: which calendar, its parts and the way to
+       * the calendar itself, in reach wherever the criteria have scrolled to.
+       */}
+      <AppBar>
+        {identity}
+        <TabList
+          id="review-section"
+          label="Partes do parecer"
+          tabs={tabs}
+          selected={tab}
+          onSelect={onTab}
+        />
+        {calendarLink}
+        {/* How far the assessment has gone, along the foot of the bar; the tab says it in figures. */}
+        <div className="review-meter" aria-hidden="true">
+          <span style={{ inlineSize: `${total ? (reviewed / total) * 100 : 0}%` }} />
+        </div>
+      </AppBar>
       {/*
        * Not a form: the parecer saves by itself and has no text field to submit, while the bar and
        * the SEI process open forms of their own.
        */}
-      <div className="panel review-work">
+      <div className="review-work">
         <div id="review-form">
-          <Tabs
-            id="review-section"
-            label="Partes do parecer"
-            tabs={[
-              {
-                value: 'revisao',
-                label: `Revisão ${draft.entries.filter((entry) => entry.reviewed).length}/${opened.criteria.length}`,
-              },
-              ...(rounds ? [{ value: 'envios' as const, label: rounds.label }] : []),
-              { value: 'exportar', label: 'Parecer para o SEI' },
-            ]}
-            selected={tab}
-            onSelect={onTab}
-          >
+          <TabPanel id="review-section" selected={tab}>
             {/* Every part stays mounted: changing tabs never loses a filter or what is being typed. */}
-            <div id="review-criteria" hidden={tab !== 'revisao'}>
-              <div className="review-criteria-heading">
-                <div className="review-criteria-heading__title">
-                  <h3>Critérios</h3>
-                  <p className="help" data-ruleset>
-                    {opened.rulesetVersion
-                      ? opened.source.norm
-                      : `${opened.source.norm} · nenhuma oferta abrangida`}
-                  </p>
-                </div>
-                <ReviewIndex
-                  total={opened.criteria.length}
-                  counts={assessmentCounts(draft.entries)}
-                  returned={returned?.criteria.length}
-                  filter={filter}
-                  onChange={(value) => {
-                    setFilter(value);
-                    setListed(idsIn(value));
-                  }}
-                />
-                <p className="visually-hidden" role="status">
-                  {filter === 'all'
-                    ? `Mostrando ${opened.criteria.length} critérios.`
-                    : `Mostrando ${listed.size} de ${opened.criteria.length} critérios: ${reviewFilterLabel(filter)}.`}
-                </p>
-              </div>
-              {/* While the rules are not yet current, the summary tells why the parecer is outdated. */}
-              {reassessment && opened.reopenedCriteria === null ? (
-                <Notice tone="info" id="review-reassessment-notice">
-                  {reassessmentNotice(opened.criteria, reassessment)}
-                </Notice>
-              ) : null}
-              {!opened.scopeConfirmed ? (
-                <Notice tone="warning" id="review-scope-warning" announce="polite">
-                  Escopo da norma a confirmar: EaD, qualificação e pós-graduação dependem de
-                  calendário próprio. Confirme o escopo antes de avaliar pelas regras abaixo.
-                </Notice>
-              ) : null}
-              <div id="review-items" className="review-criteria-sections">
-                {sections.map((section) => {
-                  const visibleItems =
-                    filter === 'all'
-                      ? section.items
-                      : section.items.filter((item) => listed.has(item.id));
-                  const sectionHidden = filter !== 'all' && visibleItems.length === 0;
-                  const toAssess =
-                    filter === 'PENDENTE'
-                      ? 0
-                      : visibleItems.filter((item) => {
-                          const entry = entriesById.get(item.id);
-                          return !entry || assessmentSituation(entry) === 'PENDENTE';
-                        }).length;
-                  return (
-                    <section
-                      key={section.id}
-                      className="review-criteria-section"
-                      data-review-section={section.id}
-                      aria-labelledby={
-                        section.title ? `review-criteria-section-${section.id}` : undefined
-                      }
-                      hidden={sectionHidden}
-                    >
-                      {section.title ? (
-                        <div className="review-criteria-section__header">
-                          <h4
-                            id={`review-criteria-section-${section.id}`}
-                            className="review-criteria-section__title"
-                          >
-                            {section.title}
-                          </h4>
-                          <span className="review-criteria-section__count" data-section-count>
-                            <span>
-                              {visibleItems.length}{' '}
-                              {visibleItems.length === 1 ? 'critério' : 'critérios'}
-                            </span>
-                            {toAssess > 0 ? (
-                              <span className="review-criteria-section__pending">
-                                {toAssess} a avaliar
-                              </span>
-                            ) : null}
-                          </span>
-                        </div>
-                      ) : null}
-                      <ul className="records review-criteria-section__items">
-                        {section.items.map(renderCriterion)}
-                      </ul>
-                    </section>
-                  );
-                })}
-              </div>
-              {filter !== 'all' && listed.size === 0 ? (
-                <p className="help" data-review-empty>
-                  Nenhum critério nesta situação: {reviewFilterLabel(filter)}.
-                </p>
-              ) : null}
-              {opened.notEvaluated.length ? (
-                <details className="review-not-evaluated">
-                  <summary>O que a revisão não avalia</summary>
-                  <ul>
-                    {opened.notEvaluated.map((device) => (
-                      <li key={device}>{device}</li>
-                    ))}
-                  </ul>
-                </details>
-              ) : null}
-            </div>
+            <ReviewWorkbench
+              context={summary}
+              shortcut={shortcut}
+              draft={draft}
+              returned={returned}
+              hidden={tab !== 'revisao'}
+              criterion={asked}
+              onCriterion={onCriterion}
+              locked={locked}
+              fieldsDisabled={fieldsDisabled}
+              changeEntry={changeEntry}
+            />
             {rounds ? (
-              <div id="review-comparison-panel" hidden={tab !== 'envios'}>
+              <div id="review-comparison-panel" className="panel" hidden={tab !== 'envios'}>
                 {rounds.content}
               </div>
             ) : null}
-            <div id="review-export" hidden={tab !== 'exportar'}>
+            <div id="review-export" className="panel" hidden={tab !== 'exportar'}>
               <section className="review-conclusion" aria-labelledby="review-conclusion-title">
                 <div className="review-conclusion__heading">
                   <div>
@@ -378,11 +282,28 @@ export default function ReviewFormView({
                 </p>
               </section>
             </div>
-          </Tabs>
+          </TabPanel>
         </div>
-        <FormFeedback error={error} />
-        <div className="review-bar">
-          <div className="review-save-status" role="status">
+      </div>
+      {/*
+       * The state of the save and the decisions that wait for it, at the foot of the window in
+       * every part of the parecer: after the work in the page as in the order of focus.
+       */}
+      <div ref={decisions} className="review-bar">
+        {/* The step to what is left comes first: it is the way through the list, not a decision. */}
+        <div className="review-bar__shortcut" ref={setShortcut} />
+        <div
+          className="review-save-status"
+          role="status"
+          data-save={save}
+          title={save === 'saved' ? 'Alterações salvas' : undefined}
+        >
+          <SaveIcon size={16} aria-hidden="true" />
+          {/*
+           * A saved parecer is the resting state, and its mark says it: the words stay for who
+           * cannot see the mark. Every other state asks for attention and keeps them in view.
+           */}
+          <span className={save === 'saved' ? 'visually-hidden' : undefined}>
             {locked
               ? 'Parecer em consulta: só pode ser alterado com o calendário enviado ou em revisão.'
               : readOnly
@@ -390,31 +311,27 @@ export default function ReviewFormView({
                   `${heldBy ? `Parecer com ${heldBy}` : 'Parecer sem responsável'}: assuma-o para ${
                     draft.dirty ? 'salvar as alterações guardadas' : 'alterar'
                   }.`
-                : saveState === 'saved'
-                  ? opened.review
-                    ? 'Todas as alterações foram salvas.'
-                    : 'O parecer ainda não foi salvo.'
-                  : {
-                      saving: 'Salvando…',
-                      scheduled: 'Alterações ainda não salvas.',
-                      failed: 'Alterações não salvas.',
-                    }[saveState]}
-          </div>
-          {retry && !readOnly ? (
-            <div className="actions">
-              <Button
-                type="button"
-                id="review-retry"
-                variant="secondary"
-                disabled={busy}
-                onClick={retry}
-              >
-                Tentar novamente
-              </Button>
-            </div>
-          ) : null}
-          {actions}
+                : {
+                    saved: 'Alterações salvas',
+                    unsaved: 'Ainda não salvo',
+                    saving: 'Salvando…',
+                    scheduled: 'Alterações por salvar',
+                    failed: 'Falha ao salvar',
+                  }[save as Exclude<typeof save, 'locked'>]}
+          </span>
         </div>
+        {retry && !readOnly ? (
+          <Button
+            type="button"
+            id="review-retry"
+            variant="secondary"
+            disabled={busy}
+            onClick={retry}
+          >
+            Tentar novamente
+          </Button>
+        ) : null}
+        {actions}
       </div>
     </div>
   );

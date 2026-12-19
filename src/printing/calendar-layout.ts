@@ -7,7 +7,7 @@ import type { CalendarPeriod } from '../domain/calendar/model.ts';
 import { termLabels } from '../domain/calendar/config.ts';
 import { teachingDayBreakdown } from './teaching-day-breakdown.ts';
 import { categories, eventCategory } from '../domain/calendar/activities/categories.ts';
-import { isAssessmentStage } from '../domain/calendar/activities/activity-ref.ts';
+import { limitSubject, marksOnlyLimits } from '../domain/calendar/activities/day-marks.ts';
 import {
   defaultSchoolVacationName,
   isVacationActivity,
@@ -168,13 +168,11 @@ function printedVacationName(event: PrintEvent, year: number) {
 
 /** Multi-day boundary intervals (teaching periods and assessment stages) print as start/end markers. */
 const isBoundaryInterval = (event: PrintEvent) =>
-  event.start !== event.end &&
-  (eventCategory(event) === 'limite' || isAssessmentStage(event.activity));
+  event.start !== event.end && marksOnlyLimits(event);
 
 const boundaryEntry = (edge: 'Início' | 'Término', event: PrintEvent): PrintEvent => {
   const date = edge === 'Início' ? event.start : event.end;
-  // Saved stage names generated from the checklist may already contain "— início e término".
-  const label = event.name?.replace(/\s*[—–-]\s*início e término\b/i, '').trim();
+  const label = event.name && limitSubject(event.name);
   return {
     ...event,
     start: date,
@@ -189,10 +187,8 @@ const boundaryEntry = (edge: 'Início' | 'Término', event: PrintEvent): PrintEv
  * no day: it reads in the month's list.
  */
 function paintsDay(e: PrintEvent, date: string) {
-  const category = eventCategory(e);
-  if (category === 'limite' || isAssessmentStage(e.activity))
-    return e.start === date || e.end === date;
-  if (category === 'comemorativo') return e.start === e.end;
+  if (marksOnlyLimits(e)) return e.start === date || e.end === date;
+  if (eventCategory(e) === 'comemorativo') return e.start === e.end;
   return true;
 }
 

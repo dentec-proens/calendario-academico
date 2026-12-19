@@ -109,3 +109,12 @@ test('the activity subject filter accepts every checklist group, including asses
   for (const dropped of ['other', 'desconhecido'])
     expect(applicationSearch(parseApplicationSearch(`?atividadeAssunto=${dropped}`))).toEqual({});
 });
+
+test('the criterion open in a parecer is an identifier, and anything else is dropped', () => {
+  expect(applicationSearch(parseApplicationSearch('?criterio=XIII'))).toEqual({ criterio: 'XIII' });
+  expect(applicationSearch(parseApplicationSearch('?aba=envios&criterio=annual'))).toEqual({
+    aba: 'envios',
+    criterio: 'annual',
+  });
+  expect(applicationSearch(parseApplicationSearch('?criterio=%22%5D%2C+a'))).toEqual({});
+});

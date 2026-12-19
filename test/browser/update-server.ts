@@ -68,6 +68,14 @@ async function buildInto(
     `<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"></head><body><div id="root"></div><script type="module" src="/test/fixtures/${entry}.ts"></script></body></html>`,
   );
   const root = resolve('.');
+  // A build sets NODE_ENV to production for the whole process. The fixture servers this worker
+  // starts afterwards would take it for a changed configuration and optimize their dependencies
+  // again while a page loads, which leaves the page blank: the build gives the value back.
+  const nodeEnv = process.env.NODE_ENV;
+  const restoreNodeEnv = () => {
+    if (nodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = nodeEnv;
+  };
   for (const name of ['a', 'b']) {
     const output = join(directory, name);
     await build({
@@ -120,7 +128,7 @@ async function buildInto(
         },
       ],
       build: { outDir: output, rolldownOptions: { input: join(source, 'index.html') } },
-    });
+    }).finally(restoreNodeEnv);
     await copyFile(
       join(output, 'test/.temp', source.split('/').at(-1)!, 'index.html'),
       join(output, 'index.html'),

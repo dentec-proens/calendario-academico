@@ -4,6 +4,17 @@
  */
 export type ConclusionBlockKind = 'content' | 'reassessment' | 'unsaved' | 'missing' | 'unmet';
 
+export type ConclusionBlock = {
+  kind: ConclusionBlockKind;
+  /** The whole reason, as the refusal of the mutation states it. */
+  message: string;
+  /**
+   * The reason in one line, for a place beside the decision: the pendencies are counted there and
+   * listed where there is room to read them.
+   */
+  brief: string;
+};
+
 /** Whether the block leaves returning to the campus as the only decision. */
 export const onlyReturnRemains = (kind: ConclusionBlockKind) =>
   kind === 'content' || kind === 'unmet';
@@ -37,7 +48,7 @@ export function conclusionBlock({
   holder?: boolean;
   criteria: readonly { id: string }[];
   entries: readonly { id: string; reviewed?: boolean; status: string }[];
-}): { kind: ConclusionBlockKind; message: string } | null {
+}): ConclusionBlock | null {
   if (contentIssues.length)
     return block(
       'content',
@@ -46,6 +57,11 @@ export function conclusionBlock({
           ? 'O calendário tem uma pendência que só o campus corrige:'
           : `O calendário tem ${contentIssues.length} pendências que só o campus corrige. A primeira:`
       } “${contentIssues[0]}” Devolva o calendário ao campus.`,
+      `${
+        contentIssues.length === 1
+          ? 'Há 1 pendência que só o campus corrige'
+          : `Há ${contentIssues.length} pendências que só o campus corrige`
+      }: devolva o calendário.`,
     );
   if (!reviewCurrent)
     return reassessmentToConfirm
@@ -73,4 +89,8 @@ export function conclusionBlock({
   return null;
 }
 
-const block = (kind: ConclusionBlockKind, message: string) => ({ kind, message });
+const block = (kind: ConclusionBlockKind, message: string, brief = message): ConclusionBlock => ({
+  kind,
+  message,
+  brief,
+});

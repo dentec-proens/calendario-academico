@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from './test.ts';
 import type {} from '../fixtures/review-ui-client.ts';
 import type {} from '../fixtures/editor-client.ts';
+import { openCriterion } from './review-tabs.ts';
 
 const viewports = [
   ['desktop', 1440, 900],
@@ -20,7 +21,7 @@ async function openReview(page: Page, origin: string) {
 }
 
 async function assess(page: Page, id: string, status: string, notes?: string) {
-  const criterion = page.locator(`#review-items .review-item:has([data-fields="${id}"])`);
+  const criterion = await openCriterion(page, id);
   await criterion.locator(`[data-choice="${status}"]`).click();
   if (notes) await criterion.locator('textarea').fill(notes);
 }
@@ -62,9 +63,7 @@ for (const [name, width, height] of viewports) {
     await assess(page, 'VI', 'NAO_ATENDIDO', 'Falta o prazo de aproveitamento.');
     await assess(page, 'minutes', 'NAO_ATENDIDO');
     await assess(page, 'annual', 'ATENDIDO');
-    await expect(page.locator('.review-save-status')).toHaveText(
-      'Todas as alterações foram salvas.',
-    );
+    await expect(page.locator('.review-save-status')).toHaveText('Alterações salvas');
 
     await page.locator('[data-lifecycle-action="return"]').click();
     // Each criterion is said once, as the campus will read it; the note is only what is added.
@@ -107,6 +106,8 @@ for (const [name, width, height] of viewports) {
     await openReview(page, new URL(await fixtureServer('review')).origin);
     const items = page.locator('#review-items .review-item');
     const total = await items.count();
+    const blocks = page.locator('#review-items .review-criteria-section');
+    const blockCount = await blocks.count();
     const index = page.getByRole('group', { name: 'Critérios por situação' });
     await expect(index.getByRole('button', { name: `Todos ${total}` })).toHaveAttribute(
       'aria-pressed',
@@ -134,7 +135,7 @@ for (const [name, width, height] of viewports) {
     await expect(page.locator('#review-items .review-item:visible')).toContainText(
       'Aproveitamento e certificação',
     );
-    await expect(page.locator('p[role="status"].visually-hidden')).toContainText(
+    await expect(page.locator('.review-criteria-heading [role="status"]')).toContainText(
       `Mostrando 1 de ${total} critérios: Não atendido.`,
     );
     // Assessing does not take the criterion away before its observation is written.
@@ -144,14 +145,13 @@ for (const [name, width, height] of viewports) {
     // The bar stays fixed under the shorter list, which holds still through the save; choosing the
     // filter again refreshes what it shows.
     await expect(page.locator('.review-bar')).toBeInViewport();
-    await expect(page.locator('.review-save-status')).toHaveText(
-      'Todas as alterações foram salvas.',
-    );
+    await expect(page.locator('.review-save-status')).toHaveText('Alterações salvas');
     await expect(page.locator('#review-items .review-item:visible')).toHaveCount(1);
     await index.getByRole('button', { name: 'Não atendido 0' }).click();
     await expect(page.locator('[data-review-empty]')).toContainText('Não atendido');
+    // Back to all, every block is listed again, closed but the one of the open criterion.
     await index.getByRole('button', { name: `Todos ${total}` }).click();
-    await expect(page.locator('#review-items .review-item:visible')).toHaveCount(total);
+    await expect(blocks.locator('visible=true')).toHaveCount(blockCount);
   });
 }
 

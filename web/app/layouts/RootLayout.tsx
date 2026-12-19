@@ -1,6 +1,6 @@
 import { roleLabels } from '../../shared/role-labels.ts';
 import UpdateProvider from '../updates/UpdateProvider.tsx';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { LogOut } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
@@ -16,6 +16,9 @@ import { useArrivalFocus } from '../arrival-focus.ts';
 import { FeedbackProvider, SuggestionsButton } from '../../features/feedback/FeedbackProvider.tsx';
 import ReauthDialogHost from '../../components/ReauthDialog.tsx';
 import ifprLogo from '../../assets/ifpr-logo-horizontal.png';
+import { AppBarSlotProvider } from '../AppBar.tsx';
+import { trackScrollInset } from '../../scroll.ts';
+import { useMediaQuery } from '../../media.ts';
 
 export default function RootLayout() {
   const session = useSessionState();
@@ -23,6 +26,16 @@ export default function RootLayout() {
   const accessDenied = useRouterState({
     select: (state) => state.location.search.aviso === 'acesso-negado',
   });
+  // A page that takes the whole window puts its own work in the bar, in place of the brand.
+  const wide = useRouterState({ select: (state) => !!state.matches.at(-1)?.staticData.wide });
+  const bar = useRef<HTMLElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  // Such a bar stays at the top of a window with room for it, and what else sticks there stacks
+  // below it; the same condition as the stylesheet, so both always agree.
+  const sticks = useMediaQuery('(min-width: 900px) and (min-height: 561px)');
+  useEffect(() => {
+    if (wide && sticks && bar.current) return trackScrollInset(bar.current);
+  }, [wide, sticks]);
   const editorPath = parseEditorPath(pathname);
   const identity = session.info ? sessionIdentity(session.info.user) : 'public';
   const user = session.info?.user;
@@ -47,14 +60,18 @@ export default function RootLayout() {
     <FormDraftProvider key={identity} identity={identity}>
       <UpdateProvider>
         <FeedbackProvider>
-          <header>
-            <Link to="/" className="brand" aria-label="Calendários Acadêmicos — página inicial">
-              <img src={ifprLogo} width={235} height={54} alt="Instituto Federal do Paraná" />
-              <span className="brand-copy">
-                <strong>Calendários Acadêmicos</strong>
-                <span>PROENS</span>
-              </span>
-            </Link>
+          <header ref={bar} data-app-bar={wide || undefined}>
+            {wide ? (
+              <div className="app-bar__page" ref={setSlot} />
+            ) : (
+              <Link to="/" className="brand" aria-label="Calendários Acadêmicos — página inicial">
+                <img src={ifprLogo} width={235} height={54} alt="Instituto Federal do Paraná" />
+                <span className="brand-copy">
+                  <strong>Calendários Acadêmicos</strong>
+                  <span>PROENS</span>
+                </span>
+              </Link>
+            )}
             {checkingSession ? (
               <span className="account-menu account-menu--pending" id="account">
                 <span className="account-menu__scope">Verificando sessão…</span>
@@ -89,42 +106,44 @@ export default function RootLayout() {
               </Button>
             ) : null}
           </header>
-          <main id="app-main" ref={main}>
-            {!editorPath && (
-              <div id="message" role="status" aria-live="polite">
-                {session.message?.text ? (
-                  <Notice
-                    tone={session.message.error ? 'danger' : 'success'}
-                    elevated
-                    onDismiss={session.dismissMessage}
-                  >
-                    {session.message.text}
-                  </Notice>
-                ) : null}
-              </div>
-            )}
-            <BackendStatus
-              loading={session.isLoading}
-              allowReload={pathname !== '/ativar-conta' && pathname !== '/recuperar-senha'}
-            />
-            {accessDenied ? (
-              <Notice tone="danger" announce="assertive">
-                Seu perfil não permite acessar a área solicitada.
-              </Notice>
-            ) : null}
-            {session.maintenance && (!editorPath || paused) ? (
-              <Notice tone="warning" announce="assertive">
-                O portal está em manutenção. Mantenha esta página aberta; novas alterações estarão
-                disponíveis após a conclusão.
-              </Notice>
-            ) : null}
-            <fieldset
-              className="app-operation-scope"
-              disabled={session.maintenance && session.isAuthenticated && !session.editorRecovery}
-            >
-              {session.isLoading || paused ? null : <Outlet />}
-            </fieldset>
-          </main>
+          <AppBarSlotProvider value={wide ? slot : null}>
+            <main id="app-main" ref={main}>
+              {!editorPath && (
+                <div id="message" role="status" aria-live="polite">
+                  {session.message?.text ? (
+                    <Notice
+                      tone={session.message.error ? 'danger' : 'success'}
+                      elevated
+                      onDismiss={session.dismissMessage}
+                    >
+                      {session.message.text}
+                    </Notice>
+                  ) : null}
+                </div>
+              )}
+              <BackendStatus
+                loading={session.isLoading}
+                allowReload={pathname !== '/ativar-conta' && pathname !== '/recuperar-senha'}
+              />
+              {accessDenied ? (
+                <Notice tone="danger" announce="assertive">
+                  Seu perfil não permite acessar a área solicitada.
+                </Notice>
+              ) : null}
+              {session.maintenance && (!editorPath || paused) ? (
+                <Notice tone="warning" announce="assertive">
+                  O portal está em manutenção. Mantenha esta página aberta; novas alterações estarão
+                  disponíveis após a conclusão.
+                </Notice>
+              ) : null}
+              <fieldset
+                className="app-operation-scope"
+                disabled={session.maintenance && session.isAuthenticated && !session.editorRecovery}
+              >
+                {session.isLoading || paused ? null : <Outlet />}
+              </fieldset>
+            </main>
+          </AppBarSlotProvider>
         </FeedbackProvider>
         <ReauthDialogHost />
         <DevelopmentTools />

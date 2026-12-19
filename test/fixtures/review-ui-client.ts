@@ -7,7 +7,7 @@ import { reviewSupport } from '../../src/domain/reviews/technical-support.ts';
 import { initialConclusion } from '../../src/domain/reviews/conclusion.ts';
 import { civilDate } from '../../src/domain/civil-date.ts';
 import { calendarOffersFixture } from './calendar-offers.ts';
-import { definedStage } from '../helpers/activity-links.ts';
+import { definedStage, semesterLink } from '../helpers/activity-links.ts';
 import { activityPlan } from '../../src/domain/calendar/activities/plan.ts';
 import { assessed, carryOver } from '../../src/domain/reviews/carry-over.ts';
 import { reviewEditable } from '../../src/domain/calendar/lifecycle.ts';
@@ -73,6 +73,11 @@ const initial = {
   },
 } as Support;
 let snapshot = structuredClone(initial);
+/** The system reads the calendar again: its criteria and its dates change together. */
+function adopt(read: ReturnType<typeof reviewSupport>) {
+  snapshot.criteria = read.criteria as Support['criteria'];
+  snapshot.dates = read.dates;
+}
 const calls = {
   saves: 0,
   failSave: false,
@@ -590,6 +595,11 @@ window.reviewUiTest = {
     snapshot.status = status;
     publish();
   },
+  /** Pendencies the rules in force find in the calendar, which only the campus corrects. */
+  publishContentIssues(issues: string[]) {
+    snapshot.contentIssues = issues;
+    publish();
+  },
   publishReview(note: string) {
     if (!snapshot.review) throw new Error('Salve uma revisão antes da atualização remota.');
     const [first, ...others] = snapshot.review.entries;
@@ -677,20 +687,22 @@ window.reviewUiTest = {
       ...extra,
     });
     const base = { institutional: true, evidence: 'Resolução 292, art. 2º' };
-    snapshot.criteria = reviewSupport(reviewRecord(), [
-      holiday('christmas', 'Natal', '2027-12-25', base),
-      holiday('teacher', 'Dia do Professor', '2027-10-13', {
-        ...base,
-        originalStart: civilDate('2027-10-15'),
-      }),
-      holiday('carnival', 'Carnaval', '2027-02-09', { ...base, category: 'recesso' }),
-      holiday('recess', 'Recesso acadêmico e administrativo', '2027-02-08', {
-        ...base,
-        category: 'recesso',
-      }),
-      holiday('patron', 'Feriado - Padroeira do município', '2027-09-08'),
-      holiday('new-year', 'Confraternização Universal', '2027-01-01', base),
-    ]).criteria as Support['criteria'];
+    adopt(
+      reviewSupport(reviewRecord(), [
+        holiday('christmas', 'Natal', '2027-12-25', base),
+        holiday('teacher', 'Dia do Professor', '2027-10-13', {
+          ...base,
+          originalStart: civilDate('2027-10-15'),
+        }),
+        holiday('carnival', 'Carnaval', '2027-02-09', { ...base, category: 'recesso' }),
+        holiday('recess', 'Recesso acadêmico e administrativo', '2027-02-08', {
+          ...base,
+          category: 'recesso',
+        }),
+        holiday('patron', 'Feriado - Padroeira do município', '2027-09-08'),
+        holiday('new-year', 'Confraternização Universal', '2027-01-01', base),
+      ]),
+    );
     listeners.forEach((listener) => listener.refresh());
     listeners.forEach((listener) => listener.notify());
   },
@@ -706,10 +718,12 @@ window.reviewUiTest = {
       offers: ['integrado'],
       evidence: '',
     });
-    snapshot.criteria = reviewSupport(reviewRecord(), [
-      date('cultural-week', 'Semana Cultural Interescolar'),
-      { ...date('cultural-rehearsal', 'Ensaio da Semana Cultural'), internal: true },
-    ]).criteria as Support['criteria'];
+    adopt(
+      reviewSupport(reviewRecord(), [
+        date('cultural-week', 'Semana Cultural Interescolar'),
+        { ...date('cultural-rehearsal', 'Ensaio da Semana Cultural'), internal: true },
+      ]),
+    );
     listeners.forEach((listener) => listener.refresh());
     listeners.forEach((listener) => listener.notify());
   },
@@ -744,15 +758,17 @@ window.reviewUiTest = {
         'integrado',
         'graduacao',
       ]);
-    snapshot.criteria = reviewSupport({ ...reviewRecord(), state }, [
-      stage('integrado', 1, '2027-05-11'),
-      stage('graduacao', 1, '2027-05-11'),
-      stage('integrado', 2, '2027-09-03'),
-      stage('graduacao', 2, '2027-09-05'),
-      final('2027-06-02'),
-      final('2027-09-27'),
-      final('2027-12-17'),
-    ]).criteria as Support['criteria'];
+    adopt(
+      reviewSupport({ ...reviewRecord(), state }, [
+        stage('integrado', 1, '2027-05-11'),
+        stage('graduacao', 1, '2027-05-11'),
+        stage('integrado', 2, '2027-09-03'),
+        stage('graduacao', 2, '2027-09-05'),
+        final('2027-06-02'),
+        final('2027-09-27'),
+        final('2027-12-17'),
+      ]),
+    );
     listeners.forEach((listener) => listener.refresh());
     listeners.forEach((listener) => listener.notify());
   },
@@ -775,8 +791,7 @@ window.reviewUiTest = {
         category: 'prazo',
       });
     }
-    snapshot.criteria = reviewSupport({ ...reviewRecord(), state }, state.events)
-      .criteria as Support['criteria'];
+    adopt(reviewSupport({ ...reviewRecord(), state }, state.events));
     listeners.forEach((listener) => listener.refresh());
     listeners.forEach((listener) => listener.notify());
   },
@@ -787,8 +802,64 @@ window.reviewUiTest = {
       { id: 'synthetic-review', name: '2027 — Campus de teste', version: 1, state },
       state.events,
     );
-    snapshot.criteria = counted.criteria as Support['criteria'];
+    adopt(counted);
     snapshot.scopeConfirmed = counted.scopeConfirmed;
+    listeners.forEach((listener) => listener.refresh());
+    listeners.forEach((listener) => listener.notify());
+  },
+  /**
+   * A calendar with dates of every kind the calendar beside the criteria draws: linked to an
+   * activity, only found by name, internal, from the base, of one offer, of several weeks and of
+   * another year.
+   */
+  publishDatedCalendar() {
+    const state = calendarOffersFixture();
+    const date = (id: string, name: string, start: string, end = start, extra: object = {}) => ({
+      id,
+      name,
+      start: civilDate(start),
+      end: civilDate(end),
+      effect: 'note' as const,
+      category: 'evento',
+      offers: state.offers.map((offer) => offer.id),
+      ...extra,
+    });
+    const base = { institutional: true, evidence: 'Resolução 292, art. 2º', category: 'feriado' };
+    const dated = reviewSupport(
+      { id: 'synthetic-review', name: '2027 — Campus de teste', version: 1, state },
+      [
+        ...state.events,
+        date('enrolment', 'Matrícula de veteranos', '2026-12-14', '2026-12-18', {
+          category: 'prazo',
+        }),
+        date('carnival', 'Carnaval', '2027-02-08', '2027-02-09', base),
+        // A deadline registered as the whole stage it closes: drawn by its first and last days.
+        date(
+          'results',
+          'Prazo de lançamento dos resultados — 1ª etapa',
+          '2027-02-02',
+          '2027-04-16',
+          { category: 'prazo' },
+        ),
+        date('plan', 'Prazo de entrega do Plano de Ensino — 1º semestre', '2027-02-19', undefined, {
+          category: 'prazo',
+          activity: semesterLink('teaching-plan', 'first'),
+        }),
+        date('council', 'Conselho de classe — 1ª etapa', '2027-04-17', undefined, {
+          effect: 'include',
+          category: 'sabado',
+        }),
+        date('tiradentes', 'Tiradentes', '2027-04-21', undefined, base),
+        date('visit', 'Visita técnica', '2027-04-22', undefined, { offers: ['integrado'] }),
+        date('vacation', 'Férias escolares', '2027-07-12', '2027-07-23', { category: 'ferias' }),
+        date('rehearsal', 'Ensaio da Semana Cultural', '2027-09-10', undefined, {
+          internal: true,
+        }),
+        date('cultural-week', 'Semana Cultural Interescolar', '2027-09-13', '2027-09-17'),
+      ],
+    );
+    adopt(dated);
+    snapshot.scopeConfirmed = dated.scopeConfirmed;
     listeners.forEach((listener) => listener.refresh());
     listeners.forEach((listener) => listener.notify());
   },
@@ -838,7 +909,7 @@ window.reviewUiTest = {
       },
     );
     const updated = reviewSupport({ ...reviewRecord(), state }, state.events);
-    snapshot.criteria = updated.criteria as Support['criteria'];
+    adopt(updated);
     snapshot.scopeConfirmed = updated.scopeConfirmed;
     listeners.forEach((listener) => listener.refresh());
     listeners.forEach((listener) => listener.notify());
@@ -856,6 +927,7 @@ declare global {
       publishAnsweredReturn: () => void;
       publishAfterWithdrawals: () => void;
       publishStatus: (status: Support['status']) => void;
+      publishContentIssues: (issues: string[]) => void;
       publishReview: (note: string) => void;
       publishLegacy2027Review: () => void;
       publishTightenedReview: () => void;
@@ -863,6 +935,7 @@ declare global {
       publishInternalDates: () => void;
       publishResultsPerOffer: () => void;
       publishCountedCalendar: () => void;
+      publishDatedCalendar: () => void;
       publishStagesMissingOne: () => void;
       publishSavedSuggestion: () => void;
       resolvePendingSave: () => void;

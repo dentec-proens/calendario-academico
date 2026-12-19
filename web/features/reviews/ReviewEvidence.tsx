@@ -3,6 +3,7 @@ import { categoryLabel, validCategory } from '#src/domain/calendar/activities/ca
 import { compactDate, compactRange } from '#src/domain/date-labels.ts';
 import type { reviews } from '../../shared/convex/reviews.ts';
 import { StatusBadge } from '../../components/ui/Feedback.tsx';
+import { useDateLink, type WrittenDate } from './ReviewDateLink.tsx';
 
 export type Criterion = Awaited<ReturnType<typeof reviews.get>>['criteria'][number];
 type Evidence = Criterion['evidence'];
@@ -34,22 +35,49 @@ const comparable = (text: string) =>
     .trim()
     .toLowerCase();
 
-/** The dates of one line, in one cell; a date the campus moved says the base date beside it. */
+/**
+ * The dates of one line, in one cell, each a chip. The words that join them ("4 jan, 8 fev e 3
+ * mar") stay for who reads the text, out of sight: the chips part the dates. Beside the calendar,
+ * a chip is the way to its date there.
+ */
 function DateCell({
   dates,
   calendarYear,
 }: {
-  dates: readonly { start: string; end: string }[];
+  dates: readonly WrittenDate[];
   calendarYear: number;
 }) {
+  const link = useDateLink();
+  let at = 0;
   // Each date keeps together; on a narrow panel, the list breaks between dates.
   return (
     <span className="review-line__dates">
       {listFormat
         .formatToParts(dates.map((date) => compactRange(date, calendarYear)))
-        .map((part, index) =>
-          part.type === 'element' ? <span key={index}>{part.value}</span> : part.value,
-        )}
+        .map((part, index) => {
+          if (part.type !== 'element')
+            return (
+              <span key={index} className="visually-hidden">
+                {part.value}
+              </span>
+            );
+          const show = link?.(dates[at++]!);
+          return show ? (
+            <button
+              key={index}
+              type="button"
+              className="review-line__date"
+              aria-label={`Ver ${part.value} no calendário`}
+              onClick={show}
+            >
+              {part.value}
+            </button>
+          ) : (
+            <span key={index} className="review-line__date">
+              {part.value}
+            </span>
+          );
+        })}
     </span>
   );
 }
@@ -471,7 +499,17 @@ function RecordList({
               <Line
                 key={first!.id}
                 label={first!.name}
-                dates={<DateCell dates={[first!, ...rest]} calendarYear={calendarYear} />}
+                dates={
+                  <DateCell
+                    dates={[first!, ...rest].map(({ start, end, name }) => ({
+                      start,
+                      end,
+                      name,
+                      internal: !!internal,
+                    }))}
+                    calendarYear={calendarYear}
+                  />
+                }
               >
                 {internal ? (
                   <StatusBadge data-internal-badge>Interna</StatusBadge>

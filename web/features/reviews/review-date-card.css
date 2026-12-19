@@ -1,0 +1,140 @@
+/*
+ * The card of a date, hung from its strip over the weeks below it. Fixed to the
+ * window, it is not cut by the panel. A strip
+ * scrolled out of the grid takes its card with it until it comes back.
+ */
+.review-date-card {
+  /* Over the strips and the name of the month that sticks at the top of the grid. */
+  z-index: 20;
+}
+.review-date-card[data-anchor-hidden] {
+  visibility: hidden;
+}
+.review-date-card__popup {
+  position: relative;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 15rem;
+  max-width: min(22rem, calc(100vw - 2 * var(--ui-space-4)));
+  padding: 9px 12px 10px;
+  border: 1px solid var(--ui-border-soft);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-floating);
+  color: var(--ui-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--ui-motion) ease,
+    transform var(--ui-motion) var(--ui-ease-surface);
+}
+.review-date-card__popup[data-starting-style],
+.review-date-card__popup[data-ending-style] {
+  opacity: 0;
+  transform: translateY(-3px);
+}
+/* Pinned, it reads as held: a firmer edge, and the way to close it. */
+.review-date-card__popup[data-pinned] {
+  border-color: var(--ui-border);
+  box-shadow:
+    0 0 0 1px var(--ui-border-soft),
+    var(--ui-shadow-floating);
+}
+.review-date-card__popup:focus {
+  outline: none;
+}
+.review-date-card__popup p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.review-date-card__name {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 1px;
+  color: var(--ui-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+[data-pinned] .review-date-card__name {
+  padding-right: 24px;
+}
+.review-date-card__when {
+  color: var(--ui-text);
+  font-variant-numeric: tabular-nums;
+}
+.review-date-card__criteria {
+  display: grid;
+  gap: 1px;
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--ui-border-soft);
+  list-style: none;
+}
+.review-date-card__criteria b {
+  color: var(--ui-action);
+  font-weight: 650;
+}
+#root .review-date-card__criteria button {
+  display: inline;
+  min-height: 22px;
+  color: var(--ui-action);
+  font-weight: 650;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+#root .review-date-card__criteria button:hover {
+  text-decoration-thickness: 2px;
+}
+/* The criterion open in the list: there already, nothing to press. */
+#root .review-date-card__criteria button[aria-current] {
+  text-decoration: none;
+  cursor: default;
+}
+#root .review-date-card__close {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+#root .review-date-card__close:hover {
+  background: var(--ui-surface-muted);
+  color: var(--ui-text);
+}
+#root .review-date-card :is(button):focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-date-card__popup {
+    transition: none;
+  }
+}
+@media (pointer: coarse) {
+  [data-pinned] .review-date-card__name {
+    padding-right: 40px;
+  }
+  #root .review-date-card__criteria button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  #root .review-date-card__close {
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+  }
+}

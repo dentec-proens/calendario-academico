@@ -1,5 +1,6 @@
 import { test, expect } from './test.ts';
 import type {} from '../fixtures/review-session-client.ts';
+import { openFirstCriterion } from './review-tabs.ts';
 
 for (const loading of ['bootstrap', 'authentication'] as const) {
   test(`review observations survive calendar campus filters and transient ${loading} loading`, async ({
@@ -16,6 +17,8 @@ for (const loading of ['bootstrap', 'authentication'] as const) {
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await criterion.locator('[data-choice="NAO_ATENDIDO"]').click();
     await criterion.locator('textarea').fill('Observação ainda não salva após filtrar campus.');
+    // The parecer has no portal navigation beside it: the way out is the trail back to the list.
+    await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('link').click();
     await page.locator('[data-page="calendars"]').click();
     await page.locator('#campus-filter').selectOption('other-campus');
     await expect(page.locator('[data-delete-calendar="synthetic-review"]')).toHaveCount(0);
@@ -32,11 +35,14 @@ for (const loading of ['bootstrap', 'authentication'] as const) {
     await page.locator('#campus-filter').selectOption('');
     await page.locator('[data-page="review-panel"]').click();
     await page.locator('[data-open-review="synthetic-review"]').click();
-    await expect(
-      page.locator('#review-items .review-item').first().locator('textarea'),
-    ).toHaveValue('Observação ainda não salva após filtrar campus.');
-    await expect(
-      page.locator('#review-items .review-item').first().locator('[data-choice="NAO_ATENDIDO"]'),
-    ).toHaveAttribute('aria-checked', 'true');
+    // Assessed, the criterion is no longer where the parecer starts: the reviewer opens it again.
+    const kept = await openFirstCriterion(page);
+    await expect(kept.locator('textarea')).toHaveValue(
+      'Observação ainda não salva após filtrar campus.',
+    );
+    await expect(kept.locator('[data-choice="NAO_ATENDIDO"]')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 }

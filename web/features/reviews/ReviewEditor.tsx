@@ -76,20 +76,14 @@ export function reviewWorkReason(work: ReviewWork, action: string) {
 /** The summary the page renders, given what the form knows. */
 function Summary({
   render,
-  reviewedCount,
   confirmReassessment,
   notice,
 }: {
-  render: (
-    reviewedCount: number,
-    confirmReassessment: (() => void) | undefined,
-    notice: ReactNode,
-  ) => ReactNode;
-  reviewedCount: number;
+  render: (confirmReassessment: (() => void) | undefined, notice: ReactNode) => ReactNode;
   confirmReassessment?: () => void;
   notice: ReactNode;
 }) {
-  return render(reviewedCount, confirmReassessment, notice);
+  return render(confirmReassessment, notice);
 }
 
 export default function ReviewEditor({
@@ -99,9 +93,13 @@ export default function ReviewEditor({
   onWorkChange,
   renderSummary,
   returned,
+  identity,
+  calendarLink,
   actions,
   tab,
   onTab,
+  criterion,
+  onCriterion,
   rounds,
 }: {
   opened: ReviewSupport;
@@ -111,20 +109,22 @@ export default function ReviewEditor({
   /** Reports an outcome; confirmations are the default tone. */
   onMessage: (message: string, tone?: NoticeTone) => void;
   /**
-   * What precedes the form, given the criteria assessed in the form so far, how to confirm the
-   * reassessment of the saved parecer, absent while there is nothing to confirm or work to save,
-   * and the notice of a change from another session, which belongs with the rest of the context.
+   * What precedes the form: how to confirm the reassessment of the saved parecer, absent while
+   * there is nothing to confirm or work to save, and the notice of a change from another session,
+   * which belongs with the rest of the context.
    */
-  renderSummary: (
-    reviewedCount: number,
-    confirmReassessment: (() => void) | undefined,
-    notice: ReactNode,
-  ) => ReactNode;
+  renderSummary: (confirmReassessment: (() => void) | undefined, notice: ReactNode) => ReactNode;
   returned?: ReturnedRound;
-  /** The decisions about the calendar, shown in the bar beside the state of the save. */
+  /** Which calendar and submission, and the way to the calendar itself: the bar names them. */
+  identity: ReactNode;
+  calendarLink: ReactNode;
+  /** The decisions about the calendar, shown in the bar at the foot beside the state of the save. */
   actions?: ReactNode;
   tab: ReviewTab;
   onTab: (tab: ReviewTab) => void;
+  /** The criterion the address asks to open, and how the list asks for another. */
+  criterion?: string;
+  onCriterion: (id: string) => void;
   /** The comparison and history of the submissions, when there is something to compare. */
   rounds?: { label: string; content: ReactNode };
 }) {
@@ -479,7 +479,6 @@ export default function ReviewEditor({
       summary={
         <Summary
           render={renderSummary}
-          reviewedCount={draft.entries.filter((entry) => entry.reviewed).length}
           confirmReassessment={
             reassessmentToConfirm(draft.opened) && !readOnly && !work && !dirty && !remoteChanged
               ? () => {
@@ -498,10 +497,13 @@ export default function ReviewEditor({
       readOnly={readOnly}
       heldBy={heldBy}
       pending={pending ? 'save' : confirming ? 'confirm' : ''}
-      error={error}
       tab={tab}
       onTab={onTab}
+      criterion={criterion}
+      onCriterion={onCriterion}
       rounds={rounds}
+      identity={identity}
+      calendarLink={calendarLink}
       actions={actions}
       reviewExport={reviewExport}
       conclusionRef={conclusionRef}

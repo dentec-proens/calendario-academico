@@ -160,9 +160,29 @@ export interface EvidenceContext {
   windowPeriods: readonly CalendarPeriod[];
 }
 
+/** A limit of a period of the calendar: a day the calendar marks without a date of its own. */
+export interface PeriodLimit {
+  period: string;
+  side: 'start' | 'end';
+}
+
+/**
+ * The dates a criterion reads, for the calendar beside the list. Evidence is what the criterion
+ * shows as registered; a hint was only found by name; an internal date (art. 18) is never either.
+ */
+export interface CriterionDates {
+  evidence: readonly string[];
+  hints: readonly string[];
+  internal: readonly string[];
+  limits: readonly PeriodLimit[];
+}
+
 /** What a criterion measured by the system adds to what any criterion has. */
 interface Measured {
   evidence: ReviewEvidence;
+  /** The dates and the limits of periods the measure read, by identifier. */
+  dates?: readonly string[];
+  limits?: readonly PeriodLimit[];
   suggestion?: ReviewSuggestion;
   finding?: string;
   toCheck?: string[];
@@ -200,7 +220,8 @@ function annual(context: EvidenceContext): Measured {
   };
 }
 
-const periodLabel = (period: CalendarPeriod) =>
+/** A period by its cycle, which is how the calendar's own periods are told apart. */
+export const periodLabel = (period: CalendarPeriod) =>
   period.association.status === 'defined' && period.association.term
     ? termLabels[period.association.term]
     : period.name || period.id;
@@ -302,8 +323,22 @@ function schoolYear(context: EvidenceContext): Measured {
             withinWindow: within,
             rows: [{ label: 'Ano letivo', start: first, end: last }],
           };
+  // The school year goes from the first start to the last end, whichever periods have them.
+  const limits: PeriodLimit[] = [
+    ...windowPeriods
+      .filter((period) => period.start === first)
+      .map((period) => ({ period: period.id, side: 'start' as const })),
+    ...windowPeriods
+      .filter((period) => period.end === last)
+      .map((period) => ({ period: period.id, side: 'end' as const })),
+  ];
   return compared
-    ? { evidence, finding: 'DATAS_COMPARADAS', suggestion: within ? 'ATENDIDO' : 'NAO_ATENDIDO' }
+    ? {
+        evidence,
+        limits,
+        finding: 'DATAS_COMPARADAS',
+        suggestion: within ? 'ATENDIDO' : 'NAO_ATENDIDO',
+      }
     : { evidence };
 }
 
@@ -325,6 +360,10 @@ const periods = ({ state }: EvidenceContext): Measured => ({
         })),
       }
     : { kind: 'dates', state: 'empty', rows: [] },
+  limits: state.periods.flatMap((period) => [
+    { period: period.id, side: 'start' as const },
+    { period: period.id, side: 'end' as const },
+  ]),
 });
 
 /**
@@ -426,6 +465,7 @@ function saturdays({ state, localEvents }: EvidenceContext): Measured {
   );
   return {
     evidence: { kind: 'saturdays', rows },
+    dates: included.map((event) => event.id),
     finding: 'REGISTROS_LOCALIZADOS',
     toCheck: [
       'Confira se a descrição de cada sábado indica atividade letiva com efetiva participação de professores e estudantes.',
@@ -606,12 +646,19 @@ export function criterionSupport(
       .filter((row) => row.requirement.reviewCriterionId)
       .flatMap((row) => row.evidence.map((event) => event.id)),
   );
-  const candidates = byDate(
-    acrossOffers(
-      state,
-      found.filter((record) => !counted.has(record.id)),
-    ),
-  );
+  const hints = found.filter((record) => !counted.has(record.id));
+  const candidates = byDate(acrossOffers(state, hints));
+  // Told by identifier, before the records of each offer merge into one line: the calendar marks
+  // the dates these lists show and the limits of the periods a measure read.
+  const dates: CriterionDates = {
+    evidence: [
+      ...(measured?.dates ?? []),
+      ...linked.flatMap((row) => row.evidence.map((event) => event.id)),
+    ],
+    hints: hints.map((record) => record.id),
+    internal: matches.filter(isInternalDate).map((event) => event.id),
+    limits: measured?.limits ?? [],
+  };
   const notes = (policy.review.notes?.[criterion.id] ?? []).map((note) => note.text);
   const finding =
     measured?.finding ??
@@ -630,6 +677,7 @@ export function criterionSupport(
     ],
     suggestion: context.scopeConfirmed ? (measured?.suggestion ?? null) : null,
     finding,
+    dates,
   };
 }
 

@@ -423,16 +423,8 @@ export const saveReview = mutation({
     const entries = body.entries.map((entry) =>
       entry.reviewed ? entry : { ...entry, status: 'PENDENTE' as const },
     );
-    const support = reviewSupport(
-      record,
-      projectDates(compatibility.snapshot.events, record.state.events),
-    );
-    const conclusion = updateConclusion(
-      body.conclusion,
-      criteria,
-      entries,
-      reviewNorm(record.state.year, support.source.norm),
-    );
+    const norm = reviewNorm(record.state.year, reviewSourceFor(record.state.year).norm);
+    const conclusion = updateConclusion(body.conclusion, criteria, entries, norm);
     if (conclusion.length > 8000) fail('Síntese muito longa.');
     const loaded = { row, record, base, compatibility };
     // The work is always saved. After the calendar, its base or its submission changed, it keeps
@@ -471,7 +463,7 @@ export const saveReview = mutation({
       entries,
       conclusion,
       // The norm is the one of the year, never what a client states: no screen edits it.
-      applicableNorm: reviewNorm(record.state.year, support.source.norm),
+      applicableNorm: norm,
       reviewer: { id: user.id, name: user.name },
       updatedAt: Date.now(),
       ...(reassessment ? { reassessment } : {}),

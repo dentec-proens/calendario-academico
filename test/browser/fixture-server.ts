@@ -111,7 +111,10 @@ async function startServer(
     configFile: false,
     envDir: false,
     root,
-    cacheDir: `node_modules/.vite-playwright-${name}-worker-${process.env.TEST_WORKER_INDEX ?? '0'}`,
+    // One cache per fixture and per slot of the run. The slot is reused by the worker that takes
+    // the place of another, so the caches are few and stay warm; a cache per worker process would
+    // start cold for every new worker, and optimizing dependencies while a page loads leaves it blank.
+    cacheDir: `node_modules/.vite-playwright-${name}-slot-${process.env.TEST_PARALLEL_INDEX ?? '0'}`,
     define: {
       'import.meta.env.VITE_CONVEX_URL': JSON.stringify(convexUrl),
       __PORTAL_VERSION__: JSON.stringify('0.0.0-fixture (f1x7ure)'),
@@ -146,6 +149,7 @@ async function startServer(
         '@base-ui/react/radio-group',
         '@base-ui/react/radio',
         '@base-ui/react/menu',
+        '@base-ui/react/popover',
         '@daypicker/react',
         '@daypicker/react/locale',
         '@tanstack/react-devtools',

@@ -35,6 +35,9 @@ import { editorUrl } from '#src/app/routes.ts';
 import ReviewAssignment from './ReviewAssignment.tsx';
 import ReviewSummary, { roundsHaveDetails } from './ReviewSummary.tsx';
 import './reviews.css';
+import { AppBar } from '../../app/AppBar.tsx';
+import { ReviewNoteSlotProvider } from './ReviewNoteSlot.tsx';
+import { createPortal } from 'react-dom';
 
 export default function ReviewPage() {
   const calendarId = useFeatureRoute().calendarId || '';
@@ -65,36 +68,51 @@ export default function ReviewPage() {
     if (result instanceof Error && /removido|não encontrado|disponível/i.test(result.message))
       drafts?.clear(`review:${calendarId}`);
   }, [calendarId, result, drafts]);
+  // Stays in view while the long form scrolls, so an outcome is never out of sight: at the top of
+  // the page, or in the place the bench offers beside the criteria.
+  const [noteSlot, setNoteSlot] = useState<HTMLElement | null>(null);
+  const note = (
+    <div id="review-message" role="status" aria-live="polite">
+      {result instanceof Error ? (
+        <Notice tone="danger">
+          {/removido|disponível/i.test(result.message)
+            ? 'O calendário deixou de estar disponível para revisão. Volte à lista para escolher outro calendário.'
+            : result.message}
+        </Notice>
+      ) : message.text ? (
+        <Notice
+          tone={message.tone}
+          elevated
+          onDismiss={() => setMessage({ text: '', tone: 'success' })}
+        >
+          {message.text}
+        </Notice>
+      ) : null}
+    </div>
+  );
   return (
     <section id="review-panel" className="page" aria-busy={!result}>
       {/* One card while there is no parecer to show; opened, the parecer brings its own two. */}
       <div className={opened ? undefined : 'panel'}>
+        {/* Until the parecer names its calendar, the bar says which page this is. */}
+        {opened ? null : (
+          <AppBar>
+            <div className="review-identity" aria-hidden="true">
+              <span className="review-identity__title">Parecer do calendário</span>
+            </div>
+          </AppBar>
+        )}
         {!result ? <LoadingIndicator label="Carregando parecer…" /> : null}
-        {/* Stays in view while the long form scrolls, so an outcome is never out of sight. */}
-        <div id="review-message" role="status" aria-live="polite">
-          {result instanceof Error ? (
-            <Notice tone="danger">
-              {/removido|disponível/i.test(result.message)
-                ? 'O calendário deixou de estar disponível para revisão. Volte à lista para escolher outro calendário.'
-                : result.message}
-            </Notice>
-          ) : message.text ? (
-            <Notice
-              tone={message.tone}
-              elevated
-              onDismiss={() => setMessage({ text: '', tone: 'success' })}
-            >
-              {message.text}
-            </Notice>
-          ) : null}
-        </div>
+        {noteSlot ? createPortal(note, noteSlot) : note}
         {opened ? (
-          <OpenedReview
-            key={opened.calendar.id}
-            opened={opened}
-            onMessage={report}
-            onClearConfirmation={clearConfirmation}
-          />
+          <ReviewNoteSlotProvider value={setNoteSlot}>
+            <OpenedReview
+              key={opened.calendar.id}
+              opened={opened}
+              onMessage={report}
+              onClearConfirmation={clearConfirmation}
+            />
+          </ReviewNoteSlotProvider>
         ) : null}
       </div>
     </section>
@@ -118,7 +136,7 @@ function OpenedReview({
   const rounds = !!opened.submission && roundsHaveDetails(comparison);
   const changes = defaultChanges(comparison);
   // The tab is in the address, so a reload or a shared link opens the same part of the parecer.
-  const { aba } = useSearch({ strict: false });
+  const { aba, criterio } = useSearch({ strict: false });
   const tab: ReviewTab = aba === 'exportar' ? aba : aba === 'envios' && rounds ? aba : 'revisao';
   const navigate = useNavigate();
   const selectTab = (next: ReviewTab) =>
@@ -126,6 +144,14 @@ function OpenedReview({
       to: '.',
       search: (current) => ({ ...current, aba: next === 'revisao' ? undefined : next }),
       replace: true,
+    });
+  // So is the criterion open in the list. Opening one is no new place: the page stays where it is.
+  const selectCriterion = (id: string) =>
+    void navigate({
+      to: '.',
+      search: (current) => ({ ...current, criterio: id }),
+      replace: true,
+      resetScroll: false,
     });
   // A confirmation is about what the reviewer did before: a new edit retires it, rather than leave
   // it over the form while it scrolls.
@@ -166,39 +192,62 @@ function OpenedReview({
   // Both buttons stay where they are; only the emphasis moves to returning, and only once the
   // saved parecer leaves it as the one decision, never while it is still being filled in.
   const returnOnly = !workReason && !!block && onlyReturnRemains(block.kind);
-  // Which calendar and which submission, and what its situation allows: the top of the context.
+  // Which calendar and which submission: what the bar at the top says of the parecer.
+  const identity = (
+    <div className="review-identity">
+      <h2 id="review-heading" title={reviewTitle(opened.calendar)}>
+        {reviewTitle(opened.calendar)}
+      </h2>
+      <p id="review-status">
+        <CalendarStatusBadge status={opened.status} />
+        {submission ? (
+          <span>
+            Envio {submission.sequence} · {updatedLabel(submission.submittedAt)} · por{' '}
+            {submission.submittedBy}
+            {opened.status === 'enviado' ? ` · ${waitingLabel(submission.submittedAt, now)}` : ''}
+          </span>
+        ) : null}
+      </p>
+    </div>
+  );
+  const calendarLink = (
+    <a
+      id="review-editor"
+      className="ui-button ui-button--secondary"
+      href={editorUrl(opened.calendar.id, 'calendar')}
+      target="_blank"
+      rel="noopener"
+      aria-label="Abrir calendário em outra aba"
+      title="Abrir calendário em outra aba"
+    >
+      <span className="review-editor__label">Calendário</span>{' '}
+      <ExternalLink size={16} aria-hidden="true" />
+    </a>
+  );
+  // What its situation allows, and the courses it covers: context below the bar.
   const header = (
     <>
-      <div className="review-header">
-        <div className="review-header__identity">
-          <h2 id="review-heading">{reviewTitle(opened.calendar)}</h2>
-          {opened.calendar.courses.trim() ? (
-            <ReviewCourses key={opened.calendar.courses} courses={opened.calendar.courses} />
-          ) : null}
-          <p id="review-status">
-            <CalendarStatusBadge status={opened.status} />
-            {submission ? (
-              <span>
-                Envio {submission.sequence} · {updatedLabel(submission.submittedAt)} · por{' '}
-                {submission.submittedBy}
-                {opened.status === 'enviado'
-                  ? ` · ${waitingLabel(submission.submittedAt, now)}`
-                  : ''}
-              </span>
-            ) : null}
-          </p>
-        </div>
-        <a
-          id="review-editor"
-          className="ui-button ui-button--secondary"
-          href={editorUrl(opened.calendar.id, 'calendar')}
-          target="_blank"
-          rel="noopener"
-          aria-label="Abrir calendário em outra aba"
+      {opened.calendar.courses.trim() ? (
+        <ReviewCourses key={opened.calendar.courses} courses={opened.calendar.courses} />
+      ) : null}
+      {/* All of them, where there is room to read: the bar only counts them. */}
+      {block?.kind === 'content' ? (
+        <Notice
+          tone="warning"
+          id="review-content-issues"
+          title={
+            opened.contentIssues.length === 1
+              ? 'Pendência que só o campus corrige'
+              : `${opened.contentIssues.length} pendências que só o campus corrige`
+          }
         >
-          <ExternalLink size={18} aria-hidden="true" /> Abrir calendário
-        </a>
-      </div>
+          <ul>
+            {opened.contentIssues.map((issue) => (
+              <li key={issue}>{issue}</li>
+            ))}
+          </ul>
+        </Notice>
+      ) : null}
       {opened.status === 'rascunho' ? (
         <Notice tone="info" id="review-draft-notice">
           Calendário em rascunho: o parecer só pode ser registrado depois do envio pelo campus.
@@ -226,6 +275,10 @@ function OpenedReview({
       returned={returned}
       tab={tab}
       onTab={selectTab}
+      criterion={criterio}
+      onCriterion={selectCriterion}
+      identity={identity}
+      calendarLink={calendarLink}
       rounds={
         rounds
           ? {
@@ -241,7 +294,7 @@ function OpenedReview({
             }
           : undefined
       }
-      // The decisions sit in the bar, beside the state of the save they wait for.
+      // The decisions sit in the bar at the foot, beside the state of the save they wait for.
       actions={
         <LifecycleActions
           className="review-lifecycle"
@@ -256,7 +309,7 @@ function OpenedReview({
           notify={(text, error) => onMessage(text, error ? 'danger' : 'success')}
           // Concluding or returning always acts on the saved review, never on unsaved edits.
           guard={() => reviewWorkReason(reviewWork, 'mudar a situação do calendário') || undefined}
-          unavailable={{ conclude: workReason || block?.message || undefined }}
+          unavailable={{ conclude: workReason || block?.brief || undefined }}
           returnCriteria={criteriaToReturn(opened.criteria, opened.review, {
             submissionId: submission?.id,
             rulesetVersion: opened.rulesetVersion,
@@ -289,10 +342,9 @@ function OpenedReview({
           primaryActions={[returnOnly ? 'return' : 'conclude', 'publish']}
         />
       }
-      renderSummary={(reviewedCount, confirmReassessment, notice) => (
+      renderSummary={(confirmReassessment, notice) => (
         <ReviewSummary
           opened={opened}
-          reviewedCount={reviewedCount}
           header={
             <>
               {header}
@@ -308,7 +360,6 @@ function OpenedReview({
               onMessage={onMessage}
             />
           }
-          comparison={submission ? comparison : null}
           onConfirmReassessment={confirmReassessment}
         />
       )}

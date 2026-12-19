@@ -114,7 +114,8 @@ export function SuggestionsButton() {
       className="header-suggestions"
       onClick={(event) => openSuggestions(event.currentTarget)}
     >
-      <MessageSquareHeart aria-hidden="true" size={18} /> Sugestões
+      <MessageSquareHeart aria-hidden="true" size={18} />{' '}
+      <span className="header-suggestions__label">Sugestões</span>
     </Button>
   );
 }

@@ -181,4 +181,10 @@ test('the review lists an internal date apart, never as a candidate of the crite
   expect(criterion.internalDates.find((item) => item.id === rehearsal.id)).toMatchObject({
     name: rehearsal.name,
   });
+  // The calendar beside the criteria draws it apart too.
+  expect(support.dates.find((date) => date.key === rehearsal.id)).toMatchObject({
+    internal: true,
+    origin: 'campus',
+    criteria: [{ id: 'XXVI', as: 'internal' }],
+  });
 });

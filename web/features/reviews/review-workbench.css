@@ -1,0 +1,63 @@
+/*
+ * The bench of the parecer: the criteria and the calendar side by side. The list keeps its place in
+ * the page, and the calendar, the larger of the two, stays in view along it, in the room the page
+ * leaves between what sticks at its top and at its bottom (`--review-pane-top` and
+ * `--review-pane-bottom`). What goes in each column styles itself: `review-criteria.css` and
+ * `review-calendar.css`.
+ */
+@media (min-width: 1100px) {
+  /*
+   * One grid for the context, the filters, the list and the calendar: `#review-criteria` groups the
+   * three of the criteria for the part that hides them, and lends its children to the grid. The
+   * context heads the column of the list, so the calendar starts with the bench and has the whole
+   * room from the first screen.
+   */
+  .review-desk:has(> #review-criteria:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(26rem, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--ui-space-4);
+    align-items: start;
+  }
+  #review-criteria:not([hidden]) {
+    display: contents;
+  }
+  .review-desk > .review-desk__context,
+  #review-criteria > .review-criteria-heading,
+  #review-criteria > .review-criteria-list {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .review-workbench__calendar {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    position: sticky;
+    top: var(--review-pane-top);
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--review-pane-top) - var(--review-pane-bottom));
+    min-height: 24rem;
+  }
+  /* The calendar gives the outcome of an action the room it asks for, and takes the rest. */
+  .review-workbench__calendar > .review-calendar {
+    flex: 1;
+    min-height: 0;
+  }
+  .review-workbench__note > #review-message:not(:empty) {
+    position: static;
+    margin: 0 0 var(--ui-space-2);
+  }
+}
+/* Narrow, the calendar comes before the list, at the height it asks for. */
+@media (max-width: 1099.98px) {
+  .review-workbench__calendar {
+    margin-bottom: var(--ui-space-4);
+  }
+}
+/* On a short screen nothing sticks: the calendar scrolls with the page, at a height of its own. */
+@media (min-width: 1100px) and (max-height: 560px) {
+  .review-workbench__calendar {
+    position: static;
+    height: 30rem;
+  }
+}

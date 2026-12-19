@@ -2,6 +2,11 @@
   display: grid;
   gap: var(--ui-space-4);
 }
+@media (max-width: 560px) {
+  .review-queue-shell {
+    padding: var(--ui-space-4);
+  }
+}
 .review-mode-bar {
   display: flex;
   flex-wrap: wrap;
@@ -290,74 +295,268 @@
 }
 
 /*
- * The parecer, in two cards: the context (who and what, its state at a glance) and the work (the
- * tabs, the form and saving always in reach). What sticks to the top stays outside both, to follow
- * the whole page.
+ * The parecer as a bench that takes the window. The bar at the top names the calendar and holds
+ * the parts of the parecer; below it, a line of context (who holds the parecer, what concerns it
+ * as a whole) and the part selected; at the foot, the state of the save and the decisions.
  */
-#review-panel {
-  --review-inset: 24px;
+.review-identity {
+  display: grid;
+  flex: 1 1 17rem;
+  grid-template-columns: minmax(0, auto) auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 1px var(--ui-space-2);
+  min-width: 0;
 }
-@media (max-width: 560px) {
-  #review-panel {
-    --review-inset: var(--ui-space-4);
+.review-identity :is(h2, .review-identity__title) {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.97rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The situation reads beside the name, and the submission under both. */
+#review-status {
+  display: contents;
+}
+#review-status > .status-badge {
+  grid-area: 1 / 2;
+}
+#review-status > span:not(.status-badge) {
+  grid-area: 2 / 1 / auto / -1;
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The parts of the parecer, as one control in the bar rather than a row of tabs over a card. */
+.app-bar__page > .ui-tabs {
+  flex-wrap: nowrap;
+  align-self: center;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--ui-border-soft);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface-muted);
+}
+#root .app-bar__page > .ui-tabs [role='tab'] {
+  min-height: 30px;
+  margin: 0;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--ui-muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+#root .app-bar__page > .ui-tabs [role='tab'][aria-selected='true'] {
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-button-quiet);
+  color: var(--ui-text);
+  font-weight: 650;
+}
+/*
+ * The state of the save and the decisions that wait for it, along the foot of the window: the
+ * save at the start, the decisions at the end, and between them why one of them waits.
+ */
+.review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-1) var(--ui-space-3);
+  padding: var(--ui-space-2) var(--ui-space-4);
+  padding-bottom: calc(var(--ui-space-2) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ui-border-soft);
+  background: var(--ui-surface);
+}
+/*
+ * The state of the save is a mark and, but at rest, its words: saved is what the reviewer expects,
+ * so it takes the least room; saving turns, and what asks for attention says what it asks.
+ */
+.review-bar .review-save-status {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 0.84rem;
+  line-height: 1.3;
+}
+.review-save-status > svg {
+  flex: none;
+}
+.review-save-status[data-save='saved'] > svg {
+  color: var(--ui-action);
+}
+.review-save-status[data-save='scheduled'] > svg {
+  color: var(--ui-warning-border);
+}
+.review-save-status[data-save='failed'] {
+  color: var(--ui-danger);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-save-status[data-save='saving'] > svg {
+    animation: review-save-turn 0.9s linear infinite;
   }
 }
-/* On screen only: printed, a panel has no frame to keep a distance from. */
-@media screen {
-  /* Lower than a panel of content, so it reads as the heading of the page. */
-  #review-content > .review-context {
-    padding: var(--ui-space-4) var(--review-inset);
-  }
-  /* The bar reaches the card's edges by this inset; the tabs take the place of the top padding. */
-  #review-content > .review-work {
-    padding: 0 var(--review-inset) var(--review-inset);
-  }
-  /* First in their card and from edge to edge, the tabs head it instead of being one more row. */
-  #review-form > .ui-tabs {
-    margin-inline: calc(-1 * var(--review-inset));
-    padding: var(--ui-space-2) var(--review-inset) 0;
-    border-radius: 9px 9px 0 0;
-    background: var(--ui-surface-subtle);
+@keyframes review-save-turn {
+  to {
+    rotate: 1turn;
   }
 }
-/* One distance between what the context holds, however many notices it has. */
+#root :is(.review-bar .ui-button, #review-editor) {
+  gap: 6px;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+/* The way to the calendar itself is a link at the end of the bar of the window. */
+#root #review-editor {
+  margin-left: auto;
+  padding-inline: 8px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  text-decoration: none;
+}
+#root #review-editor:hover {
+  background: var(--ui-surface-muted);
+}
+/* How far the assessment has gone, along the foot of the bar. */
+.review-meter {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  min-height: 0;
+  background: var(--ui-border-soft);
+}
+.review-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--ui-action);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-meter > span {
+    transition: inline-size var(--ui-motion-surface) var(--ui-ease-surface);
+  }
+}
+@media (pointer: coarse) {
+  #root .app-bar__page > .ui-tabs [role='tab'],
+  #root :is(.review-bar .ui-button, #review-editor) {
+    min-height: 44px;
+  }
+  #root #review-editor {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+/*
+ * Without room for one line, the parts go under the name.
+ */
+@media (max-width: 899.98px) {
+  /* The name takes the line it needs; the situation and the submission go under it. */
+  .review-identity {
+    flex-basis: 8rem;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--ui-space-2);
+  }
+  .review-identity :is(h2, .review-identity__title) {
+    white-space: normal;
+  }
+  #review-status > .status-badge {
+    grid-area: 2 / 1;
+    justify-self: start;
+  }
+  #review-status > span:not(.status-badge) {
+    grid-area: 3 / 1;
+    white-space: normal;
+  }
+  .app-bar__page > .ui-tabs {
+    order: 3;
+    flex: 1 0 100%;
+    margin-bottom: var(--ui-space-2);
+    overflow-x: auto;
+  }
+  /* The way to the calendar stays beside the name, as a mark. */
+  #root #review-editor {
+    flex: 0 0 auto;
+    width: auto;
+  }
+  /* The link says where it leads to who cannot see it; narrow, the mark alone has room. */
+  .review-editor__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/*
+ * The foot stays in the window while it has the height to spare, and the page keeps that height
+ * free; on a short screen a fixed bar would cover what is being filled, so it ends the page.
+ */
+@media (min-height: 561px) {
+  .review-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 4;
+  }
+  #review-content {
+    padding-bottom: var(--review-bar-height, 56px);
+  }
+  html:has(.review-bar) {
+    scroll-padding-bottom: calc(var(--review-bar-height, 56px) + var(--ui-space-4));
+  }
+}
+/*
+ * The context is one line while nothing asks for attention: the courses and who holds the parecer.
+ * A notice takes a line of its own, at one distance from the next however many there are.
+ */
 .review-context {
   display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  margin-bottom: var(--ui-space-3);
+  font-size: 0.84rem;
 }
-#review-content > .review-context > * {
+.review-context:not(:has(> :not(:empty))) {
+  display: none;
+}
+.review-context > * {
   margin: 0;
+}
+.review-context > .ui-notice,
+.review-context > .review-summary:has(> .ui-notice) {
+  flex: 1 0 100%;
+}
+/* Short, the courses share the line with who holds the parecer; long, they take one of their own. */
+.review-context > .review-courses-block {
+  flex: 1 1 auto;
+  order: -1;
 }
 #review-message:not(:empty) {
   position: sticky;
-  top: calc(var(--scroll-inset-top, 0px) + var(--review-band-offset, 0px) + var(--ui-space-3));
+  top: calc(var(--scroll-inset-top, 0px) + var(--ui-space-3));
   z-index: 3;
-  margin-bottom: var(--ui-space-4);
-}
-.review-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--ui-space-3);
-}
-.review-header__identity {
-  flex: 1 1 20rem;
-  min-width: 0;
-}
-.review-header h2 {
-  margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.review-courses-block {
-  margin-top: var(--ui-space-1);
+  margin-bottom: var(--ui-space-3);
 }
 .review-courses {
   margin: 0;
-  color: var(--ui-text);
-  font-size: 0.875rem;
+  color: var(--ui-muted);
+  font-size: 0.84rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -370,8 +569,7 @@
 #root .review-courses__toggle {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  margin-top: -4px;
+  min-height: 28px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -392,36 +590,65 @@
     display: none;
   }
 }
-#review-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px var(--ui-space-2);
-  margin: var(--ui-space-2) 0 0;
-  color: var(--ui-muted);
-  font-size: 0.875rem;
-}
-#review-editor {
-  text-decoration: none;
-}
-/* The decisions sit in the bar beside the save they wait for; why one is unavailable takes a line
-   of its own under them. */
+/*
+ * The decisions are laid out by the foot itself: the buttons at its end, and before them, in the
+ * room the save leaves, why one of them waits.
+ */
 .review-lifecycle {
   display: contents;
 }
+/* The way to the next criterion to assess, at the start of the foot and apart from the decisions. */
+.review-bar__shortcut {
+  display: flex;
+}
+.review-bar__shortcut:empty {
+  display: none;
+}
+.review-lifecycle > .actions {
+  order: 2;
+  flex-wrap: nowrap;
+  margin: 0 0 0 auto;
+}
 .review-lifecycle > .lifecycle-unavailable {
-  flex: 1 0 100%;
+  order: 1;
+  flex: 1 1 14rem;
   margin: 0;
   color: var(--ui-muted);
-  font-size: 0.875rem;
+  font-size: 0.84rem;
+  line-height: 1.3;
   text-align: end;
+  text-wrap: balance;
+}
+/*
+ * Narrow, a decision is its words, the two share the width of the window, and the reason takes a
+ * line of its own under them.
+ */
+@media (max-width: 699.98px) {
+  .review-lifecycle > .actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  #root .review-lifecycle > .actions > .ui-button {
+    flex: 1 1 auto;
+  }
+  .review-lifecycle .ui-button > svg {
+    display: none;
+  }
+  .review-lifecycle > .lifecycle-unavailable {
+    order: 3;
+    flex-basis: 100%;
+  }
+  /* The save shares the line of the step to the next criterion, at its end. */
+  .review-bar__shortcut:not(:empty) + .review-save-status {
+    margin-left: auto;
+  }
 }
 
 /* Context before the criteria, as lines of text: no tiles, since none of it is a score. */
 .review-summary {
   display: grid;
   gap: var(--ui-space-2);
-  font-size: 0.875rem;
 }
 /* Out of the flow, so a parecer nobody can assume leaves no gap in the context. */
 .review-summary:empty {
@@ -442,83 +669,27 @@
   color: var(--ui-text);
 }
 #root .review-summary__action {
-  min-height: 44px;
+  min-height: 28px;
   padding: 0;
   border: 0;
   background: transparent;
   box-shadow: none;
   color: var(--ui-info);
-  font-size: 0.875rem;
+  font-size: inherit;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
+@media (pointer: coarse) {
+  #root .review-summary__action,
+  #root .review-courses__toggle {
+    min-height: 44px;
+  }
+}
 /* Opened from the line above it, the comparison reads as its continuation, with no frame. */
 .review-comparison {
   margin-bottom: var(--ui-space-4);
-}
-.review-criteria-heading {
-  margin-block: var(--ui-space-4) var(--ui-space-3);
-  padding-top: var(--ui-space-4);
-  border-top: 1px solid var(--ui-border-soft);
-}
-/* First in its tab, under the rule of the tabs, it needs none of its own. */
-#review-criteria > .review-criteria-heading {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
-}
-.review-criteria-heading__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--ui-space-1) var(--ui-space-3);
-  margin-bottom: var(--ui-space-2);
-}
-.review-criteria-heading h3,
-.review-criteria-heading .help {
-  margin: 0;
-}
-.review-index {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-  gap: var(--ui-space-2);
-}
-#root .review-index__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-2);
-  min-height: 44px;
-  padding: var(--ui-space-1) var(--ui-space-3);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-panel);
-  background: var(--ui-surface);
-  box-shadow: none;
-  color: var(--ui-text);
-  font-size: 0.875rem;
-  font-weight: 400;
-  text-align: left;
-}
-#root .review-index__item strong {
-  font-weight: 700;
-}
-/* An empty situation recedes; an unmet or returned criterion is the one thing that stands out. */
-#root .review-index__item[data-empty] {
-  color: var(--ui-muted);
-}
-#root .review-index__item[data-tone='warning'] {
-  border-color: var(--ui-warning-border);
-  background: var(--ui-warning-soft);
-  color: var(--ui-warning);
-  font-weight: 600;
-}
-#root .review-index__item[aria-pressed='true'] {
-  border-color: var(--ui-info);
-  background: var(--ui-info-soft);
-  font-weight: 600;
 }
 /* The conclusion opens its own section, headed like the criteria, so the divider names what follows. */
 .review-conclusion {
@@ -567,127 +738,6 @@
   margin: var(--ui-space-2) 0 0;
   padding-left: var(--ui-space-4);
 }
-/*
- * Which calendar and how far its assessment has gone, back in view once the card of context
- * scrolls away. It comes before both cards, as wide as they are, and takes no room in the flow, so
- * appearing never moves the page; what else sticks to the top, the outcome and the export actions,
- * and what keyboard focus reaches, start below it.
- */
-.review-band {
-  container: review-band / inline-size;
-  position: sticky;
-  /* Below what the portal keeps at the top, such as the notice of a new version. */
-  top: var(--scroll-inset-top, 0px);
-  z-index: 4;
-  height: 0;
-}
-.review-band__bar {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-3);
-  height: 44px;
-  /* As wide as the cards, frame included: the text lines up with what is inside them. */
-  padding: 0 calc(var(--review-inset) + 1px);
-  /* The portal's own tint, as in the sidebar, so it reads as the page's context, not as content. */
-  border-bottom: 1px solid var(--ui-success-border);
-  box-shadow:
-    inset 4px 0 var(--ui-action),
-    var(--ui-shadow-floating);
-  background: var(--ui-action-soft);
-  color: var(--ui-muted);
-  font-size: 0.875rem;
-  white-space: nowrap;
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(-6px);
-  transition:
-    opacity 120ms ease,
-    transform 120ms ease,
-    visibility 0s linear 120ms;
-}
-.review-band[data-shown] .review-band__bar {
-  visibility: visible;
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 120ms ease,
-    transform 120ms ease;
-}
-.review-band__title {
-  flex: 0 1 auto;
-  min-width: min(10rem, 40%);
-  overflow: hidden;
-  color: var(--ui-action-hover);
-  text-overflow: ellipsis;
-}
-.review-band__progress,
-.review-band__round {
-  flex: none;
-  padding-inline-start: var(--ui-space-3);
-  border-inline-start: 1px solid var(--ui-success-border);
-  font-variant-numeric: tabular-nums;
-}
-.review-band__progress {
-  display: inline-flex;
-  align-items: center;
-  color: var(--ui-text);
-}
-.review-band__progress strong {
-  color: var(--ui-action);
-}
-.review-band__meter {
-  inline-size: 56px;
-  block-size: 6px;
-  margin-inline-end: var(--ui-space-2);
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--ui-surface);
-  box-shadow: inset 0 0 0 1px var(--ui-success-border);
-}
-.review-band__meter > span {
-  display: block;
-  block-size: 100%;
-  border-radius: inherit;
-  background: var(--ui-action);
-  transition: inline-size var(--ui-motion) ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .review-band__bar,
-  .review-band[data-shown] .review-band__bar,
-  .review-band__meter > span {
-    transition: none;
-  }
-}
-/* What changed gives way first; the calendar and the count are what matter along the list. */
-.review-band__round {
-  flex: 0 1 auto;
-  min-width: 0;
-  color: var(--ui-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* Narrow, by the panel and not the window, since the sidebar takes room at mid widths. */
-@container review-band (max-width: 560px) {
-  .review-band__round,
-  .review-band__noun,
-  .review-band__meter {
-    display: none;
-  }
-}
-@media not (max-height: 560px) {
-  #review-panel:has(.review-band[data-shown]) {
-    --review-band-offset: 44px;
-  }
-  html:has(.review-band[data-shown]) {
-    scroll-padding-block-start: calc(var(--scroll-inset-top, 0px) + 44px + 16px);
-  }
-}
-/* On a short screen nothing sticks to the top, as nothing sticks to the bottom. */
-@media (max-height: 560px) {
-  .review-band {
-    display: none;
-  }
-}
 /* The export actions belong to the document they export and stay in reach along it. */
 .review-preview-panel {
   margin-top: var(--ui-space-5);
@@ -698,7 +748,7 @@
 }
 .review-preview-toolbar {
   position: sticky;
-  top: calc(var(--scroll-inset-top, 0px) + var(--review-band-offset, 0px));
+  top: var(--scroll-inset-top, 0px);
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
@@ -723,52 +773,6 @@
   margin-block: var(--ui-space-4) 0;
 }
 
-/* Saving stays in reach along the criteria; a focused control is never left under the bar. */
-html:has(.review-bar) {
-  scroll-padding-bottom: 120px;
-}
-/* Narrow, the bar's status and buttons wrap and take more height. */
-@media (max-width: 600px) {
-  html:has(.review-bar) {
-    scroll-padding-bottom: 190px;
-  }
-}
-.review-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-2) var(--ui-space-4);
-  margin: var(--ui-space-3) calc(-1 * var(--review-inset)) calc(-1 * var(--review-inset));
-  padding: 12px var(--review-inset);
-  border-top: 1px solid var(--ui-border-soft);
-  border-radius: 0 0 10px 10px;
-  background: var(--ui-surface);
-}
-.review-bar .review-save-status {
-  flex: 1 1 16rem;
-  margin: 0;
-  color: var(--ui-muted);
-  font-size: 0.875rem;
-}
-.review-bar .ui-button {
-  margin: 0;
-}
-/* On a short screen a fixed bar would cover what is being filled. */
-@media (max-height: 560px) {
-  .review-bar {
-    position: static;
-  }
-}
-@media (max-width: 600px) {
-  .review-lifecycle > .lifecycle-unavailable {
-    text-align: start;
-  }
-}
-
 /* "Meus pareceres": one block per situation, in the order of the tabs. */
 .review-my-group + .review-my-group {
   margin-top: var(--ui-space-5);
@@ -779,4 +783,13 @@ html:has(.review-bar) {
   gap: var(--ui-space-2);
   margin: 0 0 var(--ui-space-2);
   font-size: 1rem;
+}
+
+.review-work {
+  /*
+   * The room the bench of criteria has in the window while the page scrolls: below what sticks at
+   * the top, the bar included, and above the end of the window.
+   */
+  --review-pane-top: calc(var(--scroll-inset-top, 0px) + var(--ui-space-4));
+  --review-pane-bottom: calc(var(--review-bar-height, 0px) + var(--ui-space-4));
 }

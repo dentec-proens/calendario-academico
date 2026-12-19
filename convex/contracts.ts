@@ -401,6 +401,27 @@ export const reviewSupportDto = v.object({
     seiProcess: v.optional(v.string()),
   }),
   criteria: v.array(criterion),
+  /** Every date and period limit of the calendar, with the criteria each one serves. */
+  dates: v.array(
+    v.object({
+      key: v.string(),
+      name: v.string(),
+      start: v.string(),
+      end: v.string(),
+      edge: v.optional(v.union(v.literal('start'), v.literal('end'))),
+      drawn: v.optional(v.literal('limits')),
+      category: v.optional(v.string()),
+      origin: v.union(v.literal('base'), v.literal('campus'), v.literal('period')),
+      internal: v.boolean(),
+      offers: v.array(v.string()),
+      criteria: v.array(
+        v.object({
+          id: v.string(),
+          as: v.union(v.literal('evidence'), v.literal('hint'), v.literal('internal')),
+        }),
+      ),
+    }),
+  ),
   teachingDays: v.array(
     v.object({
       offerId: v.string(),
