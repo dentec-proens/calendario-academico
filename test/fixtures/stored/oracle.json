@@ -2013,7 +2013,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -3270,7 +3270,7 @@
         "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": false,
+          "diverges": true,
           "problems": false
         },
         "pit-2": {
@@ -4549,7 +4549,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -5093,7 +5093,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -5639,7 +5639,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -6235,7 +6235,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -13052,7 +13052,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -13614,7 +13614,7 @@
         "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": false,
+          "diverges": true,
           "problems": false
         },
         "pit-2": {
@@ -14177,7 +14177,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -14559,7 +14559,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -14804,7 +14804,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -15263,7 +15263,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -15967,7 +15967,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -16252,7 +16252,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -16561,7 +16561,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false
@@ -17405,7 +17405,7 @@
         "teaching-plan-2": {
           "status": "pending",
           "toConfirm": 0,
-          "diverges": false,
+          "diverges": true,
           "problems": false
         },
         "pit-2": {
@@ -19450,7 +19450,7 @@
           "problems": false
         },
         "teaching-plan-2": {
-          "status": "pending",
+          "status": "optional",
           "toConfirm": 0,
           "diverges": false,
           "problems": false

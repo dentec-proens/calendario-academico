@@ -142,6 +142,7 @@ const currentFingerprints: Record<string, string> = {
   'consup-292-2027-v21': '7d5dc2408cd87be71ee61a6a12123036366dc528eebd6724aef0e2a128e81264',
   'consup-292-2027-v22': '61dc151ddcba9583052d5e310b47ddcaf19d29c670ba8e7f2d132da4fdf0bdf6',
   'consup-292-2027-v23': '092f3147b2e85e22327520f155fbea7fcd2c59a1042abcd1914342c2ce5fddcb',
+  'consup-292-2027-v24': 'f1a5220b3d4075b6359cd4977b33c593c797b6e74c2b2f12a51341dd2560263d',
 };
 
 test('the expanded catalogue of the current version keeps its fingerprint', () => {
@@ -218,6 +219,7 @@ const observanceFingerprints: Record<string, string> = {
   'consup-292-2027-v21': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
   'consup-292-2027-v22': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
   'consup-292-2027-v23': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
+  'consup-292-2027-v24': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
 };
 test('observance permissions are bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {
@@ -256,6 +258,7 @@ const schoolDayFingerprints: Record<string, string> = {
   'consup-292-2027-v21': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
   'consup-292-2027-v22': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
   'consup-292-2027-v23': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
+  'consup-292-2027-v24': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
 };
 test('school-day classification is bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {
@@ -294,6 +297,8 @@ test('school-day classification is bound to the current ruleset history', () => 
   expect(equivalentRulesets('consup-292-2027-v21', 'consup-292-2027-v22')).toBe(true);
   // Allowing the 2nd-semester RIT in the following year relaxes XII: v23 keeps v22 reviews.
   expect(equivalentRulesets('consup-292-2027-v22', 'consup-292-2027-v23')).toBe(true);
+  // The teaching plan once a year in annual offers relaxes XII: v24 keeps v23 reviews.
+  expect(equivalentRulesets('consup-292-2027-v23', 'consup-292-2027-v24')).toBe(true);
 });
 
 /**
@@ -590,6 +595,40 @@ const criterionFingerprintsByVersion: Record<string, Record<string, string>> = {
     X: '7a6ff998cd6cb376',
     XI: '30244e7541bc3778',
     XII: '30a9f0b5dddeb566',
+    XIII: 'f5963bbb77fa53c0',
+    XIV: 'fde8091b4fb5e942',
+    XV: '61e6a03fb08d263c',
+    XVI: '69ae8783e2c22115',
+    XVII: '559d7f442b2d5f4b',
+    XVIII: 'bdaf93c342b50d1d',
+    XIX: '78799703c4608a31',
+    XX: '9da75541af2714f0',
+    XXI: '0d5d791bffb2acd3',
+    XXII: '643f9a7043f2dbb6',
+    XXIII: 'bfc31789457bfb99',
+    XXIV: 'a2e730f79cba4117',
+    XXV: '065709bcee50e59d',
+    XXVI: '889d255627ab49e3',
+    '*': '21b1efc8f6fd5ba1',
+  },
+  'consup-292-2027-v24': {
+    annual: 'f9d1e18949d40800',
+    semester: 'dd1921025b8106f9',
+    window: '84493e1cc402e204',
+    saturdays: 'b76521dbd7522e84',
+    minutes: 'fccede90a82284c4',
+    I: '9d2a5c64dfa20f73',
+    II: '9c179b2bc5fc6fb8',
+    III: 'ada3e36840d28943',
+    IV: '3e30dac234313537',
+    V: 'e9a0548fe624c65e',
+    VI: 'd673362e281f6340',
+    VII: '985f296fe26ad052',
+    VIII: '38a5ba2bc1603229',
+    IX: '98c657159ea94c73',
+    X: '7a6ff998cd6cb376',
+    XI: '30244e7541bc3778',
+    XII: 'cc242beb745fc83a',
     XIII: 'f5963bbb77fa53c0',
     XIV: 'fde8091b4fb5e942',
     XV: '61e6a03fb08d263c',

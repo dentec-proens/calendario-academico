@@ -107,10 +107,12 @@ test('2027 requirements use offer and academic cycle while PE/PIT/RIT remain sem
       requirements.find((r) => r.id === id)!,
       modality,
     );
-  for (const prefix of ['teaching-plan', 'pit', 'rit'])
+  for (const prefix of ['pit', 'rit'])
     for (const n of [1, 2])
       for (const modality of ['integrado', 'subsequente', 'graduacao'])
         expect(required(`${prefix}-${n}`, modality)).toBe('required');
+  for (const modality of ['integrado', 'subsequente', 'graduacao'])
+    expect(required('teaching-plan-1', modality)).toBe('required');
   // Art. 11, XIII, asks for one council per stage of the integrated offer only (v11).
   expect(required('council-1:integrado', 'integrado')).toBe('required');
   expect(required('council-1:graduacao', 'graduacao')).toBe('optional');
@@ -359,6 +361,39 @@ test('2nd-semester RIT accepts a following-year date while 1st-semester RIT stay
     ).toThrow(/não aceita datas fora de 2027/);
   }
 });
+test('annual offers deliver the teaching plan once a year, keeping a 2nd-semester date linked', () => {
+  const state = calendar();
+  const secondPlan = activityPlan(state).find((r) => r.id === 'teaching-plan-2')!;
+  // Integrado e subsequente são anuais nesta configuração; a graduação é semestral.
+  expect(applicabilityFor(state, secondPlan, 'integrado')).toBe('optional');
+  expect(applicabilityFor(state, secondPlan, 'subsequente')).toBe('optional');
+  expect(applicabilityFor(state, secondPlan, 'graduacao')).toBe('required');
+  expect(
+    policyFor(2027).applicabilityNote?.(
+      secondPlan,
+      state.offers!.find((o) => o.id === 'integrado')!,
+    ),
+  ).toMatch(/uma vez no ano/);
+
+  const plan: CalendarEvent = {
+    id: 'teaching-plan-second',
+    name: 'Prazo de entrega do Plano de Ensino — 2º semestre',
+    start: civilDate('2027-08-13'),
+    end: civilDate('2027-08-13'),
+    effect: 'note',
+    activity: semesterLink('teaching-plan', 'second'),
+    offers: ['integrado', 'subsequente', 'graduacao'],
+  };
+  const saved = normalizeOfferCalendar(applyDate(state, plan));
+  expect(saved.events[0]).toMatchObject(plan);
+  const rows = evaluatePlan(saved).rows.filter((r) => r.requirement.id === 'teaching-plan-2');
+  expect(rows.map((r) => [r.offerId, r.applicability, r.coverage])).toEqual([
+    ['integrado', 'optional', 'complete'],
+    ['graduacao', 'required', 'complete'],
+    ['subsequente', 'optional', 'complete'],
+  ]);
+});
+
 test('postgraduate is not implicitly certified by 2027', () => {
   expect(
     rulesetVersion({

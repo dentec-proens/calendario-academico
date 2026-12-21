@@ -66,7 +66,7 @@ test('dates and hours of the wording match the declared rules', () => {
 
 test('a criterion with an optional activity says so', () => {
   for (const rule of rules) {
-    if (!rule.criterion || !rule.optionalFor) continue;
+    if (!rule.criterion || (!rule.optionalFor && !rule.optionalForOrganization)) continue;
     expect(requirementOf(rule.criterion), rule.id).toMatch(/opcional|facultativ/i);
   }
 });

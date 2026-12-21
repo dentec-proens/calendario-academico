@@ -122,6 +122,7 @@ const hidden = new Set<string>([
   'required',
   'applicability',
   'optionalFor',
+  'optionalForOrganization',
   'activity',
 ] satisfies (keyof ActivityPlanItem)[]);
 

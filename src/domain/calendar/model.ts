@@ -121,6 +121,8 @@ export interface ActivityPlanItem {
   reviewInstruction?: string;
   /** Offers for which the norm leaves the activity optional, with the note shown ('' for none). */
   optionalFor?: Readonly<Record<string, string>>;
+  /** Offer organizations for which the activity is optional, with the note shown ('' for none). */
+  optionalForOrganization?: Readonly<Partial<Record<Organization, string>>>;
   /** Offer kinds where the activity is optional but recommended: a new record starts with them. */
   recommendedFor?: readonly string[];
   /**

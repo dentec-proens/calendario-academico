@@ -258,9 +258,20 @@ export const rules: ActivityRule[] = [
       each: { basis: 'Art. 11, XII', term: (s) => s.term, criterion: 'XII' },
     },
     [
+      // Cursos anuais entregam o Plano de Ensino uma vez no ano: o prazo do 2º semestre só é
+      // exigido das ofertas semestrais (v24). PIT e RIT seguem semestrais para todas.
       {
         id: 'teaching-plan',
         ...perSemester('Prazo de entrega do Plano de Ensino'),
+        decision:
+          'nas ofertas anuais, uma vez no ano, no 1º semestre; o do 2º semestre é opcional (consup-292-2027-v24)',
+        optionalForOrganization: (s) =>
+          s.term === 'second'
+            ? {
+                anual:
+                  'Cursos anuais entregam o Plano de Ensino uma vez no ano; cadastro permitido.',
+              }
+            : undefined,
         group: 'teaching',
       },
       { id: 'pit', ...perSemester('Prazo de entrega do PIT'), group: 'teaching' },
@@ -456,7 +467,8 @@ export function requirements(state: AssessmentSettings): ActivityPlanItem[] {
  * 1. an excluded offer or one under its own regulation is `unconfigured`;
  * 2. an offer outside `modalities` (always present: `requirements` injects the supported kinds),
  *    `offerId` or `offerIds` is `optional`;
- * 3. an entry in `optionalFor` for the offer's kind, even `''`, is `optional`;
+ * 3. an entry in `optionalFor` for the offer's kind, or in `optionalForOrganization` for its
+ *    organization, even `''`, is `optional`;
  * 4. an `intake` row reads the offer's requirement for `term ?? 'annual'`: `required` when the campus
  *    declared it, `optional` otherwise, and the row's own fields are not read;
  * 5. otherwise `applicability`, and without it `required: false` is `optional`, else `required`.
@@ -472,6 +484,7 @@ export function applicability(
   if (requirement.offerId && requirement.offerId !== offer.id) return 'optional';
   if (requirement.offerIds && !requirement.offerIds.includes(offer.id)) return 'optional';
   if (requirement.optionalFor?.[kind] !== undefined) return 'optional';
+  if (requirement.optionalForOrganization?.[offer.organization] !== undefined) return 'optional';
   if (requirement.intake)
     return offer.intake?.[requirement.term ?? 'annual'] === true ? 'required' : 'optional';
   return requirement.applicability ?? (requirement.required === false ? 'optional' : 'required');

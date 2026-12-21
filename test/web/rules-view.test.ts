@@ -67,7 +67,7 @@ test('the rules view explains stages per cycle and exposes the unchanged minima 
   expect(view.minimumSources).toHaveLength(2);
 });
 
-test('applicability per offer does not depend on organisation or stage count', () => {
+test('applicability per offer depends on organisation or stage count only where a decision says so', () => {
   // The page shows one table per year; a norm that varies with them needs the page to show it.
   for (const year of calendarYears) {
     const policy = policyFor(year);
@@ -83,6 +83,11 @@ test('applicability per offer does not depend on organisation or stage count', (
       ),
     );
     const repeat = new Map(policy.catalogue!.map((rule) => [rule.id, rule.repeat]));
+    const decisions = new Map(
+      view.sections.flatMap((section) =>
+        section.activities.map((activity) => [activity.id, activity.decision]),
+      ),
+    );
     const organizations = [
       ['anual', 'anual', 'anual', 'anual'],
       ['semestral', 'semestral', 'semestral', 'semestral'],
@@ -119,6 +124,12 @@ test('applicability per offer does not depend on organisation or stage count', (
               // Organised in the cycle, an offer the row does not list is one the rule leaves out.
               if (row.offerIds && !row.offerIds.includes(offer.id) && !policy.excludes(offer)) {
                 expect(shown.get(`${id} ${offer.id}`), `${row.id} ${offer.id}`).toBe('absent');
+                continue;
+              }
+              // A rule may vary with the organisation only when it declares so and the page shows
+              // the decision that explains it.
+              if (row.optionalForOrganization?.[offer.organization] !== undefined) {
+                expect(decisions.get(id), `${row.id} ${offer.id}`).toBeTruthy();
                 continue;
               }
               expect(

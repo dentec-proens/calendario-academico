@@ -205,6 +205,15 @@ export const rulesetChanges: readonly RulesetChange[] = [
     summary:
       'Datas informativas fora do ano passam a ser aceitas também no ano seguinte (2028), limitadas ao intervalo de 2026 a 2028 e sempre sem efeito letivo.',
   },
+  {
+    version: 'consup-292-2027-v24',
+    date: civilDate('2026-12-21'),
+    effect: 'relaxes',
+    criteria: ['XII'],
+    source: 'Art. 11, XII, da Resolução 292',
+    summary:
+      'O “em cada semestre” do inciso XII passa a ser lido conforme a organização da oferta para o Plano de Ensino, que acompanha o período letivo do curso: nas ofertas anuais ele é entregue uma vez no ano, no 1º semestre, e o prazo do 2º semestre fica opcional; nas semestrais continua exigido em cada semestre. PIT e RIT, documentos do trabalho docente, continuam exigidos em cada semestre para todas as ofertas. As datas já registradas permanecem válidas.',
+  },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;
 /** v16 was the first version whose per-criterion fingerprints were recorded; see `CalendarPolicy`. */

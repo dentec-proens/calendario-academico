@@ -40,6 +40,18 @@ test.each<[string, Partial<CalendarOffer>, Partial<ActivityPlanItem>, string]>([
   ],
   ['empty note in optionalFor still counts', {}, { optionalFor: { graduacao: '' } }, 'optional'],
   [
+    'an entry for the offer organization is optional',
+    {},
+    { optionalForOrganization: { anual: '' }, applicability: 'required' },
+    'optional',
+  ],
+  [
+    'an entry for another organization leaves the row required',
+    {},
+    { optionalForOrganization: { semestral: '' }, applicability: 'required' },
+    'required',
+  ],
+  [
     'optionalFor wins over applicability',
     {},
     { optionalFor: { graduacao: '' }, applicability: 'required' },

@@ -153,7 +153,7 @@ export const criteria = frozenCriteria([
     id: 'XII',
     title: 'Plano de Ensino, PIT e RIT',
     requirement:
-      'Registrar, em cada semestre, inclusive em cursos anuais, os prazos para os docentes submeterem os três documentos no sistema acadêmico.',
+      'Registrar, em cada semestre, inclusive em cursos anuais, os prazos para os docentes submeterem o PIT e o RIT no sistema acadêmico. O do Plano de Ensino é registrado em cada semestre nos cursos semestrais; nos cursos anuais, uma vez no ano, no 1º semestre, e o do 2º semestre é opcional.',
     source: 'Art. 11, XII',
     item: 'Art. 11, XII',
     pattern: '\\bpit\\b|plano.*ensino|plano individual',

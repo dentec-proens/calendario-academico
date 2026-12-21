@@ -23,7 +23,10 @@ export const consup2922027Policy: CalendarPolicy = {
       : 'unconfigured:2027',
   requirements,
   applicability,
-  applicabilityNote: (requirement, offer) => requirement.optionalFor?.[offer.kind] || undefined,
+  applicabilityNote: (requirement, offer) =>
+    requirement.optionalFor?.[offer.kind] ||
+    requirement.optionalForOrganization?.[offer.organization] ||
+    undefined,
   window: (state) =>
     calendarOffers(state).some(
       (offer) => !excluded(offer.kind) && scopeStatus(offer) !== 'own-regulation',

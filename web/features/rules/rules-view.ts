@@ -64,8 +64,9 @@ export const statusHelp = [
 
 /**
  * Everything the rules page shows for one year, read from the policy that the editor uses. Rows
- * come from one calendar with every offer; the organisation only repeats them, which
- * `rules-view.test.ts` checks.
+ * come from one calendar with every offer; the organisation only repeats them, except where a
+ * rule declares `optionalForOrganization` and its decision says so, which `rules-view.test.ts`
+ * checks.
  */
 export function rulesView(year: number) {
   const policy = policyFor(year);

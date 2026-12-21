@@ -83,8 +83,8 @@ export interface CycleSlot {
 
 /**
  * Repetition base of an activity: once a year; per offer cycle (art. 11, VI and VIII), whose
- * `cycles` derive the cycles of a calendar; per reference semester, even for annual offers
- * (art. 11, XII); or per offer stage (art. 11, I and IX).
+ * `cycles` derive the cycles of a calendar; per reference semester of the teachers' work, whatever
+ * the offers' organization (art. 11, XII); or per offer stage (art. 11, I and IX).
  */
 export type RepeatBasis =
   | { repeat: 'once' | 'semester' | 'stage' }
