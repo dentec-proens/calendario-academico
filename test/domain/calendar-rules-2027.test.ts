@@ -79,7 +79,7 @@ function notice(extra: Partial<CalendarEvent> = {}): CalendarEvent {
     ...extra,
   };
 }
-test('2027 requirements use offer and academic cycle while PE/PIT/RIT remain semester requirements', () => {
+test('2027 requirements use offer and academic cycle while PIT/RIT remain semester requirements and every offer owes the first teaching plan', () => {
   const state = calendar(),
     requirements = activityPlan(state);
   const enrolment = requirements.filter((r) => /^enrolment-/.test(r.id));

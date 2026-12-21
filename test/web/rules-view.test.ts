@@ -127,9 +127,11 @@ test('applicability per offer depends on organisation or stage count only where 
                 continue;
               }
               // A rule may vary with the organisation only when it declares so and the page shows
-              // the decision that explains it.
+              // a decision that names that organisation.
               if (row.optionalForOrganization?.[offer.organization] !== undefined) {
-                expect(decisions.get(id), `${row.id} ${offer.id}`).toBeTruthy();
+                expect(decisions.get(id), `${row.id} ${offer.id}`).toContain(
+                  offer.organization === 'anual' ? 'anuais' : 'semestrais',
+                );
                 continue;
               }
               expect(

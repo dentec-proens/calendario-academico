@@ -44,7 +44,11 @@ type Fields = Omit<
   | 'endsNotBefore'
 >;
 
-/** Offer-level declarations are plain values: policies read them from rows of any slot. */
+/**
+ * Offer-level declarations are plain values: policies read them from rows of any slot. An
+ * exception that depends on the slot, as `optionalForOrganization` on one semester, stays outside
+ * this list; consumers read it from the expanded row of that slot.
+ */
 type OfferFields = 'optionalFor' | 'recommendedFor' | 'intake';
 
 /**
