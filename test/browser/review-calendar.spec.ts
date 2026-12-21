@@ -31,14 +31,8 @@ const ringed = (calendar: Locator) =>
     .evaluateAll((cells) =>
       cells.map((cell) => cell.getAttribute('aria-label')!.replace('Ir para ', '')),
     );
-/** The name of the month stuck at the top of the grid, which reads as its title. */
-const stuckMonth = (calendar: Locator) =>
-  calendar.getByRole('toolbar').evaluate((grid) => {
-    const top = grid.getBoundingClientRect().top;
-    return [...grid.querySelectorAll('.review-calendar__month')]
-      .filter((heading) => Math.abs(heading.getBoundingClientRect().top - top) < 1)
-      .at(-1)?.textContent;
-  });
+/** The name of the month shown fixed above the weekday row as the grid scrolls. */
+const shownMonth = (calendar: Locator) => calendar.locator('.review-calendar__month');
 
 test('the parecer takes the window, with the way back and its parts in the bar', async ({
   page,
@@ -104,7 +98,7 @@ test('the calendar stays beside the criteria and shows the dates of the open one
   });
   await expect(plan).toHaveAttribute('data-emphasis', 'open');
   await expect(plan).toBeInViewport();
-  await expect.poll(() => stuckMonth(calendar)).toBe('Fevereiro de 2027');
+  await expect(shownMonth(calendar)).toHaveText('Fevereiro de 2027');
   // The panel has no title row: it starts with whose dates it follows. The way to each of them is
   // the date itself, where the open criterion writes it.
   const follow = calendar.locator('.review-calendar__follow');
@@ -182,30 +176,30 @@ test('the calendar is every week of the year in one grid, mapped by the year bar
   await expect(calendar.locator('.review-calendar__follow')).toContainText(
     'nenhuma data no calendário',
   );
-  await expect.poll(() => stuckMonth(calendar)).toBe('Janeiro de 2027');
+  await expect(shownMonth(calendar)).toHaveText('Janeiro de 2027');
   expect(await grid.evaluate((box) => box.scrollTop)).toBeGreaterThan(0);
-  // Every month of the calendar is in the grid, each named at the week of its first day, and the
-  // whole year scrolls inside the panel, never the page.
-  await expect(grid.getByRole('heading')).toHaveCount(13);
-  await expect(grid.getByRole('heading').first()).toHaveText('Dezembro de 2026');
-  await expect(grid.getByRole('heading').last()).toHaveText('Dezembro de 2027');
+  // Weeks flow continuously inside the panel without inline month headings; the fixed title sits
+  // above the grid and the stepped boundary marks each month transition.
+  await expect(grid.getByRole('heading')).toHaveCount(0);
   expect(await grid.evaluate((box) => box.scrollHeight > 4 * box.clientHeight)).toBe(true);
-  // In the week of a month's first day, the days of the month before are tinted.
-  const july = grid.locator('.review-calendar__week[data-month="2027-07"]').first();
-  await expect(july.locator('[data-other-month]')).toHaveText(['27', '28', '29', '30']);
+  const julyWeeks = grid.locator('.review-calendar__week[data-month="2027-07"]');
+  await expect(julyWeeks.nth(0).locator('[data-first]')).toHaveText(['1 jul']);
+  await expect(julyWeeks.nth(0).locator('[data-month-edge]')).toHaveText(['1 jul', '2', '3']);
+  await expect(julyWeeks.nth(1).locator('[data-month-edge]')).toHaveText(['4', '5', '6', '7']);
 
   // A month of the year bar is scrolled to, and the bar rings the months the grid shows.
   await goTo(calendar, 'junho de 2027');
-  await expect.poll(() => stuckMonth(calendar)).toBe('Junho de 2027');
+  await expect(shownMonth(calendar)).toHaveText('Junho de 2027');
   await expect
     .poll(() => ringed(calendar))
     .toEqual(expect.arrayContaining(['junho de 2027', 'julho de 2027']));
   expect(await ringed(calendar)).not.toContain('maio de 2027');
-  // The ring follows the grid as the reviewer scrolls it.
+  // The ring and fixed month title follow the grid as the reviewer scrolls it.
   await grid.evaluate((box) => box.scrollBy({ top: 3 * box.clientHeight }));
   await expect.poll(() => ringed(calendar)).not.toContain('junho de 2027');
+  await expect(shownMonth(calendar)).not.toHaveText('Junho de 2027');
   await goTo(calendar, 'janeiro de 2027');
-  await expect.poll(() => stuckMonth(calendar)).toBe('Janeiro de 2027');
+  await expect(shownMonth(calendar)).toHaveText('Janeiro de 2027');
   expect(await page.evaluate(() => scrollY)).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

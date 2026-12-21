@@ -131,22 +131,16 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* A date reached by the keyboard is never left under the name of its month. */
-  scroll-padding-block: 32px 4px;
+  scroll-padding-block: 4px;
 }
 /*
- * The name of the month whose weeks show, stuck at the top of the grid: the title of the calendar
- * as it scrolls. Opaque, so the strips pass under it and never through it.
+ * The name of the month at the top of the grid, fixed above the weekday row as the weeks scroll
+ * continuously beneath it.
  */
 .review-calendar__month {
-  position: sticky;
-  top: 0;
-  /* Over the strips of the weeks that scroll under it. */
-  z-index: 3;
   flex: none;
   margin: 0;
-  padding: 5px var(--gutter);
-  border-bottom: 1px solid var(--ui-border-soft);
+  padding: 6px var(--gutter) 2px;
   background: var(--ui-surface);
   font-size: 0.9375rem;
   font-weight: 700;
@@ -155,12 +149,8 @@
 }
 .review-calendar__week {
   flex: none;
-  grid-template-rows: var(--day-row) repeat(var(--lanes), var(--lane)) minmax(5px, 1fr);
+  grid-template-rows: var(--day-row) repeat(var(--lanes), var(--lane)) minmax(8px, 1fr);
   border-bottom: 1px solid var(--ui-border-soft);
-}
-/* A week without dates keeps only its numbers and a little room under them. */
-.review-calendar__week[data-empty] {
-  grid-template-rows: var(--day-row) minmax(12px, 1fr);
 }
 .review-calendar__day {
   grid-row: 1 / -1;
@@ -174,19 +164,25 @@
 }
 /*
  * The days stand in their columns by their numbers and the strips over them; no line parts one
- * from the next. Sunday and Saturday read apart: a teaching Saturday is a date the reviewer looks
- * for.
+ * from the next, except the stepped boundary where one month turns into the next. Sunday and
+ * Saturday read apart: a teaching Saturday is a date the reviewer looks for.
  */
 .review-calendar__day[data-weekend] {
   background: var(--ui-surface-subtle);
   color: var(--ui-muted);
 }
-/* In the week of a month's 1st, the days of the month before; past the calendar, the days beyond. */
-.review-calendar__day[data-other-month] {
-  background: var(--ui-surface-muted);
-  color: color-mix(in srgb, var(--ui-muted) 60%, var(--ui-surface));
+.review-calendar__day[data-month-edge] {
+  box-shadow: inset 0 1px 0 var(--ui-border);
 }
-.review-calendar__day[data-first] {
+.review-calendar__day[data-first]:not(:first-child) {
+  border-left: 1px solid var(--ui-border);
+}
+.review-calendar__first {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--ui-surface-muted);
+  color: var(--ui-text);
   font-weight: 700;
 }
 

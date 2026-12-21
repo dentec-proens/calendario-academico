@@ -167,7 +167,7 @@ export default function ReviewCalendar({ year, dates, sections, open, onOpen, re
     return () => observer.disconnect();
   }, []);
 
-  // The year bar follows the scroll: a week counts while some of it shows below the month's name.
+  // The year bar and the fixed month title follow the scroll.
   useEffect(() => {
     const box = scroller.current;
     if (!box || !laidOut) return;
@@ -182,7 +182,9 @@ export default function ReviewCalendar({ year, dates, sections, open, onOpen, re
         const now = [...new Set([...showing].map((week) => week.dataset.month!))].sort();
         setInView((before) => (before.join() === now.join() ? before : now));
       },
-      { root: box, rootMargin: `-${headingHeight(box)}px 0px 0px 0px` },
+      // Trim 2px at the top so the week ending right at `week.offsetTop` does not keep the
+      // previous month counted as visible due to subpixel rounding.
+      { root: box, rootMargin: '-2px 0px 0px 0px' },
     );
     for (const week of box.querySelectorAll('.review-calendar__week')) observer.observe(week);
     return () => observer.disconnect();
@@ -227,7 +229,7 @@ export default function ReviewCalendar({ year, dates, sections, open, onOpen, re
       'index' in reveal
         ? control?.closest<HTMLElement>('.review-calendar__week')
         : box.querySelector<HTMLElement>(`.review-calendar__week[data-month="${reveal.month}"]`);
-    const glides = week ? glide(box, week.offsetTop - headingHeight(box)) : false;
+    const glides = week ? glide(box, week.offsetTop) : false;
     const key = pinning.current;
     pinning.current = null;
     if (!key || !control) return;
@@ -433,6 +435,7 @@ export default function ReviewCalendar({ year, dates, sections, open, onOpen, re
     [months, dates, open, searched],
   );
   const ofCalendar = new Set(months);
+  const shownMonth = inView[0] ?? (ofCalendar.has(`${year}-01`) ? `${year}-01` : months[0]);
   const cardDate = card ? dates.find((date) => date.key === card.key) : undefined;
   const shownCard = useMemo<DateCard | null>(
     () => (card && cardDate ? { date: cardDate, anchor: card.anchor, pinned: card.pinned } : null),
@@ -479,6 +482,7 @@ export default function ReviewCalendar({ year, dates, sections, open, onOpen, re
             <p>Abra um critério para acompanhar suas datas.</p>
           )}
         </div>
+        {shownMonth ? <h4 className="review-calendar__month">{monthHeading(shownMonth)}</h4> : null}
         <div className="review-calendar__weekdays" aria-hidden="true">
           {weekdays.map((day) => (
             <span key={day} title={day}>
@@ -500,40 +504,42 @@ export default function ReviewCalendar({ year, dates, sections, open, onOpen, re
           }}
         >
           {weeks.map((week, row) => {
-            // Each month is named at the week of its first day, which is the month's own: the days
-            // of the month before, in that week, are tinted, as are those past the calendar's end.
+            // Each week belongs to the month of its 1st day (when inside the calendar) or its
+            // Sunday, so scrolling and the year bar track which months are in view.
             const opening = week.days.find(
               (day) => day.endsWith('-01') && ofCalendar.has(monthOf(day)),
             );
             const month = monthOf(opening ?? week.days[0]!);
-            return [
-              opening ? (
-                <h4 key={month} className="review-calendar__month">
-                  {monthHeading(month)}
-                </h4>
-              ) : null,
+            return (
               <div
                 key={week.days[0]}
                 className="review-calendar__week"
                 data-month={month}
-                data-empty={week.lanes ? undefined : true}
                 style={{ '--lanes': Math.max(week.lanes, 1) } as CSSProperties}
               >
-                {week.days.map((day, column) => (
-                  <span
-                    key={day}
-                    className="review-calendar__day"
-                    aria-hidden="true"
-                    data-other-month={monthOf(day) !== month || undefined}
-                    data-weekend={column === 0 || column === 6 || undefined}
-                    data-first={day.endsWith('-01') || undefined}
-                    style={{ gridColumn: column + 1 }}
-                  >
-                    {day.endsWith('-01')
-                      ? `1 ${monthName(Number(day.slice(5, 7))).slice(0, 3)}`
-                      : Number(day.slice(8))}
-                  </span>
-                ))}
+                {week.days.map((day, column) => {
+                  const dayNumber = Number(day.slice(8));
+                  const isFirst = dayNumber === 1;
+                  return (
+                    <span
+                      key={day}
+                      className="review-calendar__day"
+                      aria-hidden="true"
+                      data-weekend={column === 0 || column === 6 || undefined}
+                      data-first={isFirst || undefined}
+                      data-month-edge={(row > 0 && dayNumber <= 7) || undefined}
+                      style={{ gridColumn: column + 1 }}
+                    >
+                      {isFirst ? (
+                        <span className="review-calendar__first">
+                          {`1 ${monthName(Number(day.slice(5, 7))).slice(0, 3)}`}
+                        </span>
+                      ) : (
+                        dayNumber
+                      )}
+                    </span>
+                  );
+                })}
                 {week.segments.map((segment, at) => {
                   const date = segment.item;
                   const index = indexOf.get(date.key)!;
@@ -575,8 +581,8 @@ export default function ReviewCalendar({ year, dates, sections, open, onOpen, re
                     </span>
                   );
                 })}
-              </div>,
-            ];
+              </div>
+            );
           })}
         </div>
         {/* Out of the toolbar, so its keys stay its own, and next in the order of the Tab key. */}
@@ -640,10 +646,6 @@ export default function ReviewCalendar({ year, dates, sections, open, onOpen, re
   );
 }
 
-/** The height of the name of a month that sticks at the top of the weeks, over them. */
-const headingHeight = (box: HTMLElement) =>
-  box.querySelector<HTMLElement>('.review-calendar__month')?.offsetHeight ?? 0;
-
 /**
  * Scrolls the grid to `top`. A jump of more than a screen is instant, since gliding over months
  * only blurs them; a shorter one glides, unless the reviewer asked for less motion. Tells whether
@@ -658,11 +660,11 @@ function glide(box: HTMLElement, top: number) {
   return !still && distance >= 1;
 }
 
-/** Scrolls the grid only as far as the week of `control` needs to show whole below the heading. */
+/** Scrolls the grid only as far as the week of `control` needs to show whole. */
 function keepInView(box: HTMLElement, control: HTMLElement) {
   const week = control.closest<HTMLElement>('.review-calendar__week');
   if (!week) return;
-  const top = week.offsetTop - headingHeight(box);
+  const top = week.offsetTop;
   const bottom = week.offsetTop + week.offsetHeight - box.clientHeight;
   if (box.scrollTop > top) glide(box, top);
   else if (box.scrollTop < bottom) glide(box, Math.min(top, bottom));
