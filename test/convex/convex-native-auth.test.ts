@@ -65,13 +65,22 @@ async function fixture() {
   };
 }
 
-test('native password crypto verifies the original Node scrypt credentials', async () => {
+// Node's scrypt is the independent reference: stored passwords must stay valid
+// whatever implementation derives them in Convex.
+test.each([
+  { policy: 'v1', prefix: 'dentec-scrypt-v1', p: 1 },
+  { policy: 'v2', prefix: 'dentec-scrypt-v2$16384$8$5', p: 5 },
+])('native password crypto verifies Node scrypt credentials of policy $policy', async (row) => {
   const salt = 'ffeeddccbbaa99887766554433221100';
-  const hash = scryptSync('senha sintética 123', salt, 64).toString('hex');
-  const secret = legacySecret(salt, hash);
-  assert.equal(await passwordCrypto.verifySecret('senha sintética 123', secret), true);
+  const password = 'senha sintética 123';
+  const hash = scryptSync(password, salt, 64, { N: 16384, r: 8, p: row.p }).toString('hex');
+  const secret = `${row.prefix}$${salt}$${hash}`;
+  assert.equal(await passwordCrypto.verifySecret(password, secret), true);
   assert.equal(await passwordCrypto.verifySecret('outra senha 123', secret), false);
   assert.equal(await passwordCrypto.verifySecret('short', secret), false);
+});
+
+test('native password crypto refuses malformed secrets and verifies the hashes it creates', async () => {
   assert.equal(await passwordCrypto.verifySecret('senha sintética 123', 'malformed'), false);
   const generated = await passwordCrypto.hashSecret('nova senha 123');
   assert.equal(await passwordCrypto.verifySecret('nova senha 123', generated), true);

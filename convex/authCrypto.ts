@@ -1,5 +1,5 @@
-import { scryptAsync } from '@noble/hashes/scrypt.js';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
+import { scrypt } from 'hash-wasm';
 import { fail } from './lib/shared';
 
 const legacyPrefix = 'dentec-scrypt-v1';
@@ -18,10 +18,21 @@ export function legacySecret(salt: string, hash: string) {
   return `${legacyPrefix}$${salt}$${hash}`;
 }
 
-async function derive(password: string, salt: string, p: 1 | 5) {
+// Sign-in verifies the password inside a mutation, which Convex stops after 1 s.
+// Pure JavaScript scrypt does not fit that limit in the Convex runtime;
+// WebAssembly does, with the same output.
+function derive(password: string, salt: string, p: 1 | 5) {
   // Keep the legacy UTF-8 hexadecimal salt representation. Both policies use
   // ~16 MiB for scrypt, never the 128 MiB alternative that exceeds Convex RAM.
-  return scryptAsync(password, salt, { N: 16384, r: 8, p, dkLen: 64, maxmem: 32 * 1024 * 1024 });
+  return scrypt({
+    password,
+    salt,
+    costFactor: 16384,
+    blockSize: 8,
+    parallelism: p,
+    hashLength: 64,
+    outputType: 'binary',
+  });
 }
 
 function parseSecret(secret: string) {

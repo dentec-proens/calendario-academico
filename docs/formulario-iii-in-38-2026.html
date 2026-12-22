@@ -2999,7 +2999,7 @@
                   O código implementa scrypt v2 com salt aleatório de 128 bits e parâmetros
                   <code>N=16384,r=8,p=5</code>, com leitura de hashes v1. Criação/ativação e
                   redefinição usam v2; não há rehash automático no login nem migração em massa. O
-                  custo remoto permanece pendente. Tokens de convite/recuperação são aleatórios de
+                  custo foi medido no runtime do Convex. Tokens de convite/recuperação são aleatórios de
                   256 bits, guardados como SHA-256, com validade/consumo controlados. Chaves JWT e
                   credenciais dos serviços pertencem aos ambientes protegidos, fora do código
                   público. Credenciais operacionais têm guarda local privada documentada; segredos

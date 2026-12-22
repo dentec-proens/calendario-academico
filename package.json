@@ -61,6 +61,7 @@
     "@tanstack/react-form": "1.33.5",
     "@tanstack/react-router": "1.170.46",
     "convex": "1.51.2",
+    "hash-wasm": "4.13.0",
     "lucide-react": "1.61.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

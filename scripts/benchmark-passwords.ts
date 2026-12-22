@@ -1,6 +1,5 @@
 import { performance } from 'node:perf_hooks';
-import { scryptAsync } from '@noble/hashes/scrypt.js';
-import { passwordCrypto } from '../convex/authCrypto.ts';
+import { legacySecret, passwordCrypto } from '../convex/authCrypto.ts';
 
 // Synthetic inputs only; this measures local Node, never a Convex deployment.
 const password = 'synthetic-benchmark-password';
@@ -10,9 +9,9 @@ async function mean(work: () => Promise<unknown>) {
   for (let i = 0; i < iterations; i++) await work();
   return (performance.now() - started) / iterations;
 }
-const legacyDerivationMeanMs = await mean(() =>
-  scryptAsync(password, '0123456789abcdef0123456789abcdef', { N: 16384, r: 8, p: 1, dkLen: 64 }),
-);
+// Any well-formed v1 secret costs the same derivation, whether or not it matches.
+const legacy = legacySecret('0123456789abcdef'.repeat(2), '0'.repeat(128));
+const v1VerifyMeanMs = await mean(() => passwordCrypto.verifySecret(password, legacy));
 const v2HashMeanMs = await mean(() => passwordCrypto.hashSecret(password));
 const secret = await passwordCrypto.hashSecret(password);
 const v2VerifyMeanMs = await mean(() => passwordCrypto.verifySecret(password, secret));
@@ -23,7 +22,7 @@ console.log(
       platform: process.platform,
       arch: process.arch,
       iterations,
-      legacyDerivationMeanMs,
+      v1VerifyMeanMs,
       v2HashMeanMs,
       v2VerifyMeanMs,
     },
