@@ -8,7 +8,6 @@ import { staticPortal } from '../../src/runtime/app-server.ts';
 import type { Cleanup } from './test.ts';
 import { retainFrontendAssets } from '../../scripts/frontend-assets.ts';
 
-type RetainAssets = boolean | 'legacy';
 /** `transitionDelay` shortens the wait before a slow update offers to cancel (10 s in the app). */
 type UpdateServerOptions = { transitionDelay?: number };
 
@@ -20,7 +19,7 @@ process.once('exit', () => {
   for (const directory of directories) rmSync(directory, { recursive: true, force: true });
 });
 
-function buildVersions(entry: string, retainAssets: RetainAssets, options: UpdateServerOptions) {
+function buildVersions(entry: string, retainAssets: boolean, options: UpdateServerOptions) {
   const key = `${entry}:${String(retainAssets)}:${options.transitionDelay ?? 'real'}`;
   let directory = builds.get(key);
   if (!directory) {
@@ -32,7 +31,7 @@ function buildVersions(entry: string, retainAssets: RetainAssets, options: Updat
   return directory;
 }
 
-async function buildPair(entry: string, retainAssets: RetainAssets, options: UpdateServerOptions) {
+async function buildPair(entry: string, retainAssets: boolean, options: UpdateServerOptions) {
   const directory = await mkdtemp(join(tmpdir(), 'portal-update-'));
   directories.push(directory);
   await mkdir(resolve('test/.temp'), { recursive: true });
@@ -49,7 +48,7 @@ async function buildPair(entry: string, retainAssets: RetainAssets, options: Upd
 export async function startUpdateServer(
   cleanup: Cleanup,
   entry = 'editor',
-  retainAssets: RetainAssets = false,
+  retainAssets = false,
   options: UpdateServerOptions = {},
 ) {
   const directory = await buildVersions(entry, retainAssets, options);
@@ -60,7 +59,7 @@ async function buildInto(
   directory: string,
   source: string,
   entry: string,
-  retainAssets: RetainAssets,
+  retainAssets: boolean,
   { transitionDelay }: UpdateServerOptions,
 ) {
   await writeFile(
@@ -138,21 +137,11 @@ async function buildInto(
         origin: 'https://previous.invalid',
         fetcher: async (input) => {
           const path = new URL(input instanceof Request ? input.url : input).pathname;
-          if (retainAssets === 'legacy' && path === '/asset-history.json')
-            return new Response(null, { status: 404 });
-          return new Response(
-            path === '/' && retainAssets === 'legacy'
-              ? (await readFile(join(directory, 'a/index.html'), 'utf8')).replace(
-                  /<meta name="portal-asset-history"[^>]*>/,
-                  '',
-                )
-              : await readFile(join(directory, 'a', path === '/' ? 'index.html' : path.slice(1))),
-            {
-              headers: {
-                'Content-Type': path.endsWith('.json') ? 'application/json' : 'text/plain',
-              },
+          return new Response(await readFile(join(directory, 'a', path.slice(1))), {
+            headers: {
+              'Content-Type': path.endsWith('.json') ? 'application/json' : 'text/plain',
             },
-          );
+          });
         },
       });
     }

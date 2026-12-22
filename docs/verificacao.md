@@ -151,8 +151,8 @@ O manifesto interno do Vite não é publicado: `manifest` fica desabilitado na c
 
 ## Continuidade dos arquivos publicados
 
-`pnpm test:unit test/tooling/frontend-assets.test.ts test/tooling/static-build.test.ts` verifica a herança cumulativa A → B → C, adoção do portal anterior sem inventário, imports transitivos, CSS e worker, integridade e bloqueio de histórico ausente/corrompido. O build direto do Vite precisa emitir um inventário completo e a marca de adoção no HTML.
+`pnpm test:unit test/tooling/frontend-assets.test.ts test/tooling/static-build.test.ts` verifica o prazo de 20 dias ao longo de várias publicações, os downloads simultâneos, a integridade e o bloqueio de histórico ausente/corrompido. O build direto do Vite precisa emitir um inventário completo.
 
-`pnpm test:browser test/browser/updates.spec.ts` inclui uma aba preenchida antes de uma publicação: após servir B, a aba A abre a revisão sem erro, conserva o evento ainda não aplicado e as mesmas referências de sessão/formulários. Uma aba nova recebe B. Os cenários usam desktop e viewport mobile, com o menu real de passos; um deles exercita a primeira adoção sem inventário. Os testes de remoção deliberada de arquivos continuam cobrindo a recuperação protegida quando o recurso realmente está indisponível.
+`pnpm test:browser test/browser/updates.spec.ts` inclui uma aba preenchida antes de uma publicação: após servir B, a aba A abre a revisão sem erro, conserva o evento ainda não aplicado e as mesmas referências de sessão/formulários. Uma aba nova recebe B. Os cenários usam desktop e viewport mobile, com o menu real de passos. Os testes de remoção deliberada de arquivos continuam cobrindo a recuperação protegida quando o recurso realmente está indisponível.
 
 O ensaio remoto de retenção pode usar somente GETs públicos do inventário e arquivos estáticos, sem acessar registros de calendários. Após uma promoção autorizada, conferir que arquivos identificados antes da promoção continuam disponíveis pelo domínio canônico. Uma suíte local não substitui essa confirmação da CDN.

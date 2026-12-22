@@ -42,7 +42,6 @@ test(
         ['index.html'],
       );
       const index = await readFile(join(output, 'index.html'), 'utf8');
-      assert.match(index, /name="portal-asset-history"/);
       const history = JSON.parse(await readFile(join(output, 'asset-history.json'), 'utf8')) as {
         schemaVersion: number;
         assets: Array<{ path: string; size: number; sha256: string }>;

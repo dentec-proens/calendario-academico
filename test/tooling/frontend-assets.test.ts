@@ -37,34 +37,93 @@ function previous(directory: string, replace?: (path: string, bytes: Buffer) => 
   };
 }
 
-test('successive publications retain complete old graphs without replacing HTML or version discovery', async () => {
+const day = 24 * 60 * 60_000;
+const start = Date.parse('2027-01-01T12:00:00Z');
+const published = async (directory: string) =>
+  (await readdir(join(directory, 'assets'))).map((name) => name.replace(/\.js$/, '')).sort();
+/** Publishes a release with these files after the one in `from`, `days` from the start. */
+async function release(names: string[], days: number, from?: string) {
+  const directory = await build(
+    Object.fromEntries(names.map((name) => [`assets/${name}.js`, `content of ${name}`])),
+  );
+  await retainFrontendAssets(directory, from ? previous(from) : undefined, start + days * day);
+  return directory;
+}
+
+test('a file stays for 20 days after the release that leaves it out, whatever comes between', async () => {
+  const a = await release(['page-A', 'shared'], 0);
+  // Published for long, it counts from when it was left out, not from when it was first built.
+  const b = await release(['page-B', 'shared'], 100, a);
+  expect(await published(b)).toEqual(['page-A', 'page-B', 'shared']);
+  const c = await release(['page-C', 'shared'], 110, b);
+  expect(await published(c)).toEqual(['page-A', 'page-B', 'page-C', 'shared']);
+  expect(await readFile(join(c, 'assets/page-A.js'), 'utf8')).toBe('content of page-A');
+  const d = await release(['page-C', 'shared'], 119.9, c);
+  expect(await published(d)).toContain('page-A');
+  const e = await release(['page-C', 'shared'], 120, d);
+  expect(await published(e)).toEqual(['page-B', 'page-C', 'shared']);
+});
+
+test('a file that a release brings back stops counting its days', async () => {
+  const a = await release(['page-A'], 0);
+  const b = await release(['page-B'], 1, a);
+  const c = await release(['page-A'], 15, b);
+  // Left out again, it has 20 days from now on, not from the first time.
+  const d = await release(['page-D'], 30, c);
+  expect(await published(d)).toEqual(['page-A', 'page-B', 'page-D']);
+  const e = await release(['page-D'], 49, d);
+  expect(await published(e)).toEqual(['page-A', 'page-D']);
+});
+
+test('HTML and version discovery are never inherited', async () => {
   const a = await build({
-    'index.html': '<div id="root"></div><script src="/assets/index-AAAAAAAA.js"></script>',
+    'index.html': 'old a',
     'version.json': '{"buildId":"a"}',
-    'assets/index-AAAAAAAA.js': 'import("./issues-AAAAAAAA.js")',
-    'assets/issues-AAAAAAAA.js':
-      'import "./shared-AAAAAAAA.js"; const preloads = ["assets/review-AAAAAAAA.css"]; new URL("/assets/pdf-AAAAAAAA.mjs", import.meta.url)',
-    'assets/shared-AAAAAAAA.js': 'export const a = 1;',
-    'assets/review-AAAAAAAA.css':
-      '.review { color: red; } @font-face { src: url(/assets/font-AAAAAAAA.ttf) }',
-    'assets/font-AAAAAAAA.ttf': 'synthetic font',
-    'assets/pdf-AAAAAAAA.mjs':
-      'self.onmessage = () => {}; const defaultWorker = "./pdf.worker.mjs";',
+    'assets/index-A.js': 'old a',
   });
+  await retainFrontendAssets(a);
   const b = await build({
     'index.html': 'new b',
     'version.json': '{"buildId":"b"}',
     'assets/index-B.js': 'new b',
   });
-  // Adoption is against a real pre-inventory graph, including lazy imports, CSS and a worker.
   await retainFrontendAssets(b, previous(a));
-  expect(await readdir(join(b, 'assets'))).toHaveLength(7);
   expect(await readFile(join(b, 'index.html'), 'utf8')).toBe('new b');
   expect(await readFile(join(b, 'version.json'), 'utf8')).toBe('{"buildId":"b"}');
-  const c = await build({ 'assets/index-C.js': 'new c' });
-  await retainFrontendAssets(c, previous(b));
-  expect(await readdir(join(c, 'assets'))).toHaveLength(8);
-  expect(await readFile(join(c, 'assets/font-AAAAAAAA.ttf'), 'utf8')).toBe('synthetic font');
+});
+
+test('old files download several at once, up to a limit, and a failure stops the queue', async () => {
+  const names = Array.from({ length: 60 }, (_, index) => `page-${index}`);
+  const a = await release(names, 0);
+  for (const fails of [false, true]) {
+    const { origin, fetcher } = previous(a);
+    let requested = 0;
+    let running = 0;
+    let most = 0;
+    const b = await build({ 'assets/index-B.js': 'new b' });
+    const retained = retainFrontendAssets(b, {
+      origin,
+      fetcher: async (input, init) => {
+        requested += 1;
+        // A single failure: the downloads that go well must stop too.
+        const failed = fails && requested === 11;
+        running += 1;
+        most = Math.max(most, running);
+        await new Promise((done) => setTimeout(done, 2));
+        running -= 1;
+        return failed ? new Response(null, { status: 503 }) : fetcher(input, init);
+      },
+    });
+    if (fails) {
+      await expect(retained).rejects.toThrow(/503/);
+      await new Promise((done) => setTimeout(done, 50));
+      expect(requested).toBeLessThan(names.length);
+    } else {
+      await retained;
+      expect(await published(b)).toHaveLength(names.length + 1);
+      expect(most).toBe(8);
+    }
+  }
 });
 
 test('unavailable or corrupt old assets abort the build instead of dropping an older version', async () => {
@@ -96,26 +155,24 @@ test('an asset name collision and untrusted manifest paths cannot replace the ne
     }),
   );
   await expect(retainFrontendAssets(b, previous(a))).rejects.toThrow(/inválido/);
+  await writeFile(
+    join(a, 'asset-history.json'),
+    JSON.stringify({
+      schemaVersion: 1,
+      assets: [{ path: '/assets/old.js', size: 5, sha256: 'a'.repeat(64), retiredAt: 'ontem' }],
+    }),
+  );
+  await expect(retainFrontendAssets(b, previous(a))).rejects.toThrow(/inválido/);
   expect(await readFile(join(b, 'assets/shared-HASH.js'), 'utf8')).toBe('different b');
 });
 
-test('authentication pages and failed inventory responses are not accepted as an empty history', async () => {
+test('a missing, failed or replaced inventory is not accepted as an empty history', async () => {
   const b = await build({ 'assets/index-B.js': 'new b' });
-  for (const status of [200, 403, 500])
+  for (const status of [200, 403, 404, 500])
     await expect(
       retainFrontendAssets(b, {
         origin: 'https://previous.invalid',
         fetcher: async () => new Response('<html>Login</html>', { status }),
       }),
     ).rejects.toThrow(/indisponível/);
-});
-
-test('a missing inventory cannot silently drop versions already retained by a previous publication', async () => {
-  const a = await build({
-    'index.html':
-      '<meta name="portal-asset-history" content="1"><div id="root"></div><script src="/assets/index-AAAAAAAA.js"></script>',
-    'assets/index-AAAAAAAA.js': 'old a',
-  });
-  const b = await build({ 'assets/index-B.js': 'new b' });
-  await expect(retainFrontendAssets(b, previous(a))).rejects.toThrow(/inventário.*desapareceu/);
 });

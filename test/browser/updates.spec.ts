@@ -24,11 +24,7 @@ for (const viewport of [
     cleanup,
   }) => {
     await page.setViewportSize(viewport);
-    const server = await startUpdateServer(
-      cleanup,
-      'editor',
-      viewport.width === 390 ? 'legacy' : true,
-    );
+    const server = await startUpdateServer(cleanup, 'editor', true);
     await page.goto(server.origin + '/calendarios/synthetic-calendar/editar');
     await expect(page.locator('#record-title')).toBeVisible();
     await page.evaluate(() => {

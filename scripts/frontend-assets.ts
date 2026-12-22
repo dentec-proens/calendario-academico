@@ -7,7 +7,15 @@ const historyPath = '/asset-history.json';
 const assetPath = /^\/assets\/[\w.-]+\.(?:js|mjs|css|woff2?|ttf|png|svg|ico|webp|jpe?g|wasm)$/;
 const maxFile = 16 * 1024 * 1024;
 const maxTotal = 256 * 1024 * 1024;
-type Asset = { path: string; sha256: string; size: number };
+/**
+ * How long a file stays published after a release leaves it out: the time an open tab has to load
+ * what its version still needs. An older tab is told that the file is gone, and has to be reloaded.
+ */
+const retentionMs = 20 * 24 * 60 * 60_000;
+/** Enough to spread the wait for each file, few enough not to look like an attack on the portal. */
+const simultaneousDownloads = 8;
+/** `retiredAt` is when a release left the file out; the files of the release itself have none. */
+type Asset = { path: string; sha256: string; size: number; retiredAt?: string };
 type History = { schemaVersion: 1; assets: Asset[] };
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
@@ -40,7 +48,9 @@ function parseHistory(value: unknown): History {
       typeof asset.size !== 'number' ||
       !Number.isSafeInteger(asset.size) ||
       asset.size <= 0 ||
-      asset.size > maxFile
+      asset.size > maxFile ||
+      ('retiredAt' in asset &&
+        (typeof asset.retiredAt !== 'string' || Number.isNaN(Date.parse(asset.retiredAt))))
     )
       throw Error('Arquivo inválido no inventário do frontend.');
     paths.add(asset.path);
@@ -68,94 +78,82 @@ async function limitedBytes(response: Response, limit: number) {
   return Buffer.concat(chunks);
 }
 
-/** Only public build assets are inherited; HTML, version discovery and user data never are. */
+/**
+ * Adds to a build the files of earlier releases that open tabs may still ask for, read from the
+ * published portal, and writes the inventory the next release reads. A file counts its retention
+ * from the first release without it, and stops counting if a later one brings it back. Only public
+ * build assets are inherited; HTML, version discovery and user data never are.
+ */
 export async function retainFrontendAssets(
   directory: string,
   previous?: { origin: string; fetcher?: typeof fetch },
+  now = Date.now(),
 ) {
-  const assets = new Map<string, Buffer>();
+  const assets = new Map<string, Asset>();
   for (const filename of await readdir(join(directory, 'assets'))) {
     const path = '/assets/' + filename;
     if (!assetPath.test(path)) throw Error(`Arquivo de build sem contrato de retenção: ${path}`);
-    assets.set(path, await readFile(join(directory, path.slice(1))));
+    const bytes = await readFile(join(directory, path.slice(1)));
+    assets.set(path, { path, size: bytes.length, sha256: digest(bytes) });
   }
-  const fetcher = previous?.fetcher ?? fetch;
-  const origin = previous ? new URL(previous.origin).origin : '';
-  async function request(path: string) {
-    return fetcher(origin + path, {
-      redirect: 'error',
-      cache: 'no-store',
-      signal: AbortSignal.timeout(30_000),
-    });
-  }
-  async function download(path: string) {
-    const response = await request(path);
-    if (!response.ok) throw Error(`Não foi possível preservar ${path} (${response.status}).`);
-    return limitedBytes(response, maxFile);
-  }
-  let inherited: Asset[] = [];
   if (previous) {
+    const { origin } = new URL(previous.origin);
+    const fetcher = previous.fetcher ?? fetch;
+    const request = (path: string) =>
+      fetcher(origin + path, {
+        redirect: 'error',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(30_000),
+      });
     const response = await request(historyPath);
-    if (response.status === 404) {
-      // One-time adoption of the existing Vite deployment, which predates the inventory.
-      // Vite's preload table contains every lazy dependency, including CSS and PDF workers.
-      const html = (await download('/')).toString();
-      if (html.includes('name="portal-asset-history"'))
-        throw Error('O inventário de uma versão com retenção desapareceu. Publicação bloqueada.');
-      if (!html.includes('id="root"') || !html.includes('/assets/'))
-        throw Error('O frontend anterior não é uma entrada Vite reconhecida.');
-      const pending = references(html);
-      const seen = new Set<string>();
-      let total = 0;
-      while (pending.length) {
-        const path = pending.shift()!;
-        if (seen.has(path)) continue;
-        seen.add(path);
-        const bytes = await download(path);
-        total += bytes.length;
-        if (total > maxTotal || seen.size > 10_000) throw Error('Frontend anterior excessivo.');
-        inherited.push({ path, size: bytes.length, sha256: digest(bytes) });
-        await preserve(path, bytes);
-        if (/\.(?:js|mjs|css)$/.test(path)) pending.push(...references(bytes.toString()));
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/json'))
+      throw Error(`Inventário do frontend anterior indisponível (${response.status}).`);
+    const inherited: Asset[] = [];
+    for (const asset of parseHistory(
+      JSON.parse((await limitedBytes(response, 4 * 1024 * 1024)).toString()),
+    ).assets) {
+      const built = assets.get(asset.path);
+      if (built) {
+        assertSame(asset, built);
+        continue;
       }
-      if (!inherited.length) throw Error('O frontend anterior não contém arquivos preserváveis.');
-    } else {
-      if (!response.ok || !response.headers.get('content-type')?.includes('application/json'))
-        throw Error(`Inventário do frontend anterior indisponível (${response.status}).`);
-      inherited = parseHistory(
-        JSON.parse((await limitedBytes(response, 4 * 1024 * 1024)).toString()),
-      ).assets;
-      for (const asset of inherited) {
-        const bytes = assets.get(asset.path) ?? (await download(asset.path));
-        if (bytes.length !== asset.size || digest(bytes) !== asset.sha256)
-          throw Error(`Integridade divergente ao preservar ${asset.path}.`);
-        await preserve(asset.path, bytes);
-      }
+      const retiredAt = asset.retiredAt ?? new Date(now).toISOString();
+      if (now - Date.parse(retiredAt) < retentionMs) inherited.push({ ...asset, retiredAt });
     }
-  }
-  async function preserve(path: string, bytes: Buffer) {
-    const existing = assets.get(path);
-    if (existing && !existing.equals(bytes))
-      throw Error(`Colisão entre arquivos de versões diferentes: ${path}.`);
-    if (!existing) await writeFile(join(directory, path.slice(1)), bytes);
-    assets.set(path, bytes);
+    await eachAtOnce(inherited, simultaneousDownloads, async (asset) => {
+      const file = await request(asset.path);
+      if (!file.ok) throw Error(`Não foi possível preservar ${asset.path} (${file.status}).`);
+      const bytes = await limitedBytes(file, maxFile);
+      assertSame(asset, { size: bytes.length, sha256: digest(bytes) });
+      await writeFile(join(directory, asset.path.slice(1)), bytes);
+      assets.set(asset.path, asset);
+    });
   }
   const history: History = {
     schemaVersion: 1,
-    assets: [...assets]
-      .map(([path, bytes]) => ({ path, size: bytes.length, sha256: digest(bytes) }))
-      .sort((a, b) => a.path.localeCompare(b.path)),
+    assets: [...assets.values()].sort((a, b) => a.path.localeCompare(b.path)),
   };
   parseHistory(history);
   await writeFile(join(directory, historyPath.slice(1)), JSON.stringify(history));
 }
 
-function references(source: string): string[] {
-  return [
-    ...source.matchAll(
-      /["'`(]((?:\/?assets\/|\.\/)[\w.-]+-[\w-]{8}\.(?:js|mjs|css|woff2?|ttf|png|svg|ico|webp|jpe?g|wasm))(?=["'`)])/g,
-    ),
-  ].map((match) => '/assets/' + match[1]!.replace(/^(?:\/?assets\/|\.\/)/, ''));
+/** The name of a file carries its content: the same name with other bytes is never published. */
+function assertSame(asset: Asset, found: Pick<Asset, 'size' | 'sha256'>) {
+  if (found.size !== asset.size || found.sha256 !== asset.sha256)
+    throw Error(`Integridade divergente ao preservar ${asset.path}.`);
+}
+
+/** Works through the items, `limit` at once. A failure ends the queue, so the others stop too. */
+async function eachAtOnce<T>(items: T[], limit: number, work: (item: T) => Promise<void>) {
+  // Leaving the loop by an error closes a generator, which an array iterator would not do.
+  const queue = (function* () {
+    yield* items;
+  })();
+  await Promise.all(
+    Array.from({ length: limit }, async () => {
+      for (const item of queue) await work(item);
+    }),
+  );
 }
 
 export function frontendAssets(previousOrigin?: string): Plugin {
@@ -163,11 +161,6 @@ export function frontendAssets(previousOrigin?: string): Plugin {
   return {
     name: 'portal-frontend-assets',
     apply: 'build',
-    transformIndexHtml() {
-      return [
-        { tag: 'meta', attrs: { name: 'portal-asset-history', content: '1' }, injectTo: 'head' },
-      ];
-    },
     configResolved(config) {
       directory = resolve(config.root, config.build.outDir);
     },
