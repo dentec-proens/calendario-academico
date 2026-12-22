@@ -164,6 +164,9 @@ export function yearMarks<T extends Pick<ReviewDate, 'start' | 'end' | 'drawn'>>
   return marks;
 }
 
+/** The window wide enough for the criteria and the calendar in two columns. */
+export const COLUMNS = '(min-width: 1100px)';
+
 /**
  * The window in which the parecer keeps its calendar in view beside the criteria: wide enough for
  * the two columns and tall enough for the calendar to stay in place while the list scrolls.

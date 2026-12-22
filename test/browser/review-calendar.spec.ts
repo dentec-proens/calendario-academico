@@ -602,6 +602,9 @@ test('the keyboard reaches the calendar in one stop and goes from date to date b
   await expect(stops).toHaveCount(1);
   // The calendar comes after the filters of the list: the Tab key enters the grid from them.
   await page.locator('[data-review-filter]').last().focus();
+  // The way to hide the calendar comes first, then its dates.
+  await page.keyboard.press('Tab');
+  await expect(calendar.getByRole('button', { name: 'Ocultar calendário' })).toBeFocused();
   await page.keyboard.press('Tab');
   // The stop is where the open criterion starts.
   await expect(stops).toBeFocused();
@@ -658,6 +661,70 @@ test('the keyboard reaches the calendar in one stop and goes from date to date b
   await page.keyboard.press('ArrowLeft');
   await expect(card).toBeHidden();
   await expect(page.locator(':focus')).not.toHaveAttribute('data-chosen');
+});
+
+test('hiding the calendar centres the list, and the choice outlives a reload', async ({
+  page,
+  fixtureServer,
+}) => {
+  const url = await fixtureServer('review');
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const calendar = await openDated(page, url);
+  const weeks = calendar.locator('.review-calendar__weeks');
+  const list = page.locator('#review-items');
+  const beside = (await list.boundingBox())!;
+  await openCriterion(page, 'III');
+  await page.evaluate(() => scrollBy({ top: 160, behavior: 'instant' }));
+  const title = page.locator('#criterion-title-III');
+  const line = (await title.boundingBox())!;
+  const dates = criterionItem(page, 'III').locator('.review-line__dates');
+  await expect(dates.getByRole('button').first()).toBeVisible();
+
+  // A pinned card goes with the calendar it hangs from.
+  await dates.getByRole('button').first().click();
+  await expect(dateCard(page)).toBeVisible();
+  const toggle = calendar.locator('.review-calendar__toggle');
+  await expect(toggle).toHaveAccessibleName('Ocultar calendário');
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(weeks).toBeHidden();
+  await expect(dateCard(page)).toBeHidden();
+  await expect(toggle).toHaveAccessibleName('Mostrar calendário');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toBeInViewport({ ratio: 1 });
+  // The open criterion keeps its place, and its dates stay to be read.
+  await expect(openItem(page)).toHaveAttribute('data-criterion', 'III');
+  expect(Math.abs((await title.boundingBox())!.y - line.y)).toBeLessThanOrEqual(2);
+  await expect(dates.first()).toBeVisible();
+  await expect(dates.getByRole('button')).toHaveCount(0);
+  // The list takes the middle of the window, wider than beside the calendar.
+  const alone = (await list.boundingBox())!;
+  expect(alone.width).toBeGreaterThan(beside.width);
+  const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+  expect(Math.abs(alone.x + alone.width / 2 - clientWidth / 2)).toBeLessThanOrEqual(2);
+
+  // In the narrowest window with two columns, the button keeps clear of the list.
+  await page.setViewportSize({ width: 1100, height: 800 });
+  const [narrowest, corner] = [(await list.boundingBox())!, (await toggle.boundingBox())!];
+  expect(narrowest.x + narrowest.width).toBeLessThanOrEqual(corner.x);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Narrow, the calendar opens on its own terms, and leaves the choice of the wide window alone.
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await calendar.getByRole('button', { name: 'Mostrar' }).click();
+  await expect(weeks).toBeVisible();
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect(weeks).toBeHidden();
+
+  // Another visit finds it as it was left; shown again, it comes to the open criterion.
+  await openDated(page, url);
+  await expect(weeks).toBeHidden();
+  await openCriterion(page, 'III');
+  await page.evaluate(() => scrollBy({ top: 160, behavior: 'instant' }));
+  const kept = (await title.boundingBox())!;
+  await toggle.click();
+  await expect(weeks).toBeVisible();
+  await expect(shownMonth(calendar)).toHaveText('Julho de 2027');
+  expect(Math.abs((await title.boundingBox())!.y - kept.y)).toBeLessThanOrEqual(2);
 });
 
 test.describe('by touch', () => {

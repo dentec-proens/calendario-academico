@@ -47,6 +47,31 @@
     position: static;
     margin: 0 0 var(--ui-space-2);
   }
+  /*
+   * Without the calendar, the list takes the middle of the page, wider than beside it but never the
+   * whole window: a line runs from the title to its dates, and the eye has to cross it. The button
+   * that brings the calendar back keeps its corner, and its room, so the list never goes under it.
+   */
+  .review-desk[data-calendar='hidden']:has(> #review-criteria:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 60rem) minmax(max-content, 1fr);
+  }
+  .review-desk[data-calendar='hidden'] > .review-desk__context,
+  .review-desk[data-calendar='hidden'] > #review-criteria > .review-criteria-heading,
+  .review-desk[data-calendar='hidden'] > #review-criteria > .review-criteria-list {
+    grid-column: 2;
+  }
+  .review-desk[data-calendar='hidden'] .review-workbench__calendar {
+    grid-column: 3;
+    justify-self: end;
+    height: auto;
+    min-height: 0;
+  }
+  /* The outcome of an action, at the top of the page, leaves the same corner free. */
+  #review-panel:has(.review-desk[data-calendar='hidden'] > #review-criteria:not([hidden]))
+    #review-message:not(:empty) {
+    max-width: min(60rem, 100% - 24rem);
+    margin-inline: auto;
+  }
 }
 /* Narrow, the calendar comes before the list, at the height it asks for. */
 @media (max-width: 1099.98px) {
@@ -58,6 +83,8 @@
 @media (min-width: 1100px) and (max-height: 560px) {
   .review-workbench__calendar {
     position: static;
+  }
+  .review-desk[data-calendar='shown'] .review-workbench__calendar {
     height: 30rem;
   }
 }

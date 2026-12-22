@@ -14,6 +14,7 @@ import {
 } from '#src/domain/reviews/returned-criteria.ts';
 import { updatedLabel } from '../../shared/dates.ts';
 import './lifecycle.css';
+import { readStorage, writeStorage } from '../../storage.ts';
 
 export type ReturnedCriterionKind = 'adjustment' | 'clarification';
 
@@ -23,27 +24,10 @@ const clarificationStatusLabel: Record<Exclude<ReturnedCriterionStatus, 'NAO_ATE
   NAO_APLICAVEL: 'Não aplicável',
 };
 
-function readStorage(storage: Storage | undefined, key: string): string | null {
-  try {
-    return storage?.getItem(key) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function writeStorage(storage: Storage | undefined, key: string, value: string): void {
-  try {
-    storage?.setItem(key, value);
-  } catch {
-    // Storage may be unavailable in private browsing or restricted frames.
-  }
-}
-
 function useCheckedCriteria(checklistKey: string) {
   const storageKey = `return-checklist:${checklistKey}`;
   const [checked, setChecked] = useState<Set<string>>(() => {
-    if (typeof window === 'undefined') return new Set();
-    const raw = readStorage(window.sessionStorage, storageKey);
+    const raw = readStorage('sessionStorage', storageKey);
     if (!raw) return new Set();
     try {
       const parsed = JSON.parse(raw);
@@ -60,9 +44,7 @@ function useCheckedCriteria(checklistKey: string) {
       const next = new Set(previous);
       if (next.has(criterionId)) next.delete(criterionId);
       else next.add(criterionId);
-      if (typeof window !== 'undefined') {
-        writeStorage(window.sessionStorage, storageKey, JSON.stringify([...next]));
-      }
+      writeStorage('sessionStorage', storageKey, JSON.stringify([...next]));
       return next;
     });
   };
@@ -310,8 +292,7 @@ function ReturnPanel({
 }) {
   const panelStorageKey = `return-panel-open:${submissionKey}`;
   const [panelOpen, setPanelOpen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    const saved = readStorage(window.sessionStorage, panelStorageKey);
+    const saved = readStorage('sessionStorage', panelStorageKey);
     return saved === null ? true : saved === 'true';
   });
   const [messageOpen, setMessageOpen] = useState(true);
@@ -328,9 +309,7 @@ function ReturnPanel({
 
   const setOpenPersisted = (next: boolean) => {
     setPanelOpen(next);
-    if (panelStorageKey && typeof window !== 'undefined') {
-      writeStorage(window.sessionStorage, panelStorageKey, String(next));
-    }
+    writeStorage('sessionStorage', panelStorageKey, String(next));
   };
 
   return (

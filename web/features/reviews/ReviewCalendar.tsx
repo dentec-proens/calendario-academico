@@ -10,7 +10,7 @@ import {
   type Ref,
   type PointerEvent,
 } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { monthName } from '#src/domain/date-labels.ts';
 import { useMediaQuery } from '../../media.ts';
 import ReviewDateCard, { DATE_CARD_ID, type DateCard, type Dismissal } from './ReviewDateCard.tsx';
@@ -48,6 +48,11 @@ interface Props {
    * reviewer leaves the calendar for the criterion.
    */
   onOpen: (criterion: string, focus: boolean) => void;
+  /** The window has room for the calendar in a column of its own, beside the list. */
+  columns: boolean;
+  /** The bench keeps whether the calendar shows, since the list takes the room it leaves. */
+  shown: boolean;
+  onToggle: () => void;
   /** Lets the list take the calendar to one of its dates. */
   ref?: Ref<ReviewCalendarHandle>;
 }
@@ -96,7 +101,17 @@ function tieOf(date: ReviewDate, open: string | null, searched: boolean) {
  * the calendar, and opening it would scroll the card away, so the card offers its criteria
  * instead.
  */
-export default function ReviewCalendar({ year, dates, sections, open, onOpen, ref }: Props) {
+export default function ReviewCalendar({
+  year,
+  dates,
+  sections,
+  open,
+  onOpen,
+  columns,
+  shown,
+  onToggle,
+  ref,
+}: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const [reveal, setReveal] = useState<Reveal | null>(null);
@@ -113,8 +128,9 @@ export default function ReviewCalendar({ year, dates, sections, open, onOpen, re
   const wide = useMediaQuery(BESIDE);
   // The date the keyboard is on, while it is inside the grid.
   const [focused, setFocused] = useState<number | null>(null);
-  // Narrow, the calendar stays above the list and takes its room only when asked.
-  const [shown, setShown] = useState(false);
+  // A hidden calendar leaves no card behind, however it came to hide: by its button or by the
+  // window, with the card already pinned or still waiting for the grid to stop.
+  if (!shown && card) setCard(null);
   // The months whose weeks the grid shows now, as the year bar marks them.
   const [inView, setInView] = useState<readonly string[]>([]);
 
@@ -442,6 +458,13 @@ export default function ReviewCalendar({ year, dates, sections, open, onOpen, re
     [card, cardDate],
   );
 
+  const ToggleIcon = columns
+    ? shown
+      ? PanelRightClose
+      : PanelRightOpen
+    : shown
+      ? ChevronUp
+      : ChevronDown;
   return (
     <section
       className="review-calendar"
@@ -455,17 +478,16 @@ export default function ReviewCalendar({ year, dates, sections, open, onOpen, re
           className="review-calendar__toggle"
           aria-expanded={shown}
           aria-controls="review-calendar-body"
-          onClick={() => {
-            setShown(!shown);
-            setCard(null);
-          }}
+          onClick={onToggle}
         >
-          {shown ? 'Recolher' : 'Mostrar'}
-          {shown ? (
-            <ChevronUp size={16} aria-hidden="true" />
-          ) : (
-            <ChevronDown size={16} aria-hidden="true" />
-          )}
+          {columns
+            ? shown
+              ? 'Ocultar calendário'
+              : 'Mostrar calendário'
+            : shown
+              ? 'Recolher'
+              : 'Mostrar'}
+          <ToggleIcon size={16} aria-hidden="true" />
         </button>
       </header>
       <p className="visually-hidden" role="status">

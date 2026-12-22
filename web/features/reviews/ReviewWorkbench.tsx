@@ -14,7 +14,7 @@ import ReviewCalendar, { type ReviewCalendarHandle } from './ReviewCalendar.tsx'
 import { DateLinkProvider, type DateLink } from './ReviewDateLink.tsx';
 import ReviewCriterion from './ReviewCriterion.tsx';
 import ReviewIndex, { reviewFilterLabel, type ReviewFilter } from './ReviewIndex.tsx';
-import { BESIDE, dateOfRange, registeredDates } from './calendar-dates.ts';
+import { BESIDE, COLUMNS, dateOfRange, registeredDates } from './calendar-dates.ts';
 import { lineDates } from './line-dates.ts';
 import {
   reassessmentNotice,
@@ -27,7 +27,11 @@ import {
 import './review-workbench.css';
 import './review-criteria.css';
 import { useMediaQuery } from '../../media.ts';
+import { readStorage, writeStorage } from '../../storage.ts';
 import { useReviewNoteSlot } from './ReviewNoteSlot.tsx';
+
+/** Where this browser remembers that the reviewer works without the calendar beside the list. */
+const CALENDAR_KEY = 'review-calendar';
 
 interface Props {
   /** Who holds the parecer and what concerns it as a whole, shown with every part. */
@@ -53,7 +57,8 @@ interface Props {
  * Where the criteria are assessed: the index of situations, the list of criteria with one open at
  * a time, and the calendar beside it, which follows the open criterion. The list keeps its blocks
  * closed but the one of the open criterion, so the whole list fits beside the calendar; the
- * reviewer opens and closes any block, and a filter opens every block it leaves criteria in.
+ * reviewer opens and closes any block, and a filter opens every block it leaves criteria in. Who
+ * prefers the list alone hides the calendar, and the list takes the middle of the page.
  */
 export default function ReviewWorkbench({
   context,
@@ -70,7 +75,16 @@ export default function ReviewWorkbench({
   const offerNote = useReviewNoteSlot();
   // The window in which the calendar stays in view beside the list. Wide but short, it is still
   // beside the list in the stylesheet, yet scrolls away with the page: it is treated as out of view.
-  const beside = useMediaQuery(BESIDE);
+  const inPlace = useMediaQuery(BESIDE);
+  // In two columns the calendar shows until the reviewer hides it, a choice this browser keeps;
+  // narrow, it stands before the list and opens only when asked, on each visit.
+  const columns = useMediaQuery(COLUMNS);
+  const [dismissed, setDismissed] = useState(
+    () => readStorage('localStorage', CALENDAR_KEY) === 'hidden',
+  );
+  const [unfolded, setUnfolded] = useState(false);
+  const calendarShown = columns ? !dismissed : unfolded;
+  const beside = inPlace && calendarShown;
   const opened = draft.opened;
   const returnedNotes = new Map(
     returned?.criteria.map((criterion) => [criterion.criterionId, criterion.note]),
@@ -144,7 +158,8 @@ export default function ReviewWorkbench({
     expand(blocksWith([open]));
   }
   // Opening a criterion closes the one above it, which would take the clicked line away from under
-  // the pointer: the page scrolls by what the line moved, and the line stays where it was.
+  // the pointer, and hiding the calendar widens the list, whose lines get shorter: the page scrolls
+  // by what the line moved, and the line stays where it was.
   const anchor = useRef<{ id: string; top: number } | null>(null);
   const lineTop = (id: string) =>
     document.getElementById(`criterion-title-${id}`)?.getBoundingClientRect().top;
@@ -177,7 +192,15 @@ export default function ReviewWorkbench({
     if (!kept || kept.id !== open) return;
     const top = lineTop(kept.id);
     if (top !== undefined) window.scrollBy({ top: top - kept.top, behavior: 'instant' });
-  }, [open]);
+  }, [open, calendarShown]);
+  const toggleCalendar = () => {
+    if (!columns) return setUnfolded(!unfolded);
+    // From the top of the page there is no place to keep: the context stays in view.
+    const top = open && scrollY > 0 ? lineTop(open) : undefined;
+    if (open && top !== undefined) anchor.current = { id: open, top };
+    writeStorage('localStorage', CALENDAR_KEY, dismissed ? 'shown' : 'hidden');
+    setDismissed(!dismissed);
+  };
   const goTo = (id: string, focus: boolean) => {
     if (id === open) {
       // The reviewer may have closed its block: it opens before the criterion comes into view.
@@ -246,7 +269,7 @@ export default function ReviewWorkbench({
     />
   );
   return (
-    <div className="review-desk">
+    <div className="review-desk" data-calendar={calendarShown ? 'shown' : 'hidden'}>
       {shortcut && next && !hidden && !locked && !fieldsDisabled
         ? createPortal(
             <Button
@@ -301,6 +324,9 @@ export default function ReviewWorkbench({
             sections={sections}
             open={open}
             onOpen={goTo}
+            columns={columns}
+            shown={calendarShown}
+            onToggle={toggleCalendar}
           />
         </div>
         <div className="review-criteria-list">

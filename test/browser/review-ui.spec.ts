@@ -1414,6 +1414,15 @@ test('the calendar, the progress, the outcome and the save stay in view along th
   const [top, note] = await Promise.all([bar.boundingBox(), message.boundingBox()]);
   expect(note!.y).toBeGreaterThanOrEqual(top!.y + top!.height);
   await expect(page.locator('.review-bar .review-save-status')).toBeInViewport();
+  // Without the calendar, the outcome stays in view over the list, clear of the way back to it.
+  const toggle = page.locator('.review-calendar__toggle');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await expect(message).toContainText('Falha sintética ao salvar');
+  await expect(message).toBeInViewport({ ratio: 1 });
+  const [over, corner] = await Promise.all([message.boundingBox(), toggle.boundingBox()]);
+  expect(over!.x + over!.width).toBeLessThanOrEqual(corner!.x);
 });
 
 test('a resubmission says which one it is and what changed, also on a narrow screen', async ({
