@@ -85,7 +85,7 @@ test('native Convex portal synchronizes two sessions and preserves unapplied edi
 
   await Promise.all([login(editor, base, email, password), login(observer, base, email, password)]);
   const marker = 'Synthetic Convex React ' + Date.now();
-  await editor.locator('#calendars .collection-heading button').click();
+  await editor.getByRole('button', { name: 'Novo calendário' }).click();
   if (campusId) await editor.locator('#calendar-campus').selectOption(campusId);
   // Distinct in the run's campus across runs against the same deployment.
   await editor.locator('#calendar-create-label').fill('Sessões sincronizadas ' + Date.now());
@@ -197,7 +197,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
 
   await login(page, base, email, password);
   await (await sectionLink(page, 'accounts')).click();
-  await page.locator('#accounts .collection-heading button').click();
+  await page.getByRole('button', { name: 'Nova conta' }).click();
   await page.locator('#user-name').fill(marker);
   await page.locator('#user-email').fill(memberEmail);
   if (campusId) await page.locator('#user-campus').selectOption(campusId);
@@ -250,7 +250,7 @@ test('native Convex preserves invitations, password recovery, PDFs and human rev
   await guest.close();
 
   await (await sectionLink(page, 'calendars')).click();
-  await page.locator('#calendars .collection-heading button').click();
+  await page.getByRole('button', { name: 'Novo calendário' }).click();
   if (campusId) await page.locator('#calendar-campus').selectOption(campusId);
   await page.locator('#calendar-create-label').fill('Fluxo completo ' + Date.now());
   await page.locator('#calendar-offer-integrado').check();
