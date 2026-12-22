@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import {
   assessmentCounts,
   assessmentSituation,
@@ -32,6 +32,8 @@ import { useReviewNoteSlot } from './ReviewNoteSlot.tsx';
 
 /** Where this browser remembers that the reviewer works without the calendar beside the list. */
 const CALENDAR_KEY = 'review-calendar';
+/** Where it remembers that the reviewer reads every criterion open. */
+const CRITERIA_KEY = 'review-criteria';
 
 interface Props {
   /** Who holds the parecer and what concerns it as a whole, shown with every part. */
@@ -58,7 +60,8 @@ interface Props {
  * a time, and the calendar beside it, which follows the open criterion. The list keeps its blocks
  * closed but the one of the open criterion, so the whole list fits beside the calendar; the
  * reviewer opens and closes any block, and a filter opens every block it leaves criteria in. Who
- * prefers the list alone hides the calendar, and the list takes the middle of the page.
+ * prefers the list alone hides the calendar, and the list takes the middle of the page; who prefers
+ * to read it whole opens every criterion, and one of them is still the current one.
  */
 export default function ReviewWorkbench({
   context,
@@ -104,9 +107,17 @@ export default function ReviewWorkbench({
   const blocksWith = (ids: Iterable<string | null | undefined>) =>
     new Set([...ids].flatMap((id) => (id && blockOf.has(id) ? [blockOf.get(id)!] : [])));
   const [filter, setFilter] = useState<ReviewFilter>('all');
+  // Every criterion shows what it holds, instead of the current one alone.
+  const [allOpen, setAllOpen] = useState(
+    () => readStorage('localStorage', CRITERIA_KEY) === 'expanded',
+  );
+  const allBlocks = () => new Set(sections.map((section) => section.id));
   // The blocks the reviewer sees open. Without a filter, only the block of the open criterion
-  // starts open; under a filter, every block it leaves criteria in.
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  // starts open, or every block with every criterion open; under a filter, every block it leaves
+  // criteria in.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() =>
+    allOpen ? allBlocks() : new Set(),
+  );
   const expand = (blocks: ReadonlySet<string>) =>
     setExpanded((current) =>
       [...blocks].every((block) => current.has(block)) ? current : new Set([...current, ...blocks]),
@@ -189,17 +200,34 @@ export default function ReviewWorkbench({
       bringIntoView(open, reveal.current.focus);
       reveal.current = null;
     }
-    if (!kept || kept.id !== open) return;
+    if (!kept) return;
     const top = lineTop(kept.id);
     if (top !== undefined) window.scrollBy({ top: top - kept.top, behavior: 'instant' });
   }, [open, calendarShown]);
   const toggleCalendar = () => {
     if (!columns) return setUnfolded(!unfolded);
     // From the top of the page there is no place to keep: the context stays in view.
-    const top = open && scrollY > 0 ? lineTop(open) : undefined;
-    if (open && top !== undefined) anchor.current = { id: open, top };
+    // Scrolled, the line to keep is the open criterion's or, with that one out of view, the first
+    // in it; a line in a closed block has no place.
+    const inView = (id: string) => {
+      const top = lineTop(id);
+      return top !== undefined && top > 0 && top < innerHeight;
+    };
+    const kept = scrollY > 0 && [...(open ? [open] : []), ...ordered].find(inView);
+    if (kept) anchor.current = { id: kept, top: lineTop(kept)! };
     writeStorage('localStorage', CALENDAR_KEY, dismissed ? 'shown' : 'hidden');
     setDismissed(!dismissed);
+  };
+  // The blocks a list starts with: all of them when every criterion is open; otherwise those the
+  // filter leaves criteria in or, without a filter, the one of the open criterion.
+  const startingBlocks = (value: ReviewFilter, shown: ReadonlySet<string>, id: string | null) =>
+    value !== 'all' ? blocksWith(shown) : allOpen ? allBlocks() : blocksWith([id]);
+  // The button is above the list, so what opens or closes below never takes it from the pointer.
+  const toggleAll = () => {
+    writeStorage('localStorage', CRITERIA_KEY, allOpen ? 'single' : 'expanded');
+    setAllOpen(!allOpen);
+    if (filter === 'all') setExpanded(allOpen ? blocksWith([open]) : allBlocks());
+    else setExpanded(blocksWith(listed));
   };
   const goTo = (id: string, focus: boolean) => {
     if (id === open) {
@@ -212,7 +240,7 @@ export default function ReviewWorkbench({
     // goes back to the block of the criterion alone, as without a filter.
     if (filter !== 'all' && !listed.has(id)) {
       setFilter('all');
-      setExpanded(blocksWith([id]));
+      setExpanded(startingBlocks('all', listed, id));
     }
     reveal.current = { id, focus };
     onCriterion(id);
@@ -226,47 +254,53 @@ export default function ReviewWorkbench({
   };
   const from = open ? ordered.indexOf(open) + 1 : 0;
   const next = [...ordered.slice(from), ...ordered.slice(0, from)].find(toAssess);
-  // A date written in the open criterion leads to that date on the calendar, while the calendar
-  // is beside the list.
+  // A date written in a criterion leads to that date on the calendar, while the calendar is beside
+  // the list, and makes the criterion the current one, whose dates stand out there.
   const calendar = useRef<ReviewCalendarHandle>(null);
-  const ofOpen = opened.dates.filter((date) => date.criteria.some((link) => link.id === open));
-  const dateLink: DateLink | null =
-    beside && !hidden
-      ? (range) => {
-          const found = dateOfRange(ofOpen, range);
-          return found ? () => calendar.current?.show(found.key) : undefined;
-        }
-      : null;
+  const dateLink = (id: string): DateLink | null => {
+    if (!beside || hidden) return null;
+    const dates = opened.dates.filter((date) => date.criteria.some((link) => link.id === id));
+    return (range) => {
+      const found = dateOfRange(dates, range);
+      if (!found) return undefined;
+      return () => {
+        calendar.current?.show(found.key, id);
+        if (id !== open) onCriterion(id);
+      };
+    };
+  };
   const renderCriterion = (criterion: (typeof opened.criteria)[number]) => (
-    <ReviewCriterion
-      key={criterion.id}
-      calendarYear={opened.calendar.year}
-      criterion={criterion}
-      entry={draft.entries.find((entry) => entry.id === criterion.id) || criterion.initial}
-      dates={lineDates(registeredDates(opened.dates, criterion.id), opened.calendar.year)}
-      changed={Boolean(draft.changed[criterion.id])}
-      busy={fieldsDisabled}
-      hidden={filter !== 'all' && !listed.has(criterion.id)}
-      open={criterion.id === open}
-      onOpen={() => {
-        const top = lineTop(criterion.id);
-        if (top !== undefined) anchor.current = { id: criterion.id, top };
-        onCriterion(criterion.id);
-      }}
-      reopened={Array.isArray(reopened) && reopened.includes(criterion.id)}
-      returned={
-        returned && returnedNotes.has(criterion.id)
-          ? { sequence: returned.sequence, note: returnedNotes.get(criterion.id) }
-          : undefined
-      }
-      previous={previousOf(criterion.id)}
-      onChange={(field, value) => {
-        // Assessing the criterion the list opened by itself takes it out of "the first to
-        // assess": the address keeps it, so a reload returns to where the reviewer was working.
-        if (asked !== criterion.id) onCriterion(criterion.id);
-        changeEntry(criterion.id, field, value);
-      }}
-    />
+    <DateLinkProvider key={criterion.id} value={dateLink(criterion.id)}>
+      <ReviewCriterion
+        calendarYear={opened.calendar.year}
+        criterion={criterion}
+        entry={draft.entries.find((entry) => entry.id === criterion.id) || criterion.initial}
+        dates={lineDates(registeredDates(opened.dates, criterion.id), opened.calendar.year)}
+        changed={Boolean(draft.changed[criterion.id])}
+        busy={fieldsDisabled}
+        hidden={filter !== 'all' && !listed.has(criterion.id)}
+        open={criterion.id === open}
+        expanded={allOpen || criterion.id === open}
+        onOpen={() => {
+          const top = lineTop(criterion.id);
+          if (top !== undefined) anchor.current = { id: criterion.id, top };
+          onCriterion(criterion.id);
+        }}
+        reopened={Array.isArray(reopened) && reopened.includes(criterion.id)}
+        returned={
+          returned && returnedNotes.has(criterion.id)
+            ? { sequence: returned.sequence, note: returnedNotes.get(criterion.id) }
+            : undefined
+        }
+        previous={previousOf(criterion.id)}
+        onChange={(field, value) => {
+          // Assessing the criterion the list opened by itself takes it out of "the first to
+          // assess": the address keeps it, so a reload returns to where the reviewer was working.
+          if (asked !== criterion.id) onCriterion(criterion.id);
+          changeEntry(criterion.id, field, value);
+        }}
+      />
+    </DateLinkProvider>
   );
   return (
     <div className="review-desk" data-calendar={calendarShown ? 'shown' : 'hidden'}>
@@ -305,9 +339,17 @@ export default function ReviewWorkbench({
               // the one that opens in its place, so a reload shows the same list.
               const next = openAmong((id) => value === 'all' || shown.has(id));
               if (next && next !== open) onCriterion(next);
-              setExpanded(value === 'all' ? blocksWith([next]) : blocksWith(shown));
+              setExpanded(startingBlocks(value, shown, next));
             }}
           />
+          <button type="button" className="review-criteria-heading__toggle" onClick={toggleAll}>
+            {allOpen ? (
+              <ChevronsDownUp size={16} aria-hidden="true" />
+            ) : (
+              <ChevronsUpDown size={16} aria-hidden="true" />
+            )}
+            {allOpen ? 'Recolher todos' : 'Expandir todos'}
+          </button>
           <p className="visually-hidden" role="status">
             {filter === 'all'
               ? `Mostrando ${opened.criteria.length} critérios.`
@@ -375,9 +417,7 @@ export default function ReviewWorkbench({
                     })
                   }
                 >
-                  <DateLinkProvider value={dateLink}>
-                    {section.items.map(renderCriterion)}
-                  </DateLinkProvider>
+                  {section.items.map(renderCriterion)}
                 </ReviewBlock>
               );
             })}

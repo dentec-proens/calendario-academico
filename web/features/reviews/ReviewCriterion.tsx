@@ -39,7 +39,8 @@ const situations = {
  * source and the dates the calendar registers for it. Open, the line heads what the reviewer
  * reads, top to bottom: the rule, what the calendar registers, the assessment and the observation.
  * One is open at a time, so the reviewer reads the rule beside the calendar and never loses the
- * list.
+ * list, unless they ask for all of them; the current one, which the calendar follows, then stands
+ * out among the others.
  */
 export default function ReviewCriterion({
   calendarYear,
@@ -50,6 +51,7 @@ export default function ReviewCriterion({
   busy,
   hidden,
   open,
+  expanded,
   onOpen,
   reopened,
   returned,
@@ -65,8 +67,11 @@ export default function ReviewCriterion({
   busy: boolean;
   /** Left out by the filter, keeping what the reviewer opened in it. */
   hidden: boolean;
+  /** The current criterion: the one the address keeps and the calendar follows. */
   open: boolean;
-  /** Asks the list to open this criterion in place of the open one. */
+  /** Shows what it holds: always so when current, and with every criterion open. */
+  expanded: boolean;
+  /** Asks the list to make this criterion the current one. */
   onOpen: () => void;
   /** The rules changed this criterion after the parecer was saved, so it is assessed again. */
   reopened: boolean;
@@ -98,18 +103,20 @@ export default function ReviewCriterion({
       className="review-item"
       data-criterion={criterion.id}
       data-open={open || undefined}
+      data-expanded={expanded || undefined}
       aria-labelledby={`criterion-title-${criterion.id}`}
       hidden={hidden}
     >
       <div className="review-item__line">
         <div className="review-item__name">
           <h5 id={`criterion-title-${criterion.id}`}>
-            {/* One criterion is always open: the open one cannot be closed, only replaced. */}
+            {/* One criterion is always current: it cannot be closed, only replaced. */}
             <button
               type="button"
               className="review-item__toggle"
-              aria-expanded={open}
-              aria-controls={open ? panelId : undefined}
+              aria-expanded={expanded}
+              aria-controls={expanded ? panelId : undefined}
+              aria-current={open || undefined}
               aria-disabled={open || undefined}
               onClick={() => {
                 if (!open) onOpen();
@@ -138,9 +145,9 @@ export default function ReviewCriterion({
             </StatusBadge>
           ) : null}
           {/* Open, the situation at the right says it; closed, only what waits to be saved shows. */}
-          {changed && !open ? <StatusBadge tone="warning">Por salvar</StatusBadge> : null}
+          {changed && !expanded ? <StatusBadge tone="warning">Por salvar</StatusBadge> : null}
         </div>
-        {open ? (
+        {expanded ? (
           <StatusBadge
             tone={changed ? 'warning' : !pending && !proposal ? 'success' : 'neutral'}
             data-origin={criterion.id}
@@ -154,7 +161,7 @@ export default function ReviewCriterion({
           </span>
         ) : null}
       </div>
-      {open ? (
+      {expanded ? (
         <div id={panelId} className="review-item__panel">
           {/* Under the title, the rule needs no heading of its own to say what it is. */}
           <div className="review-item__rule" data-rule={criterion.id}>

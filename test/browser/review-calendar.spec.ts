@@ -602,7 +602,9 @@ test('the keyboard reaches the calendar in one stop and goes from date to date b
   await expect(stops).toHaveCount(1);
   // The calendar comes after the filters of the list: the Tab key enters the grid from them.
   await page.locator('[data-review-filter]').last().focus();
-  // The way to hide the calendar comes first, then its dates.
+  // The way to open every criterion comes first, then the one to hide the calendar and its dates.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Expandir todos' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(calendar.getByRole('button', { name: 'Ocultar calendário' })).toBeFocused();
   await page.keyboard.press('Tab');
@@ -725,6 +727,57 @@ test('hiding the calendar centres the list, and the choice outlives a reload', a
   await expect(weeks).toBeVisible();
   await expect(shownMonth(calendar)).toHaveText('Julho de 2027');
   expect(Math.abs((await title.boundingBox())!.y - kept.y)).toBeLessThanOrEqual(2);
+});
+
+test('every criterion opens at once, and the one worked on leads the calendar', async ({
+  page,
+  fixtureServer,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const url = await fixtureServer('review');
+  const calendar = await openDated(page, url);
+  await openCriterion(page, 'III');
+  const items = page.locator('#review-items .review-item');
+  const expanded = page.locator('#review-items .review-item[data-expanded]');
+  const total = await items.count();
+  const toggle = page.getByRole('button', { name: 'Expandir todos' });
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(expanded).toHaveCount(total);
+  await expect(items.last().locator('[data-notes]')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Recolher todos' })).toBeFocused();
+  // One is still the current one.
+  await expect(openItem(page)).toHaveCount(1);
+  await expect(openItem(page)).toHaveAttribute('data-criterion', 'III');
+
+  // A date of another criterion takes the calendar to it, not to the first of that criterion.
+  const date = criterionItem(page, 'XII').locator('button.review-line__date:visible').last();
+  await date.click();
+  await expect(openItem(page)).toHaveAttribute('data-criterion', 'XII');
+  await expect(dateCard(page)).toBeVisible();
+  await expect(calendar.locator('.review-calendar__date[aria-current="true"]')).toBeInViewport();
+  await expect(calendar.locator('.review-calendar__follow')).toContainText('Plano de Ensino');
+  await expect(expanded).toHaveCount(total);
+  // So does the title of a criterion, and assessing one.
+  await criterionItem(page, 'III').locator('.review-item__toggle').click();
+  await expect(openItem(page)).toHaveAttribute('data-criterion', 'III');
+  await expect(shownMonth(calendar)).toHaveText('Julho de 2027');
+  await criterionItem(page, 'XII').locator('[data-choice="ATENDIDO"]').click();
+  await expect(openItem(page)).toHaveAttribute('data-criterion', 'XII');
+
+  // A filter shows its criteria open, and another visit finds the list as it was left.
+  await page.locator('[data-review-filter="ATENDIDO"]').click();
+  await expect(page.locator('#review-items [data-notes]:visible')).toHaveCount(1);
+  await page.locator('[data-review-filter="all"]').click();
+  await expect(items.last().locator('[data-notes]')).toBeVisible();
+  await openDated(page, url);
+  await expect(expanded).toHaveCount(total);
+  await expect(items.last().locator('[data-notes]')).toBeVisible();
+  await page.getByRole('button', { name: 'Recolher todos' }).click();
+  await expect(expanded).toHaveCount(1);
+  await expect(page.locator('.review-criteria-section__toggle[aria-expanded="true"]')).toHaveCount(
+    1,
+  );
 });
 
 test.describe('by touch', () => {

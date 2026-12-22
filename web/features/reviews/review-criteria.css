@@ -8,10 +8,38 @@
 /* ── Index of situations ── */
 div#review-criteria > .review-criteria-heading {
   container: review-heading / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
   margin-bottom: 6px;
+}
+/* Beside the filters where they leave it room, under them where they take the row. */
+#root .review-criteria-heading__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  margin-left: auto;
+  padding: 0 var(--ui-space-2);
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+  color: var(--ui-link);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  #root .review-criteria-heading__toggle:hover {
+    background: var(--ui-surface-muted);
+  }
 }
 .review-chips {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   gap: 6px;
 }
@@ -178,7 +206,7 @@ div#review-criteria > .review-criteria-heading {
   line-height: 1.4;
 }
 @media (hover: hover) {
-  .review-criteria-section__items > .review-item:not([data-open]):hover {
+  .review-criteria-section__items > .review-item:not([data-expanded]):hover {
     background: var(--ui-surface-subtle);
   }
 }
@@ -232,11 +260,15 @@ div#review-criteria > .review-criteria-heading {
 .review-item__title {
   align-self: baseline;
 }
-/* The whole line opens the criterion, not only its title. */
+/* The whole line answers, not only its title; expanded, the line above what the criterion holds. */
 .review-item:not([data-open]) .review-item__toggle::after {
   content: '';
   position: absolute;
   inset: 0;
+}
+.review-item[data-expanded] .review-item__toggle::after {
+  bottom: auto;
+  height: 44px;
 }
 /* Filled for a decision, hollow for what is still to assess, slashed for what does not apply. */
 .review-item__mark {
@@ -290,22 +322,25 @@ div#review-criteria > .review-criteria-heading {
 /*
  * The open criterion stands on a wash of the accent, light enough for its dates to read on it.
  */
+.review-criteria-section__items > .review-item[data-expanded] {
+  padding: 11px 12px 12px;
+}
+/* The current criterion, washed in the accent also among others that are open. */
 .review-criteria-section__items > .review-item[data-open] {
   --review-item-wash: color-mix(in srgb, var(--ui-action-soft) 75%, var(--ui-surface));
   /* What the criterion shows for a moment when the reviewer is taken to it. */
   --review-item-arrival: color-mix(in srgb, var(--ui-success-border) 55%, var(--ui-surface));
-  padding: 11px 12px 12px;
   background: var(--review-item-wash);
   box-shadow: inset 3px 0 0 var(--ui-action);
 }
-.review-item[data-open] .review-item__line {
+.review-item[data-expanded] .review-item__line {
   margin-bottom: 10px;
 }
-.review-item[data-open] .review-item__name h5 {
+.review-item[data-expanded] .review-item__name h5 {
   font-size: 0.9375rem;
   font-weight: 700;
 }
-.review-item[data-open] .review-item__source {
+.review-item[data-expanded] .review-item__source {
   font-size: 0.78125rem;
 }
 /* The open criterion's mark is ringed in the accent, as its dates are on the calendar. */
@@ -761,12 +796,13 @@ div#review-criteria .review-not-evaluated summary {
 
 /* ── Touch: every control at least 44px tall ── */
 @media (pointer: coarse) {
-  .review-criteria-section__items > .review-item:not([data-open]) {
+  .review-criteria-section__items > .review-item:not([data-expanded]) {
     display: grid;
     align-content: center;
     min-height: 44px;
   }
   #root .review-chip,
+  #root .review-criteria-heading__toggle,
   #root .review-criteria-section__toggle,
   .review-item .ui-choice {
     min-height: 44px;

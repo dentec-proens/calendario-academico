@@ -58,8 +58,11 @@ interface Props {
 }
 
 export interface ReviewCalendarHandle {
-  /** Brings a date into view, chooses it and pins its card to it. */
-  show: (key: string) => void;
+  /**
+   * Brings a date into view, chooses it and pins its card to it. Written in `criterion`, which the
+   * list is about to open, the date is where the grid stays, not the first one of the criterion.
+   */
+  show: (key: string, criterion: string) => void;
 }
 
 const weekdays = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -318,12 +321,13 @@ export default function ReviewCalendar({
     timer.current = window.setTimeout(then, delay);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
-  // From a date written in the list of the open criterion: the grid goes to it, however far, and
-  // its card hangs from it. The criterion is already open, so the list stays as it is.
+  // From a date written in the list: the grid goes to it, however far, and its card hangs from it.
+  // The list stays as it is, since the criterion of the date already shows what it holds.
   useImperativeHandle(ref, () => ({
-    show(key) {
+    show(key, criterion) {
       const index = indexOf.get(key);
       if (index === undefined) return;
+      if (criterion !== open) setAsked(criterion);
       stopWaiting();
       stopSettling();
       setChosen(key);
