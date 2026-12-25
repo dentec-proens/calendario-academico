@@ -10,7 +10,7 @@ export const observances: readonly ObservanceRule[] = [
     guidance:
       'O feriado escolar referente ao Dia do Professor poderá ser ajustado de acordo com a organização do campus.',
     basis:
-      'Resolução 292: o Dia do Professor poderá ser ajustado de acordo com a organização do campus. Decisão da gestão do sistema em 25/11/2026: qualquer data do segundo semestre de 2027.',
+      'Art. 3º, § 1º, da Resolução 292: o Dia do Professor poderá ser ajustado de acordo com a organização do campus.',
   },
   {
     key: 'public-servant-day',
@@ -18,6 +18,6 @@ export const observances: readonly ObservanceRule[] = [
     label: 'Dia do Servidor Público',
     allowed: { kind: 'list', dates: [civilDate('2027-10-28'), civilDate('2027-10-29')] },
     basis:
-      'Decisão da gestão do sistema em 30/10/2026: observância em 28 ou 29 de outubro de 2027, conforme definição do campus.',
+      'Art. 2º da Resolução 292: Dia do Servidor Público em 28 de outubro e recesso em 29 de outubro de 2027.',
   },
 ];

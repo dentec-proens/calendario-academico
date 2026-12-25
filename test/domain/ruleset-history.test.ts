@@ -115,14 +115,14 @@ test('the global set of declarations keeps every released pair readable and hold
  * Fingerprint of the expanded catalogue of the current version, over every reference
  * configuration (`referenceSettings`), checked apart from the historical archive above.
  *
- * In the hash: the review criteria; the offers each policy excludes; and, for each configuration,
+ * In the hash: the review criteria, `source` included; the offers each policy excludes; and, for each configuration,
  * the window, the minimums per offer and every expanded row with all its fields (name, basis,
  * decision, criterion, term, cycles, deadline, group, category, variant, instruction, and the like)
  * and, per offer, its applicability, applicability note and counting minimums.
  *
  * Not in the hash: `required`, `applicability`, `optionalFor` and the `activity` link of the row,
  * whose effect `byModality` already carries; the observances and art. 5º classification, which
- * have their own fingerprints; and the review's `source`, `evidence` and `dayMinimums`, the policy
+ * have their own fingerprints; and the review's `evidence` and `dayMinimums`, the policy
  * `scope` declaration and the notices, which carry text or help that does not change what the
  * calendar must satisfy. A change to any of those is a new ruleset version only through the
  * channel that fingerprints it.
@@ -143,6 +143,7 @@ const currentFingerprints: Record<string, string> = {
   'consup-292-2027-v22': '61dc151ddcba9583052d5e310b47ddcaf19d29c670ba8e7f2d132da4fdf0bdf6',
   'consup-292-2027-v23': '092f3147b2e85e22327520f155fbea7fcd2c59a1042abcd1914342c2ce5fddcb',
   'consup-292-2027-v24': 'f1a5220b3d4075b6359cd4977b33c593c797b6e74c2b2f12a51341dd2560263d',
+  'consup-292-2027-v25': 'a82cf071109a7ed9fe7548d753d95c32d55a32f88e10e0829d71d32353af3371',
 };
 
 test('the expanded catalogue of the current version keeps its fingerprint', () => {
@@ -220,6 +221,7 @@ const observanceFingerprints: Record<string, string> = {
   'consup-292-2027-v22': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
   'consup-292-2027-v23': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
   'consup-292-2027-v24': '4adcbc4dd27bc43a6277d4e5121a3fc82c05a374fe605a055bae65c373900425',
+  'consup-292-2027-v25': 'f06ae6b4da85b98f3d228ddd467ebb4b26c4db906380e6bc38a4a548b6b0ee10',
 };
 test('observance permissions are bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {
@@ -259,6 +261,7 @@ const schoolDayFingerprints: Record<string, string> = {
   'consup-292-2027-v22': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
   'consup-292-2027-v23': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
   'consup-292-2027-v24': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
+  'consup-292-2027-v25': 'd87ba71081c910887995df3fb28fc342e22cb9846d881e597754de209f24e6f7',
 };
 test('school-day classification is bound to the current ruleset history', () => {
   for (const policy of boundPolicies) {
@@ -299,6 +302,8 @@ test('school-day classification is bound to the current ruleset history', () => 
   expect(equivalentRulesets('consup-292-2027-v22', 'consup-292-2027-v23')).toBe(true);
   // The teaching plan once a year in annual offers relaxes XII: v24 keeps v23 reviews.
   expect(equivalentRulesets('consup-292-2027-v23', 'consup-292-2027-v24')).toBe(true);
+  // Citing only the resolution is editorial: v25 keeps v24 reviews.
+  expect(equivalentRulesets('consup-292-2027-v24', 'consup-292-2027-v25')).toBe(true);
 });
 
 /**
@@ -644,6 +649,40 @@ const criterionFingerprintsByVersion: Record<string, Record<string, string>> = {
     XXV: '065709bcee50e59d',
     XXVI: '889d255627ab49e3',
     '*': '21b1efc8f6fd5ba1',
+  },
+  'consup-292-2027-v25': {
+    annual: 'f9d1e18949d40800',
+    semester: 'dd1921025b8106f9',
+    window: '84493e1cc402e204',
+    saturdays: 'b76521dbd7522e84',
+    minutes: 'fccede90a82284c4',
+    I: '9d2a5c64dfa20f73',
+    II: '9c179b2bc5fc6fb8',
+    III: 'ada3e36840d28943',
+    IV: '3e30dac234313537',
+    V: 'e9a0548fe624c65e',
+    VI: 'd673362e281f6340',
+    VII: '985f296fe26ad052',
+    VIII: '38a5ba2bc1603229',
+    IX: '98c657159ea94c73',
+    X: '7a6ff998cd6cb376',
+    XI: '30244e7541bc3778',
+    XII: 'cc242beb745fc83a',
+    XIII: 'f5963bbb77fa53c0',
+    XIV: 'fde8091b4fb5e942',
+    XV: '61e6a03fb08d263c',
+    XVI: '69ae8783e2c22115',
+    XVII: '559d7f442b2d5f4b',
+    XVIII: 'bdaf93c342b50d1d',
+    XIX: '78799703c4608a31',
+    XX: '9da75541af2714f0',
+    XXI: '0d5d791bffb2acd3',
+    XXII: '643f9a7043f2dbb6',
+    XXIII: 'bfc31789457bfb99',
+    XXIV: 'a2e730f79cba4117',
+    XXV: '065709bcee50e59d',
+    XXVI: '889d255627ab49e3',
+    '*': 'c38edbbcdffec700',
   },
 };
 

@@ -16,7 +16,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     date: civilDate('2026-10-29'),
     effect: 'relaxes',
     criteria: ['XVI'],
-    source: 'Decisão da gestão do sistema após retorno de campus',
+    source: 'Art. 11, XVI, da Resolução 292',
     summary:
       'Reunião com familiares, responsáveis e comunidade passa a ser exigida apenas no técnico integrado.',
   },
@@ -24,7 +24,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     version: 'consup-292-2027-v3',
     date: civilDate('2026-10-29'),
     effect: 'editorial',
-    source: 'Decisão da gestão do sistema após retorno de campus',
+    source: 'Art. 11 da Resolução 292',
     summary:
       'Atividades aplicadas por oferta; etapas de avaliação numeradas por ciclo da organização. Sem mudança de obrigações.',
   },
@@ -32,7 +32,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     version: 'consup-292-2027-v4',
     date: civilDate('2026-10-30'),
     effect: 'relaxes',
-    source: 'Decisão da gestão do sistema em 30/10/2026',
+    source: 'Arts. 2º e 3º da Resolução 292',
     summary:
       'Dia do Servidor Público pode ser observado em 28 ou 29/10; preservadas as opções do Dia do Professor.',
   },
@@ -50,7 +50,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     version: 'consup-292-2027-v6',
     date: civilDate('2026-11-03'),
     effect: 'editorial',
-    source: 'Decisão da gestão do sistema em 03/11/2026',
+    source: 'Art. 14 da Resolução 292',
     summary:
       'Novas datas de formação pedagógica, planejamento, eventos, semanas e reuniões começam na categoria da legenda PROENS, não em prazo. Sem mudança de obrigações.',
   },
@@ -68,7 +68,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     date: civilDate('2026-11-04'),
     effect: 'relaxes',
     criteria: ['VIII'],
-    source: 'Decisão da gestão do sistema em 04/11/2026',
+    source: 'Art. 11, VIII, da Resolução 292',
     summary:
       'Publicação dos editais de transferência, reingresso e portadores de diploma passa a ser opcional para todas as ofertas; o cadastro continua disponível.',
   },
@@ -213,6 +213,15 @@ export const rulesetChanges: readonly RulesetChange[] = [
     source: 'Art. 11, XII, da Resolução 292',
     summary:
       'O “em cada semestre” do inciso XII passa a ser lido conforme a organização da oferta para o Plano de Ensino, que acompanha o período letivo do curso: nas ofertas anuais ele é entregue uma vez no ano, no 1º semestre, e o prazo do 2º semestre fica opcional; nas semestrais continua exigido em cada semestre. PIT e RIT, documentos do trabalho docente, continuam exigidos em cada semestre para todas as ofertas. As datas já registradas permanecem válidas.',
+  },
+  {
+    version: 'consup-292-2027-v25',
+    date: civilDate('2026-12-25'),
+    effect: 'editorial',
+    criteria: ['II'],
+    source: 'Art. 11, II, e Arts. 2º e 3º da Resolução 292',
+    summary:
+      'As fontes do critério de feriados e recessos e das datas de observância passam a citar só a Resolução 292. O sistema continua aceitando o Dia do Professor em qualquer data do segundo semestre de 2027 e o Dia do Servidor Público em 28 ou 29/10. Sem mudança de obrigações.',
   },
 ];
 export const rulesetVersion = rulesetChanges.at(-1)!.version;

@@ -64,7 +64,7 @@ export const criteria = frozenCriteria([
     title: 'Feriados e recessos',
     requirement:
       'Registrar os feriados e recessos do art. 2º. O feriado escolar referente ao Dia do Professor poderá ser ajustado de acordo com a organização do campus, e o Dia do Servidor pode ser 28 ou 29/10. Outra alteração exige justificativa e deliberação da Proens.',
-    source: 'Art. 11, II; Arts. 2º e 3º; decisões de 30/10/2026 e 25/11/2026',
+    source: 'Art. 11, II; Arts. 2º e 3º',
     item: 'Art. 11, II',
     pattern: 'feriado|recesso',
   },
