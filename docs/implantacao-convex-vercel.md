@@ -136,7 +136,7 @@ Exportar Convex completo com `--include-file-storage`. Manter ZIP, recibos e cre
 
 Operações sobre exportações seguem [Operações administrativas de dados](migracao-schema.md).
 
-Os testes remotos exigem opt-in de deployment descartável ou do desenvolvimento atual autorizado, com destino verificado e registros exclusivos da suíte conforme a [Verificação](verificacao.md). Produção não recebe E2E. A release não executa `pnpm check`; ele é a validação obrigatória do desenvolvimento, antes do commit.
+Os testes remotos exigem opt-in de deployment descartável ou do desenvolvimento atual autorizado, com destino verificado e registros exclusivos da suíte conforme a [Verificação](verificacao.md). Produção não recebe E2E. A release não executa `pnpm check`; a validação do desenvolvimento segue o `AGENTS.md`, com o `pnpm check` completo quando o usuário pedir.
 
 ## Tabelas retiradas do schema
 

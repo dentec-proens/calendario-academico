@@ -51,7 +51,7 @@ O estado do trabalho e o histórico de planos vivem no GitHub (issues e PRs), n�
 ## Normas
 
 - O texto literal das normas que o sistema implementa fica em `docs/normas/`, copiado da publicação oficial, com o link de origem no topo de cada arquivo. A Resolução CONSUP/IFPR nº 292/2026 (calendário de referência de 2027) está em [`docs/normas/resolucao-consup-292-2026.md`](docs/normas/resolucao-consup-292-2026.md).
-- Antes de criar ou mudar uma regra, um critério ou um texto que cite a norma, consulte o texto literal; não parta de paráfrases do código (`criteria.ts`, `requirements.ts`), que podem acrescentar o que a norma não diz. Uma leitura que vá além do texto é uma interpretação: registre-a com a fonte da decisão em `history.ts` da política.
+- Antes de criar ou mudar uma regra, um critério ou um texto que cite a norma, consulte o texto literal; não parta de paráfrases do código (`criteria.ts`, `requirements.ts`), que podem acrescentar o que a norma não diz. Uma leitura que vá além do texto é uma interpretação: descreva-a no `summary` da versão em `history.ts` da política. O `source` cita só o dispositivo da resolução, nunca uma decisão da gestão.
 - Não edite o texto copiado. Para uma norma nova ou republicada, baixe a publicação do SEI, converta para Markdown sem alterar palavras nem numeração (o SEI pode gerar numeração por CSS) e confira que nenhuma palavra mudou.
 
 ## Documentação
@@ -61,7 +61,7 @@ O estado do trabalho e o histórico de planos vivem no GitHub (issues e PRs), n�
 
 ## Ferramentas do repositório
 
-- **Nunca use `npx`** para formatar, verificar ou testar (`npx prettier`, `npx eslint`, `npx vitest` etc.). O `npx` pode baixar uma versão não fixada ou outra ferramenta.
+- **Nunca use `npx`** para formatar, verificar ou testar (`npx prettier`, `npx eslint`, `npx vitest` etc.). O `npx` pode baixar uma versão não fixada ou outra ferramenta. Vale também para comandos sugeridos pelas skills `convex-*`: use `pnpm typecheck` e `pnpm exec vitest run <arquivo>`.
 - Use `pnpm` e os scripts do `package.json` com as versões do lockfile (`pnpm format`, `pnpm format:docs`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test:browser`, ou `pnpm exec <ferramenta>` para arquivos específicos).
 
 ## Testes e validação

@@ -26,29 +26,29 @@ Na primeira execução, instale o navegador:
 pnpm test:browser:install
 ```
 
-| Comando                        | Cobertura                                                                                                |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `pnpm check`                   | Validação local completa antes do commit: formatação de código/configuração, lint, tipos, testes e build |
-| `pnpm format`                  | Formatação de código e configuração, sem Markdown                                                        |
-| `pnpm format:check`            | Conferência da formatação de código e configuração, sem Markdown                                         |
-| `pnpm format:docs`             | Formatação da documentação Markdown                                                                      |
-| `pnpm format:docs:check`       | Conferência da formatação da documentação Markdown, fora de `pnpm check`                                 |
-| `pnpm test`                    | Vitest + toda a suíte sintética de navegador, incluindo regressão visual                                 |
-| `pnpm test:unit`               | Domínio, backend e infraestrutura em Vitest                                                              |
-| `pnpm test:watch`              | Vitest em modo contínuo                                                                                  |
-| `pnpm test:browser`            | Interações e regressão visual em Playwright                                                              |
-| `pnpm test:browser:functional` | Apenas os fluxos de interação                                                                            |
-| `pnpm test:visual`             | Comparação de screenshots em desktop (1440 × 1000) e mobile (390 × 844)                                  |
-| `pnpm test:browser:ui`         | Interface interativa do Playwright para investigar testes                                                |
-| `pnpm test:browser:trace`      | Suíte local com gravação de traces, preservados nas falhas                                               |
-| `pnpm test:visual:update`      | Atualização das referências visuais do sistema local, após revisão                                       |
-| `pnpm test:e2e`                | Integração Convex com destino descartável ou dev verificado e dados próprios                             |
+| Comando                        | Cobertura                                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `pnpm check`                   | Validação local completa, sob demanda: formatação de código/configuração, lint, tipos, testes e build |
+| `pnpm format`                  | Formatação de código e configuração, sem Markdown                                                     |
+| `pnpm format:check`            | Conferência da formatação de código e configuração, sem Markdown                                      |
+| `pnpm format:docs`             | Formatação da documentação Markdown                                                                   |
+| `pnpm format:docs:check`       | Conferência da formatação da documentação Markdown, fora de `pnpm check`                              |
+| `pnpm test`                    | Vitest + toda a suíte sintética de navegador, incluindo regressão visual                              |
+| `pnpm test:unit`               | Domínio, backend e infraestrutura em Vitest                                                           |
+| `pnpm test:watch`              | Vitest em modo contínuo                                                                               |
+| `pnpm test:browser`            | Interações e regressão visual em Playwright                                                           |
+| `pnpm test:browser:functional` | Apenas os fluxos de interação                                                                         |
+| `pnpm test:visual`             | Comparação de screenshots em desktop (1440 × 1000) e mobile (390 × 844)                               |
+| `pnpm test:browser:ui`         | Interface interativa do Playwright para investigar testes                                             |
+| `pnpm test:browser:trace`      | Suíte local com gravação de traces, preservados nas falhas                                            |
+| `pnpm test:visual:update`      | Atualização das referências visuais do sistema local, após revisão                                    |
+| `pnpm test:e2e`                | Integração Convex com destino descartável ou dev verificado e dados próprios                          |
 
 ## Validação local e release
 
-A [release](implantacao-convex-vercel.md#publicação) não repete `check`, testes ou build local. Mantém o typecheck do deploy Convex e o build remoto Production da Vercel. Ao implementar ou alterar código, permanece obrigatória a validação de desenvolvimento com `pnpm check`.
+A [release](implantacao-convex-vercel.md#publicação) não repete `check`, testes ou build local. Mantém o typecheck do deploy Convex e o build remoto Production da Vercel. Ao implementar ou alterar código, rode as verificações direcionadas do `AGENTS.md`; o `pnpm check` completo roda quando o usuário pedir.
 
-`pnpm check` é o bloqueio local antes do commit que será publicado e inclui os fluxos de navegador e as referências visuais desktop e mobile do macOS.
+`pnpm check` é a validação local completa e inclui os fluxos de navegador e as referências visuais desktop e mobile do macOS.
 
 O E2E com Convex continua separado e exige o opt-in descrito abaixo. Execute-o quando a mudança exigir integração real, em destino de desenvolvimento autorizado ou descartável, antes da release. Os testes sintéticos de `check` não acessam o backend remoto.
 
