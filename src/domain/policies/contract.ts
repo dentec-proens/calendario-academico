@@ -21,7 +21,7 @@ interface RulesetChangeFields {
   version: string;
   /** Date the change was adopted, `YYYY-MM-DD`. */
   date: CivilDate;
-  /** Norm, Proens communication or decision behind the change. */
+  /** Provision of the norm the change applies, never a management decision. */
   source: string;
   summary: string;
 }

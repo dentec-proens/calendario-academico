@@ -180,7 +180,7 @@ A política vincula o parecer ao conjunto de regras pelo `rulesetVersion` dele, 
 
 ### Mudanças de regra
 
-Cada política vinculada mantém em `rulesetChanges` o histórico ordenado das versões do conjunto de regras. A última entrada é a versão vigente, gravada no envio, no parecer e no parecer exportado e, na publicação, em `publication`. Cada entrada registra data, fonte (dispositivo da norma ou comunicação da Proens, nunca uma decisão da gestão), resumo, critérios do parecer afetados e efeito:
+Cada política vinculada mantém em `rulesetChanges` o histórico ordenado das versões do conjunto de regras. A última entrada é a versão vigente, gravada no envio, no parecer e no parecer exportado e, na publicação, em `publication`. Cada entrada registra data, fonte (só o dispositivo da norma, nunca uma decisão da gestão), resumo, critérios do parecer afetados e efeito:
 
 - `establishes`: primeira versão da política.
 - `tightens`: cria, amplia ou antecipa uma exigência. Uma mudança que aperta e afrouxa ao mesmo tempo é `tightens`.

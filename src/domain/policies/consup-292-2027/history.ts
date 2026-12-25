@@ -59,7 +59,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     date: civilDate('2026-11-04'),
     effect: 'tightens',
     criteria: ['VII'],
-    source: 'Art. 11, VII, da Resolução 292 e levantamento dos campi de outubro de 2026',
+    source: 'Art. 11, VII, da Resolução 292',
     summary:
       'Trancamento de curso e cancelamento de matrícula em componente passam a ser atividades distintas, cada uma com suas datas; datas já vinculadas ao prazo conjunto valem como trancamento de curso.',
   },
@@ -76,7 +76,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     version: 'consup-292-2027-v9',
     date: civilDate('2026-11-06'),
     effect: 'editorial',
-    source: 'Textos validados pela PROENS',
+    source: 'Art. 11 da Resolução 292',
     summary:
       'Critérios da revisão passam a trazer nome curto, exigência completa e fonte; o critério das atas deixa de usar busca por nome. Sem mudança de obrigações.',
   },
@@ -103,7 +103,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     date: civilDate('2026-11-17'),
     effect: 'editorial',
     criteria: ['XXIV', 'XXV', 'XXVI'],
-    source: 'Art. 11, parágrafo único, da Resolução 292 e revisão da interface em 17/11/2026',
+    source: 'Art. 11, parágrafo único, da Resolução 292',
     summary:
       'As semanas dos incisos XXIV a XXVI continuam facultativas na graduação, agora com a nota de que a norma recomenda o envolvimento de toda a comunidade acadêmica; uma nova data delas começa marcada também para a graduação, que o campus pode desmarcar. Sem mudança de obrigações.',
   },
@@ -120,7 +120,7 @@ export const rulesetChanges: readonly RulesetChange[] = [
     date: civilDate('2026-11-25'),
     effect: 'relaxes',
     criteria: ['II'],
-    source: 'Resolução 292 (ajuste do Dia do Professor conforme a organização do campus)',
+    source: 'Art. 3º, § 1º, da Resolução 292',
     summary:
       'O feriado escolar do Dia do Professor deixa de se limitar à semana de 15/10 e pode ser ajustado de acordo com a organização do campus, como prevê a Resolução 292; as escolhas já feitas continuam válidas.',
   },

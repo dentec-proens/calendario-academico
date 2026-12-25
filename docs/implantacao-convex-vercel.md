@@ -17,7 +17,7 @@ Vite gera `dist/app/index.html` e chunks. Vite, preview e Vercel encaminham some
 
 ## Publicação
 
-`pnpm deploy:production` é o único fluxo de release, deploy ou publicação em produção. Ele constrói um candidato Production sem domínio público, exporta os dados quando o backend mudou, publica o Convex, conclui as migrações pendentes e só então promove o candidato. Não executa `pnpm check` nem testes: essa validação pertence ao desenvolvimento, antes do commit. Não entra em manutenção, não encerra sessões e não restaura dados automaticamente.
+`pnpm deploy:production` é o único fluxo de release, deploy ou publicação em produção. Ele constrói um candidato Production sem domínio público, exporta os dados quando o backend mudou, publica o Convex, conclui as migrações pendentes e só então promove o candidato. Não executa `pnpm check` nem testes: a validação do desenvolvimento segue o `AGENTS.md`. Não entra em manutenção, não encerra sessões e não restaura dados automaticamente.
 
 Pré-requisitos:
 
